@@ -6,7 +6,7 @@ const GPU = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--force_hi
 /** What the numbers were measured on; a run on the wrong chip, or on the processor, says nothing. */
 export const chip = p => p.evaluate(async () => { const i = (await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }))?.info; return i ? [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' ') : 'no WebGPU' })
 export async function open({ w = 1512, h = 893, dpr = 1, vsync = false } = {}) {
-  const b = await chromium.launch({ channel: 'chromium', headless: true, args: ['--enable-unsafe-webgpu', ...GPU, '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', ...(vsync ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] })
+  const b = await chromium.launch({ channel: process.env.HYD_CHANNEL ?? 'chromium' /* chrome: the installed one */, headless: true, args: ['--enable-unsafe-webgpu', ...GPU, '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--enable-precise-memory-info', ...(vsync ? [] : ['--disable-frame-rate-limit', '--disable-gpu-vsync'])] })
   const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr }), p = await c.newPage(), log = []
   // Somebody else's half-typed file must not cover the picture with Vite's error panel; the error itself is in the page log.
   await p.addInitScript(() => { const hide = () => { const t = document.createElement('style'); t.textContent = 'vite-error-overlay{display:none!important}'; document.documentElement.append(t) }; document.documentElement ? hide() : addEventListener('DOMContentLoaded', hide, { once: true }) })
