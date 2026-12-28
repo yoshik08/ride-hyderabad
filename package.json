@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "vite --port 5199 --strictPort --host 127.0.0.1",
     "build": "node tools/heavy.mjs cpu -- npx vite build --logLevel warn && node tools/heavy.mjs cpu -- node tools/pack-dist.mjs dist",
+    "play": "node tools/play-dist.mjs",
     "try-build": "node tools/serve-dist.mjs dist -- npm run -s shot -- --ll 17.4357,78.382439,126 --settle 3 --out shots/dist.png",
     "preview": "vite preview --port 5198 --strictPort --host 127.0.0.1",
     "shot": "node tools/shot.mjs",

@@ -10,6 +10,7 @@
 // A ticket of a sleeping process (.run/wait-perf-0-<pid>) is the lead's way of holding a line back for a while; it goes by itself when that process ends.
 import { spawn, execSync } from 'node:child_process'
 import { loadavg } from 'node:os'
+import { dirname, join } from 'node:path'
 import { measuring, GPU_SLOTS } from './quiet.mjs'
 import { mkdirSync, writeFileSync, readFileSync, rmSync, appendFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 if (process.argv[2] === 'later') { try { process.stdout.write(readFileSync('.run/later.log', 'utf8')) } catch {} process.exit(0) }
@@ -94,17 +95,22 @@ const t1 = Date.now(), free = () => { if (kind === 'perf') try { writeFileSync(L
 const few = kind === 'cpu' ? Object.fromEntries(['OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS', 'POLARS_MAX_THREADS'].map(k => [k, process.env[k] ?? '3'])) : {}
 const env = { ...process.env, ...few, HEAVY_KIND: kind }
 // On battery everything goes to the efficiency cores: about three times slower, for a fraction of the energy (25 December: 25 to 34 W with loose scripts on the fast cores, empty in 2.5 hours).
-const p = thrifty ? spawn('taskpolicy', ['-b', ...cmd], { stdio: 'inherit', env }) : kind === 'cpu' && asked !== 'bake' ? spawn('nice', ['-n', '8', ...cmd], { stdio: 'inherit', env }) : spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', env })
+// Windows has no `nice` and starts npx and npm only through a shell: there the command runs as it is, and npx and npm through their own scripts, so that arguments need no quoting.
+const WIN = process.platform === 'win32', cli = n => [process.env.npm_execpath && join(dirname(process.env.npm_execpath), n + '-cli.js'), join(dirname(process.execPath), 'node_modules/npm/bin', n + '-cli.js')].find(f => f && existsSync(f))
+const bare = () => { const js = /^np[mx]$/.test(cmd[0]) && cli(cmd[0]); return js ? spawn(process.execPath, [js, ...cmd.slice(1)], { stdio: 'inherit', env }) : spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', env }) }
+const p = WIN ? bare() : thrifty ? spawn('taskpolicy', ['-b', ...cmd], { stdio: 'inherit', env }) : kind === 'cpu' && asked !== 'bake' ? spawn('nice', ['-n', '8', ...cmd], { stdio: 'inherit', env }) : spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', env })
 // A cpu job stands still while a frame-time run measures: its own processes are stopped, then go on where they were. Five minutes at most.
 const note = `.run/paused-${process.pid}`, family = () => { const kids = {}; for (const l of sh('ps -Ao pid=,ppid=').split('\n')) { const [a, b] = l.trim().split(/\s+/).map(Number); if (a) (kids[b] ??= []).push(a) } const out = [], walk = x => { out.push(x); for (const k of kids[x] ?? []) walk(k) }; if (p.pid) walk(p.pid); return out }
+/** On Windows a signal ends only the process itself, not what it has started. */
+const end = s => { if (WIN) sh(`taskkill /T /F /PID ${p.pid}`); else p.kill(s) }
 let still = [], since = 0
 const signal = (l, s) => { for (const x of l) try { process.kill(x, s) } catch {} }
 const go = () => { if (!still.length) return; signal(still.reverse(), 'SIGCONT'); still = []; try { rmSync(note, { force: true }) } catch {} }
-if (kind === 'cpu') setInterval(() => { const m = measuring(); if (m && !still.length && !since) { since = Date.now(); still = family(); writeFileSync(note, still.join(' ')); signal(still, 'SIGSTOP') } else if (!m || Date.now() - since > 300000) { go(); if (!m) since = 0 } }, 500).unref()
+if (kind === 'cpu' && !WIN /* nothing there stops and goes on */) setInterval(() => { const m = measuring(); if (m && !still.length && !since) { since = Date.now(); still = family(); writeFileSync(note, still.join(' ')); signal(still, 'SIGSTOP') } else if (!m || Date.now() - since > 300000) { go(); if (!m) since = 0 } }, 500).unref()
 /** After a frame-time run: wake what was left standing by a job whose own guard is gone. */
 const wake = () => { if (kind === 'perf') for (const f of readdirSync('.run').filter(f => f.startsWith('paused-'))) if (!alive(+f.slice(7))) { try { signal(readFileSync('.run/' + f, 'utf8').split(' ').map(Number).filter(x => x > 1), 'SIGCONT'); rmSync('.run/' + f, { force: true }) } catch {} } }
-for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { go(); p.kill(s); free(); wake(); process.exit(130) })
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { go(); end(s); free(); wake(); process.exit(130) })
 process.on('exit', () => { go(); tear(); free(); wake() })
-if (MAX[kind]) setTimeout(() => { console.error(`[heavy] stopped: a ${kind} job may hold its slot for ${MAX[kind]} s. Split it into parts.`); p.kill('SIGTERM'); setTimeout(() => p.kill('SIGKILL'), 4000).unref() }, MAX[kind] * 1000).unref()
+if (MAX[kind]) setTimeout(() => { console.error(`[heavy] stopped: a ${kind} job may hold its slot for ${MAX[kind]} s. Split it into parts.`); end('SIGTERM'); setTimeout(() => end('SIGKILL'), 4000).unref() }, MAX[kind] * 1000).unref()
 p.on('error', e => { console.error('[heavy]', e.message); process.exit(127) })
 p.on('exit', c => { appendFileSync('.run/heavy.log', `${new Date().toISOString()} ${kind} wait=${t1 - t0}ms run=${Date.now() - t1}ms exit=${c} ${cmd.join(' ').slice(0, 140)}\n`); free(); process.exit(c ?? 1) })
