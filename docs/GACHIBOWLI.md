@@ -40,7 +40,7 @@ Run `npm run gachibowli`, or in the game **Pause → Ride → Ride Gachibowli**.
 ## Making it again
 
 ```sh
-node tools/fetch-osm.mjs --gachibowli                       # then the other sources named in pipeline/miyapur's guide, with HYD_DISTRICT=gachibowli
+node tools/fetch-osm.mjs --gachibowli                       # then the other sources as in docs/MIYAPUR.md, with HYD_DISTRICT=gachibowli
 data/.venv/Scripts/python pipeline/gachibowli_bake.py           # every stage, about 1.5 minutes
 data/.venv/Scripts/python pipeline/gachibowli_bake.py buildings campus streets maps pack    # after a change in the dossier
 ```
