@@ -10,7 +10,7 @@ import { RoadGraph } from '../src/core/roads.ts'
 import { cityRoads } from './land.ts'
 const g = new RoadGraph(); g.load(cityRoads())
 /** Where a ride begins (world metres), which way (degrees) and on which road; from there straight on for 400 m. Those over the seam begin about 170 m before it. */
-const R = { inside: [-60, 254, 126, /./], 'flyover-west': [-2085, -106, 304, /Flyover/], 'bombay-east': [-2375, -306, 124, /Bombay/], 'dlf-west': [-2085, -1072, 285, /DLF/i], gachibowli: [-3834, -1395, 130, /Bombay/], 'kondapur-north': [-1797, -2290, 5, /Miyapur Road/], 'kukatpally-north': [190, -2270, 0, /Kukatpally/], kondapur: [-1900, -2900, 350, /Miyapur/] }
+const R = { inside: [-60, 254, 126, /./], 'flyover-west': [-2085, -106, 304, /Flyover/], 'bombay-east': [-2375, -306, 124, /Bombay/], 'dlf-west': [-2085, -1072, 285, /DLF/i], gachibowli: [-3834, -1395, 130, /Bombay/], 'kondapur-north': [-1797, -2290, 5, /Miyapur Road/], 'kukatpally-north': [190, -2270, 0, /Kukatpally/], kondapur: [-1690, -2876, 5, /Miyapur/] }
 const [names = Object.keys(R).join(), rounds = '1', flags = ''] = process.argv.slice(2), off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))), way = (p, k) => Math.atan2(p[k + 1][0] - p[k][0], -(p[k + 1][2] - p[k][2]))
 const path = n => {
   const [x, z, deg, name] = R[n]; let h = deg * Math.PI / 180, best = null; for (const e of g.edges) if (name.test(e.name) && e.cls !== 'foot') for (const back of e.oneway ? [false] : [false, true]) { const p = back ? [...e.pts].reverse() : e.pts; for (let k = 0; k + 1 < p.length; k++) { const d = Math.hypot(p[k][0] - x, p[k][2] - z); if (off(way(p, k), h) < 0.6 && d < (best?.d ?? 40)) best = { d, e, back, p: p.slice(k) } } } if (!best) throw new Error('no road for ' + n)

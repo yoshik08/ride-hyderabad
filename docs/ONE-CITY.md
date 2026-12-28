@@ -1,18 +1,19 @@
 # One city
 
-HITEC City and Gachibowli are one map since 28 December 2026: one road network, one ground, one save. You ride from one into the other without a loading screen. Miyapur is still a world of its own, because Kondapur, Kothaguda and Hafeezpet lie between and are not made yet.
+HITEC City, Gachibowli (28 December 2026) and Kondapur with Kothaguda (29 December 2026) are one map: one road network, one ground, one save. You ride from one into the other without a loading screen. Miyapur is still a world of its own, because Hafeezpet lies between and is not made yet.
 
-**This is for this fork only.** Gachibowli used Google Street View as a source, which the original project does not allow.
+**This is for this fork only.** Gachibowli used Google Street View as a source, which the original project does not allow. Kondapur was made from open data alone, see [KONDAPUR.md](KONDAPUR.md).
 
 ## What is joined
 
 | | |
 | --- | --- |
-| The seam | the line x = -2230, from z = -1708 to 712. West of it everything comes from Gachibowli's data, east of it from HITEC City's |
+| The western seam | the line x = -2230, from z = -1708 to 712. West of it everything comes from Gachibowli's data, east of it from HITEC City's |
 | Roads | 59 road ends joined, 53 streets for vehicles, among them DLF Road, Old Bombay Road, the Outer Ring Road and the flyovers of Gachibowli, Shilpa Layout and PJR |
 | Heights | the two maps differed by -1.0 to +1.6 m. Gachibowli's ground is bent to HITEC City's at the seam; the bend dies away over 160 m |
 | Flyovers | both maps ended them at the seam, one still climbing, one already going down. Now one even curve. On HITEC City's side up to 100 m of deck are lower than before (3.5 m at most on the Gachibowli flyover, 1.9 m on the PJR) |
 | The strip between | 65 m wide. Roads and ground were in both maps; 189 houses, 138 pieces of street and their crossings come from Overture Maps |
+| The northern seam | the line z = -2435, from x = -2230 to 2230. North of it everything comes from Kondapur's data. 53 road ends joined, none moved by more than 1.5 m, among them the Gachibowli-Miyapur Road, Hitex Road and the road to Kukatpally. Ground, bridges and a lake that lies across the seam are bent to HITEC City's over 160 m |
 | Coordinates | everything lies in HITEC City's metres and on its grid of 256 m tiles |
 
 What changed in HITEC City's published files: the ground, paint and surface of the eleven tiles `t_-9_-7` to `t_-9_3` west of the seam, the ends of five flyover decks with their lamps, two houses, 51 pieces of street furniture and 2,140 plants that now belong to Gachibowli. As they were before: `data/areas/hitec`.
@@ -31,28 +32,34 @@ All areas of a page are loaded behind the loading screen; during the ride only t
 ## Making it again
 
 ```sh
-node tools/areas/join.mjs                 # about 15 s: data/areas/gachibowli -> public/gachibowli, and the seam in public/world
+node tools/areas/join.mjs                 # about 45 s: data/areas/gachibowli and kondapur -> public/, and both seams in public/world
 ```
 
 It always starts from `data/areas`, so it can be run as often as you like. After a new bake of Gachibowli (`pipeline/area_bake.py gachibowli` writes to `data/areas/gachibowli`) run it again. The houses of the strip come from `tools/areas/seam_houses.py`, its streets are in `data/areas/gachibowli/seam-roads.json`.
 
 ## Adding an area
 
-1. Bake it as described in [MIYAPUR.md](MIYAPUR.md), with `HYD_DISTRICT=<name>` and `src/districts/<name>.json`. Give it a `shift` there (its middle in HITEC City's metres, whole quarter metres) and let its limits touch an existing area.
-2. `tools/areas/join.mjs` knows one seam, a north-south line with the new area in the west. For another side it has to learn it: the places are `X`, `west()`, the bend of the heights and the two rims of the roads. **This is the next piece of work before a third area.**
-3. Add it to `AREAS` and `together()` in `src/districts/active.ts`.
-4. Copy `tests/seam.test.ts` for the new seam. A ride counts only if nobody falls, no step in a lane is higher than 5 cm and nothing solid stands in one.
+1. Write `src/districts/<name>.json` (middle, limits, `shift` in HITEC City's metres, the box to fetch, the seam) and `data/areas/<name>/area.json` (names for boards and signs, exceptions). Kondapur's two are the pattern. Its limits must touch an area that is there.
+2. `node tools/fetch-osm.mjs --<name>` fetches the OpenStreetMap data, then `pipeline/area_bake.py <name>` bakes it into `data/areas/<name>`. Single stages can be named; `buildings` needs `tables`, `streets` needs `mesh` and `buildings`.
+3. Join it. `tools/areas/join.mjs` does a seam with the new area in the west, `join-north.mjs` one with the new area in the north; both weld the ground with `seamAt()` in `formats.mjs`. `join-north.mjs` still names Kondapur and HITEC City: for a seam between Kondapur and Hafeezpet its two sides have to become arguments.
+4. Add it to `AREAS` and `together()` in `src/districts/active.ts`, its places to `src/game/places.ts`, its errands to `src/game/jobs.ts`.
+5. Copy `tests/seam-north.test.ts` and `tests/kondapur-game.test.ts`. A ride counts only if nobody falls, no step in a lane is higher than 5 cm and nothing solid stands in one.
 
 ## Checks
 
 | | |
 | --- | --- |
 | `node --test tests/seam.test.ts` | ground, roads, routes, houses, trees, flyovers, traffic, people, and a rider on each of the three vehicles over all 53 streets, both ways, fast and slowly: 522 rides |
+| `node --test tests/seam-north.test.ts` | the same for the northern seam, 52 streets |
+| `node --test tests/kondapur-game.test.ts` | every place and errand of Kondapur can be reached and left again, and there is room to stop |
+| `node tools/serve-dist.mjs dist -- node tests/seam-smooth.mjs` | how smooth the ride over a seam is, in a real Chrome window with a real graphics chip (`npm run build` first). It gives no numbers when the window sleeps |
 | `node tests/seam-cross.mjs --cost` | what a crossing fetches, parses and sends to the graphics chip (dev server must run) |
-| `node tests/seam-cross.mjs --memory` | 21 times there and back: nothing may stay behind |
+| `node tests/seam-cross.mjs --memory` (`--north`) | 21 times there and back: nothing may stay behind |
 | `node --test tests/save-gather.test.ts` | three saves become one |
 
-Measured on 28 December 2026 without a graphics chip, so these are counts and not frame rates:
+On the owner's PC (RTX 3050 Laptop, WebGPU, 29 December 2026) the seams are as smooth as the inside of an area: 99 to 113 pictures a second within 60 m of a seam, the longest picture 17 to 33 ms. The whole city gives 90 pictures a second inside HITEC City, HITEC City alone 91, the version before the join 87. It takes 2,347 MB of graphics memory instead of 2,041. All numbers: [perf-log](research/perf-log.md).
+
+What a crossing of the western seam costs, counted on 28 December 2026 without a graphics chip:
 
 | a second of riding at 54 km/h | fetched | parsed on the main thread | sent to the chip | shaders made |
 | --- | --- | --- | --- | --- |
@@ -72,9 +79,9 @@ Two old faults came to light and are repaired: everything that was ever near sta
 
 ## Open
 
-- **Areas do not come and go during the ride.** All areas of a page stay loaded. With areas the size of Gachibowli that is fine for a few more; it will not carry a whole city. Buildings, plants, landmarks and the map for reflections would have to accept pieces that leave again.
-- **Miyapur is not joined.** It needs Kondapur, Kothaguda and Hafeezpet, and those need the OpenStreetMap servers (Overpass), which could not be reached.
+- **Areas do not come and go during the ride.** All areas of a page stay loaded. With three that costs no smoothness; it will not carry a whole city. Buildings, plants, landmarks and the map for reflections would have to accept pieces that leave again. This comes next, before or right after Hafeezpet. The map for reflections is now 3472 x 3381 and may not pass 4096.
+- **Miyapur is not joined.** Hafeezpet lies between (z about -5300 to -4330). The OpenStreetMap servers can be reached from the owner's PC.
+- By Sarath City mall (about x -1806, z -2300) one picture takes 50 to 106 ms, only the first time one rides past. The old version stops there too, for 39 ms. The main thread is idle then; the cause is not known.
 - The turning point under the Gachibowli flyover and the one at the south end of ISB Road are still there: the first is real, the second is where the map ends. The one on DLF Road is gone; its gap in the median is still drawn.
 - At the seam a kerb may jog by up to 0.3 m, and small lanes by up to 1 m, because the two maps gave them different widths.
-- The sheet with street names (`src/props/atlas-layout.ts`) has room for 112 names; 110 are used.
-- Smoothness on a real graphics chip has not been measured, and WebGPU has not been seen: everything was looked at with `?gl=1`.
+- The sheet with street names (`src/props/atlas-layout.ts`) has room for 112 names, and all are used. A fourth area needs a larger one.

@@ -324,3 +324,15 @@ Times between the callbacks of the browser.
 
 - "ready" 17.9 s, before the join 17.3 s, both with a fresh window and the shaders known.
 - **With other work on the machine the same rides stop for 100 to 167 ms**, on DLF Road just behind the seam three times. Five and two rides on a quiet machine had none over 39 ms. A Gradle build on all cores makes Chrome draw one picture a second; the test then refuses to give numbers.
+
+## 29 December 2026, later: over the seam between HITEC City and Kondapur, same machine and test
+
+| ride | pictures a second | longest | at the seam: pictures a second, longest |
+|---|---|---|---|
+| Gachibowli-Miyapur Road, north | 102 to 105 | 50 to 106 on the first pass (Sarath City mall, 130 m before the seam) | 107 to 113, 17 to 22 |
+| road to Kukatpally, north | 104 | 28 | |
+| inside Kondapur | 96 | 44 (one) | |
+
+Inside HITEC City, one after the other: whole city 90 pictures a second, `areas=hitec` 91, before the join (c11e337) 87. Graphics memory of the machine 2,347 MB with the whole city, 2,041 with HITEC City alone, of 4,096; the engine counts 959 and 872 MB.
+
+- **Open:** the long picture by the mall. It comes on the first pass only; `areas=hitec` and the old version have one of 39 ms there. The main thread is idle, no special upload just before it.

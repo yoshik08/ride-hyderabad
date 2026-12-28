@@ -1,10 +1,11 @@
 // Small honours with Hyderabadi humour. Pure: `earned` looks at numbers only.
-import { GACHIBOWLI, MIYAPUR, SECTION } from '../districts/active.ts'
+import { GACHIBOWLI, KONDAPUR, MIYAPUR, SECTION } from '../districts/active.ts'
 import { JOBS, RULES } from './jobs.ts'
 import { OF_AREA, PLACES } from './places.ts'
 import type { Save } from './save.ts'
 import { SECRETS } from './secrets.ts'
 import { TRIALS } from './trials.ts'
+import { KONDAPUR_JOBS } from '../districts/kondapur/jobs.ts'
 import { GACHIBOWLI_JOBS } from '../districts/gachibowli/jobs.ts'
 import { GACHIBOWLI_TRIALS } from '../districts/gachibowli/routes.ts'
 /** This ride only. */
@@ -51,6 +52,10 @@ const WEST: AwardDef[] = [
   { id: 'g-all-jobs', name: 'Everybody knows your name', text: 'Every errand in Gachibowli, from the first tiffin to the last bajji.', test: s => GACHIBOWLI_JOBS.every(j => s.jobs[j.id]?.n > 0) },
   { id: 'g-secretAll', name: 'Twelve more', text: 'Everything that was lost in Gachibowli. The counter had to order a second shelf.', test: s => all(s.secrets, SECRETS.filter(q => /^g-/.test(q.id))) },
 ]
+const UP: AwardDef[] = [
+  { id: 'k-placesAll', name: 'Knows the north', text: `All ${OF_AREA.kondapur?.length ?? 0} places of Kondapur and Kothaguda. The bus drivers nod at you now.`, test: s => all(s.places, OF_AREA.kondapur ?? []) },
+  { id: 'k-all-jobs', name: 'Last stop, all change', text: 'Every errand in Kondapur. The depot has kept a seat for you.', test: s => KONDAPUR_JOBS.every(j => s.jobs[j.id]?.n > 0) },
+]
 const LOCAL: AwardDef[] = [
   { id:'rings', name:'A little space', text:'You brought Saturn and its rings to the MDAV science fair.', test:s=>!!s.jobs['science-fair']?.n },
   { id:'batch', name:'Class reunion', text:'A school photo, a bus lane and a group chat that’s awake again.', test:s=>!!s.jobs['dav-reunion']?.n },
@@ -63,6 +68,6 @@ const LOCAL: AwardDef[] = [
 ]
 export const AWARDS: readonly AwardDef[] = MIYAPUR
   ? [...LOCAL,...BASE.filter(a=>!['places30','placesAll','dist100','sunrise','signal'].includes(a.id))]
-  : GACHIBOWLI ? [...BASE, ...WEST] : BASE
+  : GACHIBOWLI ? [...BASE, ...WEST, ...KONDAPUR ? UP : []] : BASE
 /** First new honour, or null. */
 export function earned(s: Save, r: Ride): AwardDef | null { for (const a of AWARDS) if (!s.awards.includes(a.id) && a.test(s, r)) return a; return null }
