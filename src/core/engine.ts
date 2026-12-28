@@ -64,7 +64,9 @@ export class Engine {
       const key = o.pipeline, go = (l: Promise<void>[]) => { const n = l.length; make(o, l); for (let i = n; i < l.length; i++) { this.making++; const end = () => { this.made++; this.melt.delete(key); if (!--this.making) for (const c of this.shadow.cs) c.due = true; this.next() }; l[i].then(end, end) } }
       if (this.first && soft(o) && (this.spare || !list && !inPicture(o))) { if (melts(o)) this.melt.add(key); this.later.set(key, () => { try { go([]) } catch (e) { this.melt.delete(key); console.warn('[engine] no longer needed:', o.object?.name, e) } }) } else go(list ?? [])
     }
-    P.isReady = (o: any) => { if (ready(o)) return true; const q = P.get(o).pipeline, job = this.later.get(q); if (job && !this.spare && inPicture(o)) { this.later.delete(q); job() } return false }
+    // The shapes of the leaves (veg/material.ts) wait for the shader that lights them: alone they would be holes in the picture. Both are asked for together, and the small one is ready first.
+    let lit = false
+    P.isReady = (o: any) => { const n = o.object?.name; if (n === 'plants depth' && !lit && ready(o)) return false; if (ready(o)) { if (n === 'plants') lit = true; return true } const q = P.get(o).pipeline, job = this.later.get(q); if (job && !this.spare && inPicture(o)) { this.later.delete(q); job() } return false }
   }
   /** while true, what is asked for is not in view now: the soft part of it is made after the loading screen has gone */ private spare = false
   /** Those put off are begun one by one, 150 ms apart and at most three at a time: four begun together kept the picture waiting for 80 ms. */

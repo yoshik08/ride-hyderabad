@@ -107,7 +107,7 @@ export function vegMaterials(d: VegData, env: Env, plantData: Float32Array, plan
   let leavesDepth: MeshBasicNodeMaterial | null = null
   if (first) {
     const same = () => (context as N)({ invariant: true }), m = leavesDepth = new MeshBasicNodeMaterial(); m.name = 'plants-depth'; m.side = DoubleSide; m.fog = false; m.positionNode = g.world; m.contextNode = same(); m.colorWrite = false; m.alphaToCoverage = msaa; m.colorNode = Fn(() => vec4(0, 0, 0, shape()))()
-    leaves.contextNode = same(); leaves.depthFunc = EqualDepth; leaves.depthWrite = false; leaves.alphaToCoverage = false; leaves.colorNode = leafRgb()
+    leaves.contextNode = (context as N)({ invariant: true, aoSplit: false }) /* without coverage they count as solid, and contact shading (core/ao.ts) would darken the crowns: leaves have their own */; leaves.depthFunc = EqualDepth; leaves.depthWrite = false; leaves.alphaToCoverage = false; leaves.colorNode = leafRgb()
   } else leaves.colorNode = Fn(() => { const a = shape(); return vec4(leafRgb(), a) })()
   const rough = D.xy.mul(2).sub(1) as N; leaves.normalNode = normalize(transformNormalToView(vn.xyz).add(vec3(rough.mul(0.6), 0))) as N
   leaves.emissiveNode = hue.mul(varying(lampAt(g.world, g.h).mul(dull(isLayer(g.layer, bisLeaf, bisLeaf))), 'vgL')).mul(v2.w.mul(0.7).add(0.3)); leaves.roughness = 1; leaves.metalness = 0
