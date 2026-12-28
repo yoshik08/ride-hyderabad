@@ -309,3 +309,18 @@ Times between the callbacks of the browser.
 - **Tried and dropped:** sending geometry to the chip a little each frame before it is first seen (start: longest 63 ms with it, 49 and 44 without); discarding the samples after the resolve (11.2 against 11.2 ms, bridge); near
   ground tiles first (`gsort`, no difference). Pass times at the bridge: main pass 7.45 of 7.94 ms.
 - **Not done:** the main thread takes 6.8 ms a picture here, spread over many small things, so 180 a second is out of reach on this processor; 90 is what the resolution aims for. Loading: branch with a fourth building worker, no gain in "ready" shown.
+
+## 29 December 2026: over the seam between HITEC City and Gachibowli, on the RTX 3050 Laptop (Windows 11, WebGPU, 1920x953, screen of 180 Hz)
+`tests/seam-smooth.mjs`: a real Chrome window, the bike itself, interface, traffic and people on, resolution free to adapt, 24 s a ride, processor at 5 % before. `at the seam`: within 60 m of it.
+
+| ride | pictures a second | p99 | longest | over 20 ms | at the seam: pictures a second, longest, over 20 ms |
+|---|---|---|---|---|---|
+| Gachibowli flyover, west (first ride after the start, and once more) | 99, 106 | 16.7, 16.7 | 39, 22 | 6, 4 | 99, 22, 2 and 108, 22, 2 |
+| Old Bombay Road, east | 96 | 16.7 | 33 | 4 | 96, 22, 3 |
+| DLF Road, west | 98 | 16.8 | 33 | 14 | 103, 33, 12 |
+| inside Gachibowli | 103 | 16.7 | 22 | 3 | |
+| inside HITEC City, two rides | 96, 93 | 16.8 | 23, 22 | 9, 14 | |
+| before the join (c11e337), inside HITEC City, three rides | 92, 99, 98 | 16.7 to 16.8 | 44, 28, 33 | 10, 7, 11 | |
+
+- "ready" 17.9 s, before the join 17.3 s, both with a fresh window and the shaders known.
+- **With other work on the machine the same rides stop for 100 to 167 ms**, on DLF Road just behind the seam three times. Five and two rides on a quiet machine had none over 39 ms. A Gradle build on all cores makes Chrome draw one picture a second; the test then refuses to give numbers.
