@@ -6,17 +6,18 @@ import { Ground } from '../src/core/ground.ts'
 import { RoadGraph } from '../src/core/roads.ts'
 import { Solids } from '../src/core/solids.ts'
 import { Crowd } from '../src/people/sim.ts'
-import { cityWorld } from '../src/people/world.ts'
+import { cityWorld, mergePlaces } from '../src/people/world.ts'
+import { bin as tile, cityDecks, cityHeights, cityRoads, has, jsonOf, LAND } from './land.ts'
 import { Spots } from '../src/people/spots.ts'
 import { PLANTS } from '../src/core/kinds.ts'
 import { shrubMark, shrubsReset } from '../src/veg/shrubs.ts'
 export const W = fileURLToPath(new URL('../public/world/', import.meta.url)), have = existsSync(W + 'roads.json') && existsSync(W + 'surf')
 const json = (f: string) => JSON.parse(readFileSync(W + f, 'utf8')), bin = (f: string) => { const b = readFileSync(W + f), u = b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b; return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) as ArrayBuffer }
 export function city() {
-  const ground = new Ground(), roads = new RoadGraph(), m = json('height.json'), places = JSON.parse(readFileSync(new URL('../src/people/places.json', import.meta.url), 'utf8')); ground.setHeights(m, new Int16Array(bin(m.file ?? 'height.bin'))); roads.load(json('roads.json')); ground.setDecks(json('decks.json'))
+  const ground = new Ground(), roads = new RoadGraph(), m = cityHeights(), places = mergePlaces(LAND.map(a => a.root ? jsonOf(a, 'crowd.json') : JSON.parse(readFileSync(new URL('../src/people/places.json', import.meta.url), 'utf8')))); ground.setHeights(m.meta, m.h); roads.load(cityRoads()); ground.setDecks(cityDecks())
   const c = new Crowd(cityWorld({ ground, roads, solids: new Solids() } as never, places), { max: 189, radius: 135 }), s = new Spots(c, places, ground), r = { x: 0, y: 0, z: 0, vx: 0, vz: 0, speed: 0, heading: 0, crash: false, free: true, cx: 0, cz: 0, fx: 0, fz: -1 }
   /** Puts the rider there with the ground of up to 200 m round loaded, as the game does. */
-  const go = (x: number, z: number) => { for (let i = Math.floor((x - 200) / 256); i <= Math.floor((x + 200) / 256); i++) for (let k = Math.floor((z - 200) / 256); k <= Math.floor((z + 200) / 256); k++) { const key = `${i}_${k}`, f = `surf/t_${key}.bin`; if (!ground.surf.has(key) && existsSync(W + f)) ground.surf.set(key, new Uint8Array(bin(f))) } r.x = r.cx = x; r.z = r.cz = z; r.y = ground.at(x, z).y }
+  const go = (x: number, z: number) => { for (let i = Math.floor((x - 200) / 256); i <= Math.floor((x + 200) / 256); i++) for (let k = Math.floor((z - 200) / 256); k <= Math.floor((z + 200) / 256); k++) { const key = `${i}_${k}`, f = `world/surf/t_${key}.bin`; if (!ground.surf.has(key) && has(f)) ground.surf.set(key, new Uint8Array(tile(f))) } r.x = r.cx = x; r.z = r.cz = z; r.y = ground.at(x, z).y }
   return { c, s, r, go }
 }
 /** One jump, in the order of src/people/index.ts. */
