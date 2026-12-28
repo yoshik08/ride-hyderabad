@@ -31,6 +31,7 @@ export class Ground {
   x0 = 0; z0 = 0; nx = 0; nz = 0; step = 4; lakeY = -1e9
   h: Int16Array = new Int16Array(0)
   surf = new Map<string, Uint8Array>()
+  /** names of the tiles asked for: a new string on every call was most of the garbage here */ private names = new Map<number, string>()
   decks: Deck[] = []
   // deck segments in flat arrays: ax ay az bx by bz halfWidth deck
   private seg = new Float32Array(0)
@@ -75,7 +76,7 @@ export class Ground {
     return ((h[k] * (1 - fu) + h[k + 1] * fu) * (1 - fv) + (h[k + this.nx] * (1 - fu) + h[k + this.nx + 1] * fu) * fv) * 0.01
   }
   surfaceAt(x: number, z: number) {
-    const i = Math.floor(x / 256), j = Math.floor(z / 256), t = this.surf.get(i + '_' + j); if (!t) return 0
+    const i = Math.floor(x / 256), j = Math.floor(z / 256), n = (i + 4096) * 8192 + j + 4096; let k = this.names.get(n); if (k === undefined) this.names.set(n, k = i + '_' + j); const t = this.surf.get(k); if (!t) return 0
     return t[(((z - j * 256) * 4) | 0) * 1024 + (((x - i * 256) * 4) | 0)]
   }
   /**
