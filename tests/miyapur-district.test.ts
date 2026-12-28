@@ -10,7 +10,7 @@ import type { Ctx } from '../src/core/types.ts'
 import type { Landmark } from '../src/landmarks/index.ts'
 
 const { districtOf, linkTo, districtPath, workerName, start } = await import('../src/districts/active.ts')
-const { read, write, KEY } = await import('../src/game/save.ts')
+const { read, write, KEY, OLD } = await import('../src/game/save.ts')
 const { Bike, EV, MODE } = await import('../src/bike/physics.ts')
 const { OnFoot } = await import('../src/bike/onfoot.ts')
 const { Router, join } = await import('../src/game/route.ts')
@@ -226,7 +226,7 @@ test('Miyapur · seven lakes use local levels and low streets stay walkable', ()
   assert.ok(f.x< -879,f.x+' stuck on a dry street')
 })
 
-test('Miyapur · the project unlock survives a reload and leaves the other district alone', () => {
+test('Miyapur · the project unlock survives a reload and joins what was earned in the other areas', () => {
   const old=JSON.stringify({rupees:578,taught:true})
   const slots=new Map([['hyd3d.ride',old]])
   const store={
@@ -234,7 +234,8 @@ test('Miyapur · the project unlock survives a reload and leaves the other distr
     removeItem:(k:string)=>{slots.delete(k)},
   }
   const save=read(store)
-  assert.equal(save.rupees,0)
+  assert.equal(save.rupees,578)
+  assert.equal(save.at,null)
   const album=atView(toX(start.lon),toZ(start.lat))
   assert.ok(album && album.id==='mdav')
   const before=earnedViews(album,Object.keys(save.jobs))
@@ -278,8 +279,8 @@ test('Miyapur · stamp books ignore unknown stops, duplicates and damaged local 
   const { Stamps } = await import('../src/districts/miyapur/stamps.ts')
   let value='["unknown","mdav",false,"mdav"]'
   const store={
-    getItem:(k:string)=>k===KEY+'.stamps'?value:null,
-    setItem:(k:string,v:string)=>{assert.equal(k,KEY+'.stamps'); value=v},
+    getItem:(k:string)=>k===OLD.miyapur+'.stamps'?value:null,
+    setItem:(k:string,v:string)=>{assert.equal(k,OLD.miyapur+'.stamps'); value=v},
   }
   const book=new Stamps(store)
   assert.equal(book.total,1)

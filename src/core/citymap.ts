@@ -5,10 +5,12 @@
 import { STYLES, type StyleId } from '../build/styles.ts'
 import { GLASS } from './mesh.ts'
 import { BOUNDS } from './geo.ts'
+import { HITEC_CITY } from '../districts/active.ts'
 import { PLANTS } from './kinds.ts'
 
 /** metres a texel */ export const STEP = 2
-export const MAP = { x0: BOUNDS.x0, z0: BOUNDS.z0, w: (BOUNDS.x1 - BOUNDS.x0) / STEP, h: (BOUNDS.z1 - BOUNDS.z0) / STEP }
+/** as wide as the city, rounded up so that both the map and the coarser stack have whole texels */ const X0 = BOUNDS.x1 - Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 4) * 4
+export const MAP = { x0: X0, z0: BOUNDS.z0, w: (BOUNDS.x1 - X0) / STEP, h: (BOUNDS.z1 - BOUNDS.z0) / STEP }
 /** Byte codes. r: metres to the nearest wall, negative inside. g and b: height above sea level less 560 m. a: number of the look. */
 export const DIST = { lo: -8, per: 8 }, HIGH = { lo: -18, per: 4 / 3 }
 /** Cells of the coarse map of the highest roof, for leaving early. */ export const COARSE = 64
@@ -107,7 +109,7 @@ function wallsOf(parts: Model[], natural: number[][], street: (x: number, z: num
 /** The two pylons of the cable bridge (src/landmarks/cable-bridge/frame.ts), as blocks 4.4 x 3.4 m that rise 38 m above a road at about y 22. */
 const PYLONS: House[] = [[632.3, 724.1], [858.9, 666.4]].map(([x, z], i) => { const u = [0.969, -0.247], at = (s: number, t: number): [number, number] => [x + u[0] * s - u[1] * t, z + u[1] * s + u[0] * t]; return { id: 'pylon' + i, p: [at(-2.2, -1.7), at(2.2, -1.7), at(2.2, 1.7), at(-2.2, 1.7)], y: 0, h: 60, lv: 1, use: 'bridge', style: 'canopy' as StyleId, seed: 0, col: 0 } })
 
-export function bake(houses: House[], towers: { id: string; r: any }[], veg: ArrayBuffer | null, g: Heights, models: Model[] = [], natural: number[][] = [], now = () => performance.now()): CityMap {
+export function bake(houses: House[], towers: { id: string; r: any }[], veg: readonly ArrayBuffer[], g: Heights, models: Model[] = [], natural: number[][] = [], now = () => performance.now()): CityMap {
   const { x0: X0, z0: Z0, w: W, h: H } = MAP, map = new Uint8Array(W * H * 4), ms: Record<string, number> = {}; let t = now(); const lap = (k: string) => { const q = now(); ms[k] = Math.round(q - t); t = q }
   const high = (v: number) => { const q = Math.round((v - HIGH.lo) * HIGH.per); return q < 0 ? 0 : q > 255 ? 255 : q }
   // Looks: the same few hundred again and again. When all 255 numbers are taken the nearest one has to do.
@@ -134,7 +136,7 @@ export function bake(houses: House[], towers: { id: string; r: any }[], veg: Arr
     const no = walls.map(s => number(s.look)); for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) { const k = b * w + a, o = (b + J0) * W + a + I0, inside = roof[k] > -90 && roof[k] - streetAt(ox + a * STEP, oz + b * STEP) > 4, d = Math.sqrt(q[k]) * (inside ? -1 : 1); if (who[k] < 0 || d >= D[o]) continue; D[o] = d; map[o * 4 + 2] = high(inside ? roof[k] : walls[who[k]].top); map[o * 4 + 3] = no[who[k]] }
   }
   lap('models')
-  for (const b of [...houses, ...PYLONS]) {
+  for (const b of [...houses, ...HITEC_CITY ? PYLONS : [] /* Miyapur has no such bridge */]) {
     if (isOne(b) && [...taken].some(t => t === (b as { lm?: string }).lm || t.startsWith((b as { lm?: string }).lm + '-'))) continue
     const rings = [b.p, ...(b.holes ?? [])].filter(r => r.length > 2); if (!rings.length) continue; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of b.p) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z }
     let n = 0; for (const r of rings) n += r.length; const E = new Float64Array(n * 5); n = 0; for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++, n += 5) { const ax = r[j][0], az = r[j][1], ex = r[i][0] - ax, ez = r[i][1] - az; E[n] = ax; E[n + 1] = az; E[n + 2] = ex; E[n + 3] = ez; E[n + 4] = 1 / (ex * ex + ez * ez || 1) }
@@ -163,7 +165,7 @@ export function bake(houses: House[], towers: { id: string; r: any }[], veg: Arr
   }
   lap('stack')
   // Crowns as domes that stand on the ground: what a ray meets low down, trunks, hedges, parked things, is dark anyway.
-  if (veg) plants(veg, (x, y, z, h, r) => {
+  for (const list of veg) plants(list, (x, y, z, h, r) => {
     r = Math.max(r, 1.5); const i0 = Math.max(0, Math.floor((x - r - X0) / STEP)), i1 = Math.min(W - 1, Math.ceil((x + r - X0) / STEP)), j0 = Math.max(0, Math.floor((z - r - Z0) / STEP)), j1 = Math.min(H - 1, Math.ceil((z + r - Z0) / STEP))
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const d = Math.hypot(X0 + (i + 0.5) * STEP - x, Z0 + (j + 0.5) * STEP - z) / r; if (d > 1.05) continue; const o = (j * W + i) * 4 + 1, q = high(y + h * (1 - 0.55 * d * d * d)); if (map[o] < q) map[o] = q }
   })

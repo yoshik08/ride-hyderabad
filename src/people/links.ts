@@ -4,6 +4,7 @@ import type { Ctx } from '../core/types'
 import { ACT, ANCHOR, SAY, SELLS, type Anchor, type Crowd } from './sim.ts'
 import { PLACE, ROLE } from './day.ts'
 import { walkable } from './net.ts'
+import { kerbPlaces } from '../core/spots.ts'
 import { PEOPLE_KINDS, loadMarks, open, places, type Found, type Mark } from './marks.ts'
 import type { Shelter, Spots } from './spots.ts'
 type PropsApi = typeof import('../props/api'); type Stall = import('../props/api').Stall; type TrafficApi = typeof import('../traffic/api')
@@ -17,7 +18,7 @@ export function waitAt(x: number, z: number, h: number, free: (x: number, z: num
 export class Links {
   props: PropsApi | null = null; traffic: TrafficApi | null = null; private seen = -1; private have = new Set<string>(); /** every bus shelter of the area, whether its tile is loaded or not */ private shelters: Shelter[] = []; private floor = (_x: number, _z: number) => 0; private up = new Map<string, number>(); private atDoor = new Set<number>(); private cabs: ReturnType<TrafficApi['cabsAt']> = []; /** cabs that have their passenger, or that waited in vain: until when they are left alone */ private hailed = new Map<number, number>(); /** on their way into a cab: person, serial, cab, how many, where the cab stands */ private on: [number, number, number, number, number, number][] = []; private still: ReturnType<TrafficApi['cabsAt']> = []; marks: (Found & { on: boolean; tries: number })[] = []; private told = false
   async find(ctx: Ctx, c: Crowd) {
-    this.floor = (x, z) => ctx.ground.base(x, z); this.shelters = await ctx.assets.json<{ stops: { x: number; z: number; h: number; kind?: string }[] }>('world/scatter/props_places.json').then(j => j.stops.map(b => ({ x: b.x, z: b.z, h: (b.h + 180) * RAD, long: b.kind === 'bus_shelter_long', on: false, bare: false, tries: 0 })), () => [])
+    this.floor = (x, z) => ctx.ground.base(x, z); this.shelters = await kerbPlaces(ctx.assets, ctx.roads).then(j => j.stops.map(b => ({ x: b.x, z: b.z, h: (b.h + 180) * RAD, long: b.kind === 'bus_shelter_long', on: false, bare: false, tries: 0 })), () => [])
     this.props = await import('../props/api').catch(() => null); this.traffic = await import('../traffic/api').catch(() => null); void ctx
     this.props?.onHit((s, v) => { c.upset(s.x, s.z, 9, SAY.STALL); if (v > 3) for (let i = 0; i < c.max; i++) if (c.st[i] && c.pd[i] < 18) c.look(i, s.x, s.z, 4, 0) })
     this.marks = (await loadMarks('PEOPLE', PEOPLE_KINDS, 'people')).map(f => ({ ...f, on: false, tries: 0 }))

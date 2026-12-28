@@ -8,8 +8,9 @@ import { clamp } from '../core/geo.ts'
 import { Mesher } from '../core/mesh.ts'
 import type { Landmark } from '../landmarks/index.ts'
 import { askLandmarks } from './claims.ts'
+import { ids, models } from '../landmarks/all.ts'
 import { CellFade, makeMaterials, type BuildMats } from './facade.ts'
-import { CELL, CNX, CNZ, CX0, CZ0 } from './plan.ts'
+import { CELL, CNX, CNZ, CX0, CZ0, wrapped } from './plan.ts'
 import type { SkinOut } from './skin.ts'
 import type { Ask, Claims, Init, Letters, Made, PartsOut, Ready } from './worker.ts'
 import { hypot2, hypot3 } from '../core/hypot.ts'
@@ -102,7 +103,7 @@ function want(ctx: Ctx, x: number, z: number) {
 const target = (c: number, close: boolean) => { const s = close ? S.close[S.ofClose[c]] : S.near[S.ofNear[c]]; return s && s.state === 2 ? 1 : 0 }
 /** Starts a cross-fade in one cell. Meshes that hold it use the dithering material until it ends. */
 const begin = (c: number) => { if (!S.active.has(c)) { S.active.add(c); eachGroup(c, 1) } }
-const write = (c: number) => { const o = c * 4, d = S.fade.data, n = S.wNear[c], k = S.wClose[c]; d[o] = Math.round((1 - k) * 255); d[o + 1] = k >= 1 ? 0 : Math.round(n * 255); d[o + 2] = Math.round(k * 255); d[o + 3] = Math.round((1 - Math.max(n, k)) * 255); S.dirty = true }
+const write = (c: number) => { const o = wrapped(c) * 4, d = S.fade.data, n = S.wNear[c], k = S.wClose[c]; d[o] = Math.round((1 - k) * 255); d[o + 1] = k >= 1 ? 0 : Math.round(n * 255); d[o + 2] = Math.round(k * 255); d[o + 3] = Math.round((1 - Math.max(n, k)) * 255); S.dirty = true }
 function arrive(ctx: Ctx, s: Square, m: Made) {
   if (!s.want) { s.state = 0; return 0 }
   const meshes: Group['meshes'] = [], name = `build-${s.kind}-${s.key}`; if (m.skin) meshes.push({ m: skinMesh(m.skin, name), part: false }); const casters: Mesh[] = []; if (m.parts) for (const k of partMeshes(ctx, m.parts, name)) { meshes.push({ m: k, part: false }); if (!m.parts.cast || +(ctx.params.get('bx') ?? 0) & 4) continue; const g = new BufferGeometry(); for (const a in k.geometry.attributes) g.setAttribute(a, k.geometry.attributes[a]); g.setIndex(k.geometry.index); g.boundingSphere = k.geometry.boundingSphere; g.setDrawRange(0, m.parts.cast); const c = new Mesh(g, k.material); c.name = name; c.matrixAutoUpdate = false; c.matrix.copy(k.matrix); c.updateMatrixWorld(true); c.matrixWorldAutoUpdate = false; casters.push(c) }
@@ -123,21 +124,19 @@ function setLetters(l: Letters) {
 }
 let started = false, rushEnd = 0
 /** What landmarks take over, and the landmarks themselves (claims.ts). */
-import { GACHIBOWLI, MIYAPUR, SECTION } from '../districts/active.ts'
-const IDS = () => SECTION ? {} : import.meta.glob<{ ids?: readonly string[] }>('../landmarks/*/ids.ts'), MODELS = () => GACHIBOWLI ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/gachibowli/landmarks/*/index.ts') : MIYAPUR ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../landmarks/*/index.ts')
 const gen = new Map<string, number>()
 const sys: System = {
   name: 'build', first: true,
   async init(ctx) {
-    const p = ctx.params, dir = p.get('bdir') ?? 'world/buildings/', base = ctx.assets.worldBase()
+    const p = ctx.params, dir = p.get('bdir') ?? 'world/buildings/', at = (f: string) => ctx.assets.everywhere(f), files = { all: at(dir + 'all.json'), roads: at('world/roads.json'), towers: at('world/towers.json') }
     S.fade = new CellFade(); const blank = new DataTexture(new Uint8Array([0, 0]), 1, 1, RGFormat); blank.needsUpdate = true; S.mats = makeMaterials(ctx, S.fade, blank)
-    const g = ctx.ground, h = g.nx ? { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, data: g.h } : null, tiles: string[] = []; for (let i = -9; i <= 8; i++) for (let j = -10; j <= 9; j++) tiles.push(`${i}_${j}`)
+    const g = ctx.ground, h = g.nx ? { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, data: g.h } : null
     const far = (l: Landmark) => { const [x, z] = l.at, y = g.base(x, z), m = new Mesher(); l.far(m, ctx, y); return { built: m.out(), x, y, z } }
     const n = ctx.quality.lean || ctx.quality.device ? 1 /* each holds a copy of the city (core/rescue.ts) */ : clamp(Math.floor((navigator.hardwareConcurrency || 4) / 3), 2, 3), t0 = performance.now()
     const first = await Promise.all(Array.from({ length: n }, (_, index) => new Promise<Ready>((ok, no) => {
       const w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }); S.workers.push(w); S.busy.push(0); w.onerror = e => no(new Error('building worker: ' + e.message))
-      w.onmessage = e => { const m = e.data; if (m.t === 'ready') ok(m); else if (m.t === 'carry') askLandmarks(m.lm, IDS(), MODELS(), p, far).catch(e => { console.error('[build] landmarks', e); return [] }).then(list => { for (const q of S.workers) q.postMessage({ t: 'claims', list } satisfies Claims) }); else if (m.t === 'letters') setLetters(m); else if (m.t === 'failed') no(new Error(m.error)); else { S.busy[index]--; const f = S.pend.get(m.id); S.pend.delete(m.id); f?.(m); pumpAsks() } }
-      const m: Init = { t: 'init', base, dir, index, of: n, tiles, h, letters: ctx.quality.level > 1 ? 1 : 0.5 }; w.postMessage(m)
+      w.onmessage = e => { const m = e.data; if (m.t === 'ready') ok(m); else if (m.t === 'carry') askLandmarks(m.lm, ids(), models(), p, far).catch(e => { console.error('[build] landmarks', e); return [] }).then(list => { for (const q of S.workers) q.postMessage({ t: 'claims', list } satisfies Claims) }); else if (m.t === 'letters') setLetters(m); else if (m.t === 'failed') no(new Error(m.error)); else { S.busy[index]--; const f = S.pend.get(m.id); S.pend.delete(m.id); f?.(m); pumpAsks() } }
+      const m: Init = { t: 'init', files, index, of: n, h, letters: ctx.quality.level > 1 ? 1 : 0.5 }; w.postMessage(m)
     })))
     S.cityMs = performance.now() - t0; S.count = first[0].n - first[0].left; S.left = first[0].left
     for (const r of first) for (const b of r.blocks) { const k = cityMeshes(ctx, b.skin, 'build-city-' + b.key); S.city.push(k); for (const c of b.cells) S.ofBlock[c] = S.blocks.length; S.blocks.push(groupOf(b.cells, b.skin.ni / 3, [k.base, k.tail, k.extra].flatMap(m => m ? [{ m, part: false }] : []))) }

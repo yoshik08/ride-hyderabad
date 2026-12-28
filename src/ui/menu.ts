@@ -1,6 +1,6 @@
 // Pause and settings (Esc or P). The picture stays visible beside the panel, so light and weather can be judged while choosing.
 import { audio } from '../audio/api'
-import { DISTRICT, DISTRICTS, linkTo, MIYAPUR, SECTION } from '../districts/active.ts'
+import { AREAS, LAND, linkTo, MIYAPUR, SECTION, type District } from '../districts/active.ts'
 import type { Ctx } from '../core/types'
 import { act, game } from '../game/store'
 import type { Day } from './day'
@@ -31,7 +31,7 @@ const api = () => (window as any).__hyd
 const FLOW: [number, string][] = [[0, 'Not at all'], [1 / 3600, 'As in life'], [1 / 60, 'An hour a minute']]
 export class Menu implements Layer {
   root: HTMLDialogElement; open = false; private body = h('div.body', { 'data-scroll': true }); private tabs: HTMLElement; private tab: Tab = 'ride'; private ctx: Ctx; private done: () => void; private waiting: { id: string; b: HTMLButtonElement } | null = null; private fps: HTMLElement | null = null; private timer = 0
-  /** set by index.ts */ photo: () => void = () => {}; map: () => void = () => {}; day!: Day; touch = false
+  /** set by index.ts */ photo: () => void = () => {}; map: () => void = () => {}; travel: (to: District) => void = () => {}; day!: Day; touch = false
   stamps: () => HTMLElement[] = () => []
   constructor(ctx: Ctx, done: () => void) {
     this.ctx = ctx; this.done = done; this.tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Settings' }, ...TABS.map(([id, name]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + id, 'data-tab': id, 'aria-controls': 'tab-body', onclick: () => this.show(id) }, name)))
@@ -62,7 +62,7 @@ export class Menu implements Layer {
   private ride() {
     const cur = this.ctx.player.vehicle, box = h('div.vehicles', { role: 'radiogroup', 'aria-label': 'What you ride' })
     for (const [id, name, say, art] of VEHICLES) { const pic = h('span.art', PICTURES.includes(id) ? h('img', { src: `${import.meta.env.BASE_URL}assets/ui/vehicle-${id}.webp`, alt: '', width: 112, height: 71 }) : svg(art)), b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(id === cur), 'data-v': id, onclick: () => { setPref('vehicle', id as any); this.ctx.bus.emit('vehicle', { id }); for (const c of box.children) c.setAttribute('aria-checked', String(c === b)) } }, pic, h('span', h('b', name), h('small', say))); box.append(b) }
-    return [h('div.quick', h('button', { type: 'button', 'data-do': 'map', onclick: () => { this.close(); this.map() } }, 'Map', h('kbd', keyName(keyOf('map')))), h('button', { type: 'button', 'data-do': 'photo', onclick: () => { this.close(); this.photo() } }, 'Photo mode', h('kbd', keyName(keyOf('photo')))), ...DISTRICTS.filter(d => d.id !== DISTRICT).map(d => h('button', { type: 'button', 'data-do': 'district', 'data-id': d.id, onclick: () => location.assign(linkTo(d.id, location.search)) }, 'Ride ' + d.name)), ...(game.canResume ? [h('button', { type: 'button', onclick: () => { act.resume(); this.close() } }, 'Go back to where I stopped')] : []), ...(game.goal || game.first ? [h('button.quiet', { type: 'button', onclick: () => { act.stop(); this.close() } }, game.first ? 'Skip the lesson' : 'Give up this job')] : [])),
+    return [h('div.quick', h('button', { type: 'button', 'data-do': 'map', onclick: () => { this.close(); this.map() } }, 'Map', h('kbd', keyName(keyOf('map')))), h('button', { type: 'button', 'data-do': 'photo', onclick: () => { this.close(); this.photo() } }, 'Photo mode', h('kbd', keyName(keyOf('photo')))), ...AREAS.filter(a => !(SECTION && LAND.includes(a))).map(a => h('button', { type: 'button', 'data-do': 'district', 'data-id': a.district, onclick: () => { if (LAND.includes(a)) { this.close(); this.travel(a.district) } else location.assign(linkTo(a.district, location.search)) } }, 'Travel to ' + a.name)), ...(game.canResume ? [h('button', { type: 'button', onclick: () => { act.resume(); this.close() } }, 'Go back to where I stopped')] : []), ...(game.goal || game.first ? [h('button.quiet', { type: 'button', onclick: () => { act.stop(); this.close() } }, game.first ? 'Skip the lesson' : 'Give up this job')] : [])),
       box, this.pick('View', [['chase', 'Third person'], ['ride', 'First person'], ['close', 'Close behind'], ['cine', 'Like a film']], prefs.camera, v => setPref('camera', v as any)), ...this.hour(), this.pick('Speed in', [['km', 'km/h'], ['mi', 'mph']], prefs.units, v => setPref('units', v as any)),
       h('div.checks', this.tick_('North always up on the small map', prefs.northUp, v => setPref('northUp', v)), this.tick_('Subtitles for what people say', prefs.subtitles, v => setPref('subtitles', v)), this.tick_('24-hour clock', prefs.clock24, v => setPref('clock24', v)))]
   }

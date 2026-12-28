@@ -16,7 +16,7 @@ if DISTRICT:
     LAT0, LON0 = region['lat'], region['lon']
     bounds = region['bounds']
     PLAY = (LAT0 - bounds['z1'] / MZ, LON0 + bounds['x0'] / MX, LAT0 - bounds['z0'] / MZ, LON0 + bounds['x1'] / MX)
-    RAW, BUILD, WORLD = f'{ROOT}/data/raw/{DISTRICT}', f'{ROOT}/data/build/{DISTRICT}', f'{ROOT}/public/{DISTRICT}/world'
+    RAW, BUILD, WORLD = f'{ROOT}/data/raw/{DISTRICT}', f'{ROOT}/data/build/{DISTRICT}', (f'{ROOT}/data/areas/{DISTRICT}/world' if 'shift' in region else f'{ROOT}/public/{DISTRICT}/world')     # an area of the joined city is baked in its own metres; tools/areas/join.mjs puts it into place
 PX0, PX1 = (PLAY[1] - LON0) * MX, (PLAY[3] - LON0) * MX     # play area in metres
 PZ0, PZ1 = -(PLAY[2] - LAT0) * MZ, -(PLAY[0] - LAT0) * MZ
 TILE = 256.0

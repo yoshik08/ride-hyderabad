@@ -8,9 +8,13 @@ export interface PackedRoads { xy: Float32Array; off: Uint32Array; rank: Uint8Ar
 export interface Place { id: string; name: string; te?: string; keywords?: string; x: number; z: number; r: number; kind: string; /** folders in src/landmarks this name stands for */ lm?: string[]; /** 1: on the map only from closer up */ minor?: number }
 export interface Area { name: string; te?: string; x: number; z: number; pull: number; hide?: number }
 export interface MapFile { places: Place[]; areas: Area[]; water: number[][]; parks: number[][]; metro: number[][]; streets: Record<string, string> }
+/** Files with the outlines of houses, each counted from a point of its own. */
+export type Prints = { url: string; x: number; z: number }[]
+/** The maps of several areas as one. */
+export const mergeMaps = (l: MapFile[]): MapFile => l.length === 1 ? l[0] : { places: l.flatMap(f => f.places), areas: l.flatMap(f => f.areas), water: l.flatMap(f => f.water), parks: l.flatMap(f => f.parks), metro: l.flatMap(f => f.metro), streets: Object.assign({}, ...[...l].reverse().map(f => f.streets)) }
 export interface MapPin { kind: string; id: string; name: string; x: number; z: number; done: boolean }
 export type ToMap =
-  | { t: 'data'; roads: PackedRoads; file: MapFile; prints: string }
+  | { t: 'data'; roads: PackedRoads; file: MapFile; prints: Prints }
   | { t: 'places'; places: Place[] } | { t: 'mini'; canvas: AnyCanvas; size: number; dpr: number } | { t: 'miniSize'; size: number; dpr: number }
   | { t: 'pose'; x: number; z: number; h: number; v: number; up: boolean }
   | { t: 'full'; canvas: AnyCanvas } | { t: 'view'; w: number; h: number; dpr: number; x: number; z: number; s: number; on: boolean; pick: string; /** the chosen place, which need not be one of ours */ mark?: Place | null; /** pixels at the left hidden by the list */ pad: number }
@@ -26,7 +30,7 @@ interface Cell { x0: number; z0: number; x1: number; z1: number; low: (Path2D | 
 interface Tag { name: string; x: number; z: number; a: number; len: number; rank: number }
 
 export function mapServer(changed: () => void = () => {}) {
-  const cells = new Map<number, Cell>(); let file: MapFile | null = null, prints = '', asked = false, tags: Tag[] = [], water: Path2D, parks: Path2D, rail: Path2D
+  const cells = new Map<number, Cell>(); let file: MapFile | null = null, prints: Prints = [], asked = false, tags: Tag[] = [], water: Path2D, parks: Path2D, rail: Path2D
   let mini: Ctx2D | null = null, ms = 168, md = 2, full: Ctx2D | null = null, fv: { w: number; h: number; dpr: number; x: number; z: number; s: number; on: boolean; pick: string; mark?: Place | null; pad: number } = { w: 0, h: 0, dpr: 1, x: 0, z: 0, s: .2, on: false, pick: '', pad: 0 }, frame = 0
   const pose = { x: 0, z: 0, h: 0, v: 0, up: false }, routes: (Path2D | null)[] = [null, null], dest = { x: 0, z: 0, on: false }; let pins: MapPin[] = [], zoom = .34
   const width = new Map<string, number>()
@@ -44,10 +48,10 @@ export function mapServer(changed: () => void = () => {}) {
     tags = []; for (const l of best.values()) { l.sort((a, b) => b.len - a.len); tags.push(...l.slice(0, 12)) } tags.sort((a, b) => b.rank - a.rank || b.len - a.len)
   }
   const houses = async () => {
-    if (asked || !prints) return; asked = true
+    if (asked || !prints.length) return; asked = true
     try {
-      const b = await unpackBin(await (await fetch(prints)).arrayBuffer())
-      const d = new DataView(b), n = d.getUint16(0, true); let o = 2; for (let i = 0; i < n; i++) { const k = d.getUint8(o++); let c: Cell | null = null; for (let j = 0; j < k; j++, o += 4) { const x = d.getInt16(o, true) / 8, z = d.getInt16(o + 2, true) / 8; c ??= cellAt(x, z); c.house ??= new Path2D(); if (j) c.house.lineTo(x, z); else c.house.moveTo(x, z); grow(c, x, z) } c?.house?.closePath() }
+      const got = await Promise.all(prints.map(async q => ({ q, b: await fetch(q.url).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && unpackBin(b)) }))); for (const { q, b } of got) { if (!b) continue
+      const d = new DataView(b), n = d.getUint16(0, true); let o = 2; for (let i = 0; i < n; i++) { const k = d.getUint8(o++); let c: Cell | null = null; for (let j = 0; j < k; j++, o += 4) { const x = d.getInt16(o, true) / 8 + q.x, z = d.getInt16(o + 2, true) / 8 + q.z; c ??= cellAt(x, z); c.house ??= new Path2D(); if (j) c.house.lineTo(x, z); else c.house.moveTo(x, z); grow(c, x, z) } c?.house?.closePath() } }
       ask()
     } catch { asked = false }
   }

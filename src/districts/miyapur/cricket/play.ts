@@ -1,7 +1,7 @@
 import type { Ctx } from '../../../core/types.ts'
 import { rider } from '../../../bike/api.ts'
 import { audio } from '../../../audio/api.ts'
-import { KEY } from '../../../game/save.ts'
+import { OLD } from '../../../game/save.ts'
 import { h, svg, Txt } from '../../../ui/dom.ts'
 import type { Layer } from '../../../ui/keys.ts'
 import { nearPark } from '../views.ts'
@@ -9,7 +9,7 @@ import { BALLS, Over } from './over.ts'
 import { Field } from './scene.ts'
 import './play.css'
 
-const storageKey=KEY+'.cricket'
+const storageKey=OLD.miyapur+'.cricket'
 const button=(name:string,action:()=>void)=>h<HTMLButtonElement>('button',{type:'button','aria-label':name,onclick:action})
 const stitch='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.35"/><path d="M5 18c6-8 6-9 14-12M7 20c4-6 8-10 14-12"/></svg>'
 const close='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>'

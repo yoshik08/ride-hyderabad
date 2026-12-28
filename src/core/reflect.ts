@@ -48,7 +48,7 @@ export class CityMirror {
     if (this.asked) return; this.asked = true; import('../traffic/api').then(a => { this.paintOf = a.paintOf }).catch(() => {}); const g = ctx.ground, t0 = performance.now(), w = new Worker(new URL('./citymap.worker.ts', import.meta.url), { type: 'module', name: workerName('citymap') })
     w.onmessage = (e: MessageEvent<CityMap & { error?: string }>) => { w.terminate(); if (e.data.error) { console.error('[glass] map:', e.data.error); return } this.got = e.data; this.times = { ...e.data.ms, worker: performance.now() - t0 } }
     w.onerror = e => { w.terminate(); console.error('[glass] map:', e.message) }
-    w.postMessage({ base: new URL(ctx.assets.url('world/'), location.href).href, g: { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, h: g.h }, natural: SOLIDS.map(s => s.mean), models: this.kept.map(({ m, b, glass }) => ({ id: m.name.replace(/:far.*/, ''), at: m.matrixWorld.elements.slice(12, 15), glass, pos: b.pos, att: b.att, index: b.index })) }); this.kept = []
+    w.postMessage({ files: { houses: ctx.assets.everywhere('world/buildings/all.json'), towers: ctx.assets.everywhere('world/towers.json'), plants: ctx.assets.everywhere('world/scatter/plants_all.bin') }, g: { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, h: g.h }, natural: SOLIDS.map(s => s.mean), models: this.kept.map(({ m, b, glass }) => ({ id: m.name.replace(/:far.*/, ''), at: m.matrixWorld.elements.slice(12, 15), glass, pos: b.pos, att: b.att, index: b.index })) }); this.kept = []
   }
   /** Once a frame. */
   tick(ctx: Ctx, dt: number) {

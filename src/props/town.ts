@@ -1,5 +1,5 @@
 // Puts the placed things into the world as tiles come and go, and gives them their life: collision, opening hours, shutters, booms, lamps, knocks.
-import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
+import { MIYAPUR } from '../districts/active.ts'
 import { PROPS, PROP0 } from '../core/kinds'
 import { MOVER } from '../core/movers'
 import type { Ctx, TileKey } from '../core/types'
@@ -11,7 +11,7 @@ import type { Field } from './field'
 import { landmarkLamps, type Lot } from './landmark-lamps'
 import { darkRun, dusk, moment, paintLamps, TWIN, type Lamp } from './lightgrid'
 import type { Meta } from './meta'
-import { Packed, type Row } from './pack'
+import { boardNames, Packed, type Row } from './pack'
 import { SignalPosts } from './signals'
 import { sitePicture } from './site-art'
 interface Shop extends Stall { /** in which half of the tile's list it stands */ part: 0 | 1; /** seconds until the shutter comes down: the seller goes out first */ lag: number; i: number; kind0: number; with: number[]; roll: number; shut: number; keep: boolean; rnd: number; lamps: Lamp[]; r: number; /** half width and half depth of its body */ hw: number; hd: number; cool: number; spill: Meta['spill'] }
@@ -24,12 +24,12 @@ const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return
 /** half size of what is solid, along x (0) or z (1) */ const ext = (M: Meta, k: 0 | 1) => (M.solid ?? []).reduce((m, s) => Math.max(m, Math.abs(s[k]), s.length > 4 ? Math.abs(s[k + 2]) : 0), 0)
 const STOOLS = new Set(['stool', 'chair']), SEATS = new Set(['bench', 'bench_stone']), HIDE = new Set(['stool', 'chair', 'crate', 'bottle_crate', 'water_can', 'gas_cyl', 'carton', 'sack', 'basket', 'bucket', 'coconut'])
 export class Town {
-  tiles = new Map<string, Tile>(); private F: Field; private wires: Cables; private posts = new SignalPosts(); bodies: Bodies; private lampAt = { x: 1e9, z: 1e9, n: -1, on: false, hour: 99, t: 0, /** the clock runs (T key): the lamps follow within a second or so, and finish that even if the run ends before */ quick: false }; private lampVer = 0; ms = { lamps: 0, tile: 0 }; private all: Promise<Packed> | null = null; private fails = 0; private wait = 2; private t = 0; private spilled: { i: number; t: number }[] = []; private frame = 0
+  tiles = new Map<string, Tile>(); private F: Field; private wires: Cables; private posts = new SignalPosts(); bodies: Bodies; private lampAt = { x: 1e9, z: 1e9, n: -1, on: false, hour: 99, t: 0, /** the clock runs (T key): the lamps follow within a second or so, and finish that even if the run ends before */ quick: false }; private lampVer = 0; ms = { lamps: 0, tile: 0 }; private all: Promise<Packed[]> | null = null; private fails = 0; private wait = 2; private t = 0; private spilled: { i: number; t: number }[] = []; private frame = 0
   private ctx: Ctx
   constructor(ctx: Ctx, F: Field) { this.ctx = ctx; this.F = F; this.wires = new Cables(ctx); this.bodies = new Bodies(F) }
   get cables() { return this.wires.n }
   /** The pack is read once; when that fails it is read again at the next asking. */
-  private load(t: TileKey) { const all = this.all ??= this.ctx.assets.bin('world/scatter/props.bin').then(b => new Packed(b)); return all.then(p => { this.fails = 0; return p.rows(t.key) }, e => { if (this.all === all) { this.all = null; console.warn(`[props] props.bin did not load, again in ${this.wait = Math.min(30, 2 ** ++this.fails)} s:`, String(e)) } return null }) }
+  private load(t: TileKey) { const all = this.all ??= Promise.all([this.ctx.assets.eachBin('world/scatter/props.bin'), this.ctx.assets.each<{ names: [string, string, string?][] }>('world/scatter/props_names.json').catch(() => [])]).then(([l, names]) => { const { number } = boardNames(names.map(q => q?.names)); return l.flatMap((b, i) => b ? [new Packed(b, this.ctx.roads.from[i] ?? undefined, i ? number[i] : null)] : []) }); return all.then(p => { this.fails = 0; return p.flatMap(q => q.rows(t.key)) }, e => { if (this.all === all) { this.all = null; console.warn(`[props] props.bin did not load, again in ${this.wait = Math.min(30, 2 ** ++this.fails)} s:`, String(e)) } return null }) }
   async tile(t: TileKey, on: boolean) {
     const lod = !on || t.lod === 2 ? 9 : t.lod, old = this.tiles.get(t.key); if (lod === 9) { if (old) this.drop(t.key, old, 0); return }
     const T: Tile = old ?? { ids: [[], []], shops: [], booms: [], lamps: [[], []], seats: [[], []], stops: [[], []], lod, done: [false, false], gen: 0, busy: null }; if (old && T.lod !== lod && lod !== 0) this.drop(t.key, T, 1); T.lod = lod; this.tiles.set(t.key, T)
@@ -140,7 +140,7 @@ export class Town {
   /** Lamps: a clock that runs up within a minute at dusk and down at dawn, and the map of their light on the ground. */
   /** Lamps of the landmarks (see landmark-lamps.ts), fetched at the first dusk. */
   lots: Lot[] | null = null
-  private landmarks() { this.lots = []; void landmarkLamps(GACHIBOWLI ? import.meta.glob('../districts/gachibowli/landmarks/*/lamps.ts') : MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/lamps.ts') : import.meta.glob('../landmarks/*/lamps.ts'), this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
+  private landmarks() { this.lots = []; void landmarkLamps(MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/lamps.ts') : import.meta.glob('../landmarks/*/lamps.ts'), this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
   private light(dt: number) {
     const { ctx } = this, e = ctx.env, L = this.lampAt, p = ctx.player, was = dusk.value as number, jump = Math.abs(e.hour - L.hour) > 0.02; L.hour = e.hour
     if (e.night > 0.3) L.on = true; else if (e.night < 0.25) L.on = false

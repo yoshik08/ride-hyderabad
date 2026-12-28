@@ -1,6 +1,6 @@
 // The crowd's view of the city: surfaces, heights, walls and what kind of place it is. Adapts ctx to SimWorld.
 import type { Ctx } from '../core/types'
-import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR, shiftOf } from '../districts/active.ts'
 import { PLACE, PLACES } from './day.ts'
 import type { NetEdge } from './net.ts'
 import type { SimWorld } from './sim.ts'
@@ -11,12 +11,18 @@ export const PULL: { x: number; z: number; r: number; place: number; w: number; 
   { x:-916, z:-45, r:72, place:PLACE.MALL, w:.68, name:'Cine Town' },
   { x:-239, z:-51, r:52, place:PLACE.MALL, w:.55, name:'Sai Ranga' },
   { x:605, z:124, r:65, place:PLACE.LAKE, w:.35, name:'Matrusri Nagar park' },
-] : GACHIBOWLI ? [ // guess: how strongly each pulls
-  { x: 575, z: -672, r: 95, place: PLACE.MALL, w: 0.8, name: 'DLF food carts' }, { x: 560, z: -45, r: 80, place: PLACE.MALL, w: 0.7, name: 'Shops at Gachibowli' }, { x: 985, z: 118, r: 110, place: PLACE.MALL, w: 0.7, name: 'Restaurants at Indira Nagar' }, { x: 567, z: -206, r: 60, place: PLACE.MALL, w: 0.4, name: 'Star hypermarket' },
 ] : [
+  ...(GACHIBOWLI ? [ // guess: how strongly each pulls
+  { x: 575, z: -672, r: 95, place: PLACE.MALL, w: 0.8, name: 'DLF food carts' }, { x: 560, z: -45, r: 80, place: PLACE.MALL, w: 0.7, name: 'Shops at Gachibowli' }, { x: 985, z: 118, r: 110, place: PLACE.MALL, w: 0.7, name: 'Restaurants at Indira Nagar' }, { x: 567, z: -206, r: 60, place: PLACE.MALL, w: 0.4, name: 'Star hypermarket' },
+  ].map(q => ({ ...q, x: q.x + shiftOf('gachibowli')[0], z: q.z + shiftOf('gachibowli')[1] })) : []),
   { x: 390, z: 410, r: 110, place: PLACE.MALL, w: 1, name: 'Inorbit Mall' }, { x: -800, z: -105, r: 150, place: PLACE.MALL, w: 0.7, name: 'IKEA' }, { x: 420, z: -742, r: 60, place: PLACE.MALL, w: 0.5, name: 'Prestige Mall' },
   { x: -508, z: -1490, r: 170, place: PLACE.LAKE, w: 0.8, name: 'Shilparamam' },
 ]
+/** What the areas know about their crowds, as one. A square of the grid that two of them have belongs to the later one: it is the neighbour, which knows the strip before the seam. */
+export function mergePlaces(list: PlaceData[]): PlaceData {
+  if (list.length === 1) return list[0]; const grid = new Map<string, number[]>(); for (const p of list) for (const c of p.grid) grid.set(c[0] + '_' + c[1], c)
+  return { cell: list[0].cell, grid: [...grid.values()], gates: list.flatMap(p => p.gates), bus: list.flatMap(p => p.bus), metro: list.flatMap(p => p.metro), parks: list.flatMap(p => p.parks), it: list.flatMap(p => p.it), shore: list.flatMap(p => p.shore), paths: list.flatMap(p => p.paths ?? []) }
+}
 /** Where shrubs, hedges and beds stand (src/veg/shrubs.ts, one answer for each square metre), once the plants are read. */
 export const beds: { at: ((x: number, z: number) => boolean) | null } = { at: null }
 /** The same with the grass between them: a square that no 3 x 3 m of free ground covers belongs to the bed. Worked out in tiles of 64 m when first asked for. */
@@ -37,8 +43,8 @@ function inBed(x: number, z: number) {
 const ray = new Float32Array(8), RAY = Array.from({ length: 16 }, (_, i) => i & 1 ? Math.sin((i >> 1) * Math.PI / 4 + 0.1) : Math.cos((i >> 1) * Math.PI / 4 + 0.1))
 export function cityWorld(ctx: Ctx, P: PlaceData, signal: (node: number, edge: number) => number = () => 0): SimWorld {
   let ends: [number, number][] | null = null
-  const g = ctx.ground, S = ctx.solids, dens = new Map<number, number[]>(); for (const c of P.grid) dens.set((c[0] + 64) * 128 + c[1] + 64, c)
-  const at = (i: number, j: number) => dens.get((i + 64) * 128 + j + 64), sm = (d: number, r: number) => { const t = 1 - d / r; return t <= 0 ? 0 : t * t * (3 - 2 * t) }
+  const g = ctx.ground, S = ctx.solids, dens = new Map<number, number[]>(); for (const c of P.grid) dens.set((c[0] + 512) * 1024 + c[1] + 512, c)
+  const at = (i: number, j: number) => dens.get((i + 512) * 1024 + j + 512), sm = (d: number, r: number) => { const t = 1 - d / r; return t <= 0 ? 0 : t * t * (3 - 2 * t) }
   // the walks round the lake, cut into pieces of about 120 m that join at made-up nodes
   const edges = (ctx.roads.edges as unknown as NetEdge[]).slice(), nodes = (ctx.roads.nodes as unknown as number[][]).slice()
   for (const q of P.paths ?? []) {

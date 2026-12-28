@@ -1,3 +1,4 @@
+import { cityDecks, cityHeights, cityRoads, unzip } from './land.ts'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,7 +13,7 @@ import { depths, inside, sheet } from '../src/water/shape.ts'
 import { waveTile } from '../src/water/waves.ts'
 import { SURF } from '../src/core/surfaces.ts'
 
-const W = fileURLToPath(new URL('../public/world/', import.meta.url)), real = existsSync(W + 'ground'), read = (f: string) => { const b = readFileSync(W + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
+const W = fileURLToPath(new URL('../public/world/', import.meta.url)), real = existsSync(W + 'ground'), read = (f: string) => { const b = unzip(readFileSync(W + f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
 /** Share of triangles whose winding disagrees with their stored normals (those would be culled, or lit from behind). */
 const wrong = (m: GroundMesh) => { let bad = 0, n = 0; const p = m.pos, I = m.index; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, k = I[t] * 4, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], by = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz); if (l < 1e-5) continue; n++; if ((nx * m.nrm[k] + ny * m.nrm[k + 1] + nz * m.nrm[k + 2]) / l < -12) bad++ } return bad / Math.max(1, n) }
 
@@ -110,9 +111,9 @@ test('no false border where the nearest neighbour changes inside one surface', (
   assert.ok(jumps > 400, `${jumps} jumps`); assert.equal(open, 0); assert.ok(marked < N * N * 0.03, `${marked} cells marked`) })
 
 test('decks: no barrier stands across the middle of a road', { skip: !real }, () => {
-  const D = JSON.parse(readFileSync(W + 'decks.json', 'utf8')), m = JSON.parse(readFileSync(W + 'height.json', 'utf8')), h = new Int16Array(read('height.bin')), height = (x: number, z: number) => h[Math.max(0, Math.min(m.nz - 1, Math.round((z - m.z0) / m.step))) * m.nx + Math.max(0, Math.min(m.nx - 1, Math.round((x - m.x0) / m.step)))] / 100
-  const E: any[] = JSON.parse(readFileSync(W + 'roads.json', 'utf8')).edges, drive = E.map((e, i) => ({ ...e, i })).filter(e => e.cls !== 'foot'), under = drive.map(e => ({ pts: e.pts, w: e.w, cls: e.cls, surf: e.surf ?? 1, oneway: e.oneway, flat: !e.bridge && !e.tunnel && !(e.layer > 0), a: e.a, b: e.b })).filter(e => e.flat)
-  const w = buildDecks(withRoads(D.decks ?? D, E), under as any, height).walls, G = new Map<string, number[]>(), C = 16, bad: string[] = []
+  const D = JSON.parse(readFileSync(W + 'decks.json', 'utf8')), { meta: m, h } = cityHeights(), height = (x: number, z: number) => h[Math.max(0, Math.min(m.nz - 1, Math.round((z - m.z0) / m.step))) * m.nx + Math.max(0, Math.min(m.nx - 1, Math.round((x - m.x0) / m.step)))] / 100
+  const E: any[] = cityRoads().edges, drive = E.map((e, i) => ({ ...e, i })).filter(e => e.cls !== 'foot'), under = drive.map(e => ({ pts: e.pts, w: e.w, cls: e.cls, surf: e.surf ?? 1, oneway: e.oneway, flat: !e.bridge && !e.tunnel && !(e.layer > 0), a: e.a, b: e.b })).filter(e => e.flat)
+  const w = buildDecks(withRoads(cityDecks(), E), under as any, height).walls, G = new Map<string, number[]>(), C = 16, bad: string[] = []
   for (let k = 0; k < w.length; k += 6) for (let i = Math.floor(Math.min(w[k], w[k + 2]) / C); i <= Math.floor(Math.max(w[k], w[k + 2]) / C); i++) for (let j = Math.floor(Math.min(w[k + 1], w[k + 3]) / C); j <= Math.floor(Math.max(w[k + 1], w[k + 3]) / C); j++) { const q = i + '_' + j, l = G.get(q); if (l) l.push(k); else G.set(q, [k]) }
   for (const e of drive) for (let i = 0; i + 1 < e.pts.length; i++) { const [ax, ay, az] = e.pts[i], [bx, by, bz] = e.pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 4)); for (let q = 0; q < n; q++) {
     const x0 = ax + (bx - ax) * q / n, z0 = az + (bz - az) * q / n, x1 = ax + (bx - ax) * (q + 1) / n, z1 = az + (bz - az) * (q + 1) / n, y = ay + (by - ay) * (q + 0.5) / n

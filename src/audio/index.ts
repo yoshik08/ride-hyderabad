@@ -1,7 +1,7 @@
 import type { Ctx, System } from '../core/types'
 import { SURF } from '../core/surfaces.ts'
 import { connect, type AudioApi, type EngineKind, type PlayOpts } from './api.ts'
-import { Ambience } from './ambience.ts'
+import { Ambience, soundMap, type SoundMap } from './ambience.ts'
 import { Bank, type SoundInfo } from './bank.ts'
 import { Emitters } from './emitters.ts'
 import { Desk, Dial, NEAR, VOICES, type Ear } from './graph.ts'
@@ -159,7 +159,7 @@ const sys: System = {
   async init(ctx: Ctx) {
     if (ctx.params.get('sound') === '0') return
     const table = await ctx.assets.json<{ sounds: Record<string, SoundInfo> }>(DIR + 'audio.json'), S = sound = new Sound(ctx, table.sounds, f => ctx.assets.bin(DIR + f))
-    ctx.assets.json(DIR + 'places.json').then(async m => S.setMap(m, new Uint8Array(await ctx.assets.bin(DIR + 'places.bin.gz')))).catch(e => console.warn('[audio] no sound map', e)); connect(S); Promise.all([import('../traffic/api.ts'), import('../people/index.ts'), import('../people/sim.ts')]).then(([T, P, Q]) => {
+    Promise.all([ctx.assets.each<SoundMap>(DIR + 'places.json'), ctx.assets.eachBin(DIR + 'places.bin.gz')]).then(([m, g]) => { const q = soundMap(m.flatMap((a, i) => a && g[i] ? [{ m: a, g: new Uint8Array(g[i]!) }] : [])); S.setMap(q.m, q.g) }).catch(e => console.warn('[audio] no sound map', e)); connect(S); Promise.all([import('../traffic/api.ts'), import('../people/index.ts'), import('../people/sim.ts')]).then(([T, P, Q]) => {
       S.trains = T.trains; const none: never[] = []; S.street = new Street({ buses: T.busesAt, cabs: T.cabsAt, stalls: () => P.crowd?.anchors ?? none, pouring: i => P.crowd?.ca[i] === Q.CLIP.POUR, tea: Q.ANCHOR.TEA }, S)
     }).catch(e => console.warn('[audio] no trains, stops or stalls', e))
     // Browsers let a page make sound only after a key, click or touch.

@@ -7,14 +7,15 @@ import { act, game } from '../game/store'
 import { audio } from '../audio/api'
 import { foot } from '../bike/api'
 import { Day } from './day'
-import { DISTRICT, DISTRICTS, MIYAPUR, SECTION } from '../districts/active.ts'
+import { areaPath, LAND, MIYAPUR, SECTION, STARTS } from '../districts/active.ts'
 import { FullMap } from './fullmap'
 import { dropPoint } from './map/arrival'
 import { Hud, Touch, type Engine } from './hud'
 import { h, stat } from './dom'
 import { codeOf, layer, listen, press, setLayer, type Layer } from './keys'
 import { MapClient, pack } from './map/client'
-import type { MapFile } from './map/painter'
+import { toX, toZ } from '../core/geo'
+import { mergeMaps, type MapFile } from './map/painter'
 import { Menu } from './menu'
 import { Nav, type Dest } from './nav'
 import { Photo } from './photo'
@@ -87,7 +88,7 @@ const sys: System = {
   async init(ctx) {
     const root = document.getElementById('ui')!; if (ctx.params.get('ui') === '0') { off = true; return }
     map = new MapClient(); nav = new Nav(ctx.roads, () => { const l = nav.line(); map.send({ t: 'route', id: 1, pts: l, at: 0 }, l ? [l.buffer] : undefined); full.routed() })
-    hud = new Hud(nav, map, () => openMap(ctx)); hud.engineOf = () => engineOf(ctx); hud.drop = () => { if (game.goal) act.stop(); else if (nav.dest) { go(ctx, null); hud.toast('Directions stopped') } }; hud.day = day = new Day(ctx); menu = new Menu(ctx, () => hold(ctx, false, null)); full = new FullMap(ctx, map, nav, () => hold(ctx, false, null)); photo = new Photo(ctx, () => hold(ctx, false, null)); veil = h('div.veil')
+    hud = new Hud(nav, map, () => openMap(ctx)); hud.engineOf = () => engineOf(ctx); hud.drop = () => { if (game.goal) act.stop(); else if (nav.dest) { go(ctx, null); hud.toast('Directions stopped') } }; hud.day = day = new Day(ctx); menu = new Menu(ctx, () => hold(ctx, false, null)); menu.travel = d => { const s = STARTS[d]; void travel(ctx, { x: toX(s.lon), z: toZ(s.lat), name: '', r: 14 }) }; full = new FullMap(ctx, map, nav, () => hold(ctx, false, null)); photo = new Photo(ctx, () => hold(ctx, false, null)); veil = h('div.veil')
     menu.day = day; menu.map = () => openMap(ctx); menu.photo = () => openPhoto(ctx); full.go = d => go(ctx, d); full.travel = p => travel(ctx, p)
     root.append(hud.root, photo.root, menu.root, full.root, veil)
     bar = new TopBar(() => layer() === menu ? menu.close() : openMenu(ctx), menu, (on, l) => hold(ctx, on, l)); root.append(bar.root, bar.page.root)
@@ -112,12 +113,12 @@ const sys: System = {
     ctx.bus.on('chat', e => hud.chat(e, ctx)); ctx.bus.on('toast', e => hud.toast(e.text, e.sub)); ctx.bus.on('place', e => { if (!game.ready) { const p = file?.places.find(q => q.id === e.id || q.name === e.name); hud.arrive(p?.name ?? e.name, p?.te ?? '') } })
     for (const [b, v] of Object.entries(prefs.vol)) audio.volume(b as any, v)
     if (!ctx.params.has('q')) ctx.quality.auto = prefs.adapt
-    const file = await ctx.assets.json<MapFile>('assets/ui/map.json'), own = file.places; if (!SECTION) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!SECTION) later = () => names(ctx, file, own)
-    map.data(pack(ctx.roads), file, ctx.assets.url('assets/ui/footprints.bin'))
+    const file = mergeMaps((await ctx.assets.each<MapFile>('assets/ui/map.json')).filter(f => f !== null)), own = file.places; if (!SECTION) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!SECTION) later = () => names(ctx, file, own)
+    map.data(pack(ctx.roads), file, LAND.map(a => ({ url: ctx.assets.url(areaPath(a, 'assets/ui/footprints.bin')), x: a.shift[0], z: a.shift[1] })))
   },
   update(_dt, ctx) {
     if (off) return; const now = performance.now() / 1000, dt = Math.min(.1, now - last); last = now
-    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = SECTION ? 'Ride Hyderabad · ' + DISTRICTS.find(d => d.id === DISTRICT)!.name : 'Ride Hyderabad' }
+    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = SECTION ? 'Ride Hyderabad · ' + LAND[0].name : 'Ride Hyderabad' }
     if (began) bar.update(now, ctx.player)
     if (!MIYAPUR && began && !told && ctx.quality.device && document.getElementById('ui')!.style.opacity !== '0') { told = true; hud.larger() }
     if (pads) pad(ctx, dt)

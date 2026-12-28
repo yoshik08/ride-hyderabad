@@ -1,4 +1,5 @@
 // Grass and weeds round the rider: cells of 4 m that follow the ground surface, filled once and copied into one instanced draw.
+import { GREEN } from './pack'
 import { BufferAttribute, DynamicDrawUsage, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh } from 'three/webgpu'
 import { SURFACES } from '../core/surfaces'
 import type { Ctx } from '../core/types'
@@ -15,10 +16,12 @@ const MIX: Record<string, Mix> = {
 const h2 = (x: number, y: number) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296 }
 const val = (x: number, y: number) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b }
 /** Ring of a landmark, x and z in turn; paved: its own paving lies there. */
+/** How green an area is (NDVI, -0.1..0.9 as 0..255) on squares of 16 m from its corner; it speaks for the box its plants fill. */
+export interface Green { x0: number; z0: number; x1: number; z1: number; g: Uint8Array }
 export interface Ring { p: Float32Array; paved: boolean }
 const inside = (p: Float32Array, x: number, z: number) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if (p[i + 1] > z !== p[j + 1] > z && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c }
 export class Grass {
-  mesh: Mesh; n = 0; private g = new InstancedBufferGeometry(); private buf: InstancedInterleavedBuffer; private out: Float32Array; private data = new Float32Array(SPAN * SPAN * PER * STRIDE); private count = new Uint8Array(SPAN * SPAN); private at = new Int32Array(SPAN * SPAN * 2).fill(1e8); private tall = new Float32Array(SPAN * SPAN); private mix: (Mix | undefined)[] = []; private raise = new Float32Array(256); /** greenness (NDVI, -0.1..0.9 as 0..255) on 16 m cells, 288 x 320 from (-2304, -2560) */ green: Uint8Array | null = null; /** Does a landmark lay its own floor here? */ paved: ((x: number, z: number) => boolean) | null = null
+  mesh: Mesh; n = 0; private g = new InstancedBufferGeometry(); private buf: InstancedInterleavedBuffer; private out: Float32Array; private data = new Float32Array(SPAN * SPAN * PER * STRIDE); private count = new Uint8Array(SPAN * SPAN); private at = new Int32Array(SPAN * SPAN * 2).fill(1e8); private tall = new Float32Array(SPAN * SPAN); private mix: (Mix | undefined)[] = []; private raise = new Float32Array(256); green: readonly Green[] = []; /** Does a landmark lay its own floor here? */ paved: ((x: number, z: number) => boolean) | null = null
   private layer: number[]; private aspect: number[]; private order: Uint16Array; private tmp = new Float32Array(PER * STRIDE); private key = new Float32Array(PER); private max: number; readonly reach: number; private dens: number
   constructor(mat: any, layers: number[], aspect: number[], reach: number, dens: number, max: number) {
     this.layer = layers; this.aspect = aspect; this.max = max; this.reach = reach; this.dens = dens; this.out = new Float32Array(max * STRIDE); for (const s of SURFACES) { this.mix[s.id] = MIX[s.key]; this.raise[s.id] = s.raise }
@@ -28,7 +31,7 @@ export class Grass {
     const m = this.mesh = new Mesh(g, mat); m.name = 'grass'; m.renderOrder = 394; m.frustumCulled = false; m.matrixAutoUpdate = false; m.receiveShadow = true; m.visible = false
     const o = Array.from({ length: SPAN * SPAN }, (_, i) => i), d = (i: number) => Math.hypot(i % SPAN - SPAN / 2 + 0.5, Math.floor(i / SPAN) - SPAN / 2 + 0.5); o.sort((a, c) => d(a) - d(c)); this.order = new Uint16Array(o)
   }
-  private lush(x: number, z: number) { const g = this.green; if (!g) return 0.6; const i = Math.max(0, Math.min(287, (x + 2304) / 16 | 0)), j = Math.max(0, Math.min(319, (z + 2560) / 16 | 0)); return Math.max(0, Math.min(1, (g[j * 288 + i] / 255 - 0.2) / 0.38)) }
+  private lush(x: number, z: number) { let g: Green | null = null; for (const q of this.green) if (x >= q.x0 && x < q.x1 && z >= q.z0 && z < q.z1) g = q; if (!g) return 0.6; const i = Math.min(GREEN.nx - 1, (x - g.x0) / GREEN.step | 0), j = Math.min(GREEN.nz - 1, (z - g.z0) / GREEN.step | 0); return Math.max(0, Math.min(1, (g.g[j * GREEN.nx + i] / 255 - 0.2) / 0.38)) }
   /** Trial `?veg=patch`: weeds of open ground close up in patches of 3 to 5 m, one kind to a patch and tallest in its middle, with bare ground between, and stand along the foot of walls. */ patch = false
   /** Does a wall or a pier stand on the ground within r of here? */
   private wall(S: Ctx['solids'] | undefined, x: number, y: number, z: number, r: number) {

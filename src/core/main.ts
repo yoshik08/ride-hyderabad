@@ -4,7 +4,8 @@ import { Bus } from './bus'
 import { device, facts, strong } from './device'
 import { Engine } from './engine'
 import { Env } from './env'
-import { BOUNDS, clamp, headingDir, toLat, toLon, toX, toZ } from './geo'
+import { clamp, headingDir, toLat, toLon, toX, toZ, within } from './geo'
+import { mergeDecks, mergeHeights, mergeRoads, type HeightMeta, type RoadFile } from './land'
 import { Ground } from './ground'
 import { Input } from './input'
 import { Mats } from './mats'
@@ -23,7 +24,7 @@ import { Solids } from './solids'
 import { Stream } from './stream'
 import type { Ctx, System } from './types'
 
-import { start, MIYAPUR } from '../districts/active.ts'
+import { LAND, start, MIYAPUR } from '../districts/active.ts'
 
 const home = start
 const FIXED = 1 / 120
@@ -53,13 +54,13 @@ async function boot() {
   const soft = async (k: string, f: () => Promise<void>) => { try { await f() } catch (e) { errors.push(`${k}: ${e}`); console.warn(`[data] ${k} missing`, e) } }
   await Promise.all([
     engine.init(ctx),
-    soft('height', async () => { const m = await assets.json('world/height.json'), b = await assets.bin('world/' + (m.file ?? 'height.bin')); ground.setHeights(m, new Int16Array(b)) }),
-    soft('roads', async () => { roads.load(await assets.json('world/roads.json')) }),
-    soft('decks', async () => { ground.setDecks(await assets.json('world/decks.json')) }),
+    soft('height', async () => { const [metas, grids] = await Promise.all([assets.each<HeightMeta>('world/height.json'), assets.eachBin('world/height.bin')]), all = mergeHeights(metas.flatMap((meta, i) => meta && grids[i] ? [{ meta, h: new Int16Array(grids[i]!) }] : [])); ground.setHeights(all.meta, all.h) }),
+    // Roads and decks of one area belong together, for decks name roads by number: an area that lacks one of the two stays without both.
+    soft('roads', async () => { const [r, d] = await Promise.all([assets.each<RoadFile>('world/roads.json'), assets.each<any[]>('world/decks.json').catch(e => { console.warn('[data] decks missing', e); return [] })]), have = r.map((q, i) => i === 0 || !!q && !!d[i]), all = mergeRoads(r.filter((_, i) => have[i]) as RoadFile[]); roads.from = LAND.map((_, i) => have[i] ? all.from[have.slice(0, i).filter(Boolean).length] : null); roads.load(all); ground.setDecks(mergeDecks(d.filter((_, i) => have[i]).map(q => q ?? []), all.from)) }),
   ])
   ;(ctx as any).renderer = engine.renderer; (ctx as any).mats.attach?.(ctx); mark('data')
   const p = ctx.player, ll = (params.get('ll') ?? back?.ll ?? '').split(',').map(Number); rescue.where = () => Number.isFinite(p.x) && (p.x || p.z) ? { ll: [toLat(p.z).toFixed(6), toLon(p.x).toFixed(6), p.heading.toFixed(0)].join(), y: +p.y.toFixed(1), hour: +env.hour.toFixed(2) } : {}
-  const put = (lat: number, lon: number, heading: number, yHint = 1e9) => { p.x = clamp(toX(lon), BOUNDS.x0 + 5, BOUNDS.x1 - 5); p.z = clamp(toZ(lat), BOUNDS.z0 + 5, BOUNDS.z1 - 5); p.heading = heading; p.y = ground.at(p.x, p.z, yHint).y; p.vx = p.vy = p.vz = p.speed = 0; p.mode = view === 'free' ? 'free' : 'ride' }
+  const put = (lat: number, lon: number, heading: number, yHint = 1e9) => { const q = within(toX(lon), toZ(lat), 5); p.x = q.x; p.z = q.z; p.heading = heading; p.y = ground.at(p.x, p.z, yHint).y; p.vx = p.vy = p.vz = p.speed = 0; p.mode = view === 'free' ? 'free' : 'ride' }
   let view = params.get('view') ?? 'ride'; if (ll.length >= 2 && ll.every(Number.isFinite)) put(ll[0], ll[1], ll[2] ?? 0, num('y', params.has('ll') ? 1e9 : back?.y ?? 1e9)); else put(home.lat, home.lon, home.heading)
   env.update(0, 0)
   const loaded: Loaded[] = await loadSystems(ctx, (d, n, name) => part(0, 25, d / n, name), () => assets.ahead?.start()); mark('systems'); part(25, 31, 0, 'streets')
@@ -72,7 +73,7 @@ async function boot() {
   // Free camera: for pictures and tests, and the fallback when no bike system is loaded.
   let pitch = num('pitch', -4), alt = num('alt', 1.6), fov = num('fov', 0), frozen = params.get('freeze') === '1', acc = 0, last = performance.now(), smoothMs = 8, stepping = false
   const free = (dt: number) => {
-    const i = ctx.input, v = (i.throttle - i.brake) * (i.held('ShiftLeft') ? 60 : 16); p.heading += i.steer * 70 * dt - 0; const d = headingDir(p.heading); p.x = clamp(p.x + d.x * v * dt, BOUNDS.x0, BOUNDS.x1); p.z = clamp(p.z + d.z * v * dt, BOUNDS.z0, BOUNDS.z1); p.vx = d.x * v; p.vz = d.z * v; p.speed = v
+    const i = ctx.input, v = (i.throttle - i.brake) * (i.held('ShiftLeft') ? 60 : 16); p.heading += i.steer * 70 * dt - 0; const d = headingDir(p.heading); const q = within(p.x + d.x * v * dt, p.z + d.z * v * dt); p.x = q.x; p.z = q.z; p.vx = d.x * v; p.vz = d.z * v; p.speed = v
     if (i.held('KeyE')) alt += 12 * dt; if (i.held('KeyQ')) alt -= 12 * dt; p.heading += i.lookX * 57; pitch = clamp(pitch - i.lookY * 57, -89, 89); i.lookX = i.lookY = 0
     p.y = ground.at(p.x, p.z, p.y + 1.2).y; ctx.camera.position.set(p.x, p.y + alt, p.z); const a = pitch * Math.PI / 180; ctx.camera.lookAt(p.x + d.x * Math.cos(a), p.y + alt + Math.sin(a), p.z + d.z * Math.cos(a)); if (fov && ctx.camera.fov !== fov) { ctx.camera.fov = fov; ctx.camera.updateProjectionMatrix() }
   }

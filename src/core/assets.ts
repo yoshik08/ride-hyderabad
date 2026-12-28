@@ -1,14 +1,19 @@
 import { unpackBin } from './unpack.ts'
 import type { Ahead, Early } from './ahead'
-import { districtPath, worldRoot } from '../districts/active.ts'
+import { areaPath, districtPath, LAND } from '../districts/active.ts'
 const base = import.meta.env.BASE_URL
 /** Files by path under public/, each fetched once. */
 export class Assets {
   bytes = 0; pending = 0; failed: string[] = []; private c = new Map<string, Promise<any>>()
   /** Phones only: files that are fetched before anybody asks (ahead.ts). */ ahead: Ahead | null = null
-  url(p: string) { return base + districtPath(p) }
-  /** Root for the building and ground workers that append world/... themselves. */
-  worldBase() { return new URL(base + worldRoot, location.href).href }
+  url(p: string) { return base + (LAND.some(a => a.root && p.startsWith(a.root)) ? p : districtPath(p)) }
+  /** Addresses of one file of the world in every area of this page, in the order of LAND; for workers that fetch by themselves. */
+  everywhere(p: string) { return LAND.map(a => new URL(base + areaPath(a, p), location.href).href) }
+  /** The same file from every area. A neighbour whose file does not come leaves a gap in the list (null) and does not end the ride; the first area must have it. */
+  each<T = any>(p: string): Promise<(T | null)[]> { return Promise.all(LAND.map((a, i) => this.json<T>(areaPath(a, p)).catch(e => { if (!i) throw e; console.warn('[area]', a.name, p, e); return null }))) }
+  eachBin(p: string): Promise<(ArrayBuffer | null)[]> { return Promise.all(LAND.map((a, i) => this.bin(areaPath(a, p)).catch(e => { if (!i) throw e; console.warn('[area]', a.name, p, e); return null }))) }
+  /** Root for the ground worker, which appends the address of a tile itself. */
+  worldBase() { return new URL(base, location.href).href }
   /** False only once a request for this file has failed for good; it never asks the server. */
   has(p: string) { return !this.failed.includes(p) }
   private async get(p: string, tries = 3): Promise<Response> {

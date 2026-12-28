@@ -2,7 +2,7 @@
 //   u16 x4  x y z (0..1 of the mesh's own size) and cell code (level << 13 | cell)     u16 x2  uv
 //   i8  x4  normal and mode                                                          u8  x8  A and B, meaning by mode
 // Wall uv: x in bays / 256, y = (metres above the ground floor + 8) / 256.
-import { cellHash, CELL, type P2, type Plan, type Wall, plantRoom } from './plan.ts'
+import { cellHash, CELL, wrapped, type P2, type Plan, type Wall, plantRoom } from './plan.ts'
 export const LV = { CITY: 0, NEAR: 1, CLOSE: 2, EXTRA: 3 } as const
 /** 0..10 wall with drawn openings by pattern, 32..42 the same wall when its openings are real holes. */
 export const MODE = { HOLES: 32, PANE: 17, SHOPS: 18, STILT: 19, LOBBY: 20, ROOF: 21, SIGN: 22, PAINT: 23, SHEET: 24, CLOTH: 25, NET: 26, SHUTTER: 27, PLINTH: 28 } as const
@@ -11,7 +11,7 @@ const grow = <T extends Float32Array | Uint16Array | Uint8Array | Int8Array | Ui
 export class Skin {
   p = new Float32Array(3 * 4096); q = new Uint16Array(3 * 4096); n = new Int8Array(4 * 4096); c = new Uint8Array(8 * 4096); idx = new Uint32Array(6 * 4096); nv = 0; ni = 0
   private code = 0; private ab = new Uint8Array(8); private nn = [0, 1, 0]; private mode = 0
-  cell(level: number, cell: number) { this.code = level << 13 | cell; return this }
+  cell(level: number, cell: number) { this.code = level << 13 | wrapped(cell); return this }
   attr(a0: number, a1: number, a2: number, a3: number, b0: number, b1: number, b2: number, b3: number) { const t = this.ab; t[0] = a0; t[1] = a1; t[2] = a2; t[3] = a3; t[4] = clamp8(b0); t[5] = clamp8(b1); t[6] = clamp8(b2); t[7] = clamp8(b3); return this }
   /** Attributes shared by all faces of a wall. */
   wall(pl: Plan, w: Wall, bw = w.bw, seed = w.seed) { return this.attr(pl.si | (plantRoom(pl.rec) ? 0 : w.kind) << 5, pl.pal | pl.scheme << 3 | pl.age << 6, seed & 255, seed >> 8, pl.lv, bw * 32, pl.gh * 32, pl.fh * 32) }

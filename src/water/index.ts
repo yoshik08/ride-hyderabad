@@ -58,7 +58,7 @@ const sys: System = {
   name: 'water', after: ['ground', 'sky'],
   async init(ctx) {
     const g = ctx.ground; if (!g.nx || ctx.params.has('synth')) return
-    const got = await fetch(ctx.assets.url('world/water.json')); if (!got.ok) return; bodies = await got.json(); sheets = bodies.map(b => sheet(b)); const d = depths(sheets, g, FULL)
+    const got = await ctx.assets.each<Body[]>('world/water.json').catch(() => null); if (!got) return; bodies = got.flatMap(b => b ?? []); sheets = bodies.map(b => sheet(b)); const d = depths(sheets, g, FULL)
     if (ctx.quality.level >= 2 && !ctx.params.has('nomirror')) { old = ctx.params.get('mirror') === 'old'; mirror = new Mirror(old ? 0.4 : ctx.quality.level === 3 ? 0.4 : 0.25, old ? 14 : ctx.quality.level === 3 ? 16 : 22, ctx.quality.p.samples, (ctx.renderer as any).reversedDepthBuffer, ctx.params.get('mirror') === 'share'); mirror.woods = ctx.params.has('woods') }
     const m = material(ctx, d)
     for (const s of sheets) {

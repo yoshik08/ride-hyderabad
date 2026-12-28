@@ -6,7 +6,7 @@ import { lampLight } from '../props/lightgrid.ts'
 import { DataTexture, DataUtils, DoubleSide, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, NearestFilter, NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector4, type Material, type Texture } from 'three/webgpu'
 import { Fn, If, abs, attribute, bool, cameraPosition, clamp, cross, dFdx, dFdy, dot, float, floor, fract, frontFacing, fwidth, int, ivec2, log2, max, min, mix, modelScale, modelWorldMatrix, normalLocal, normalWorldGeometry, normalize, positionLocal, positionWorld, property, reflect, screenCoordinate, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uint, uniform, varying, vec2, vec3, vec4 } from 'three/tsl'
 import type { Ctx } from '../core/types.ts'
-import { BAL_K, BLANK_K, CNX, CNZ, PAT, RECESS, VENT_K } from './plan.ts'
+import { BAL_K, BLANK_K, PAT, WX, WZ, RECESS, VENT_K } from './plan.ts'
 import { MODE } from './skin.ts'
 import { BOARD } from './signs.ts'
 import { LOOK_ROW, LOOK_STYLES } from './looks.ts'
@@ -41,10 +41,10 @@ export function noisePixels(N = 256) {
 }
 const noiseTex = () => { const t = new DataTexture(noisePixels(), 256, 256, RGBAFormat, UnsignedByteType); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t }
 
-/** Weights of the levels per 64 m cell: r whole-city walls, g near parts, b close relief, a city roof clutter. 255 = fully shown. */
+/** Weights of the levels per 64 m cell (its wrapped number, plan.ts): r whole-city walls, g near parts, b close relief, a city roof clutter. 255 = fully shown. */
 export class CellFade {
-  data = new Uint8Array(CNX * CNZ * 4); tex: DataTexture
-  constructor() { for (let i = 0; i < CNX * CNZ; i++) { this.data[i * 4] = 255; this.data[i * 4 + 3] = 255 } this.tex = new DataTexture(this.data, CNX, CNZ, RGBAFormat, UnsignedByteType); this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.colorSpace = NoColorSpace; this.tex.needsUpdate = true }
+  data = new Uint8Array(WX * WZ * 4); tex: DataTexture
+  constructor() { for (let i = 0; i < WX * WZ; i++) { this.data[i * 4] = 255; this.data[i * 4 + 3] = 255 } this.tex = new DataTexture(this.data, WX, WZ, RGBAFormat, UnsignedByteType); this.tex.minFilter = this.tex.magFilter = NearestFilter; this.tex.colorSpace = NoColorSpace; this.tex.needsUpdate = true }
 }
 
 /** Same numbers as cellHash in plan.ts. One function of the shader instead of a copy at every call. */
@@ -54,7 +54,7 @@ export function makeMaterials(ctx: Ctx, fade: CellFade, signs: Texture) {
   const signNode: any = texture(signs), /** full height of the lettering, texels */ signH: any = uniform(2048), /** 1 when the camera is high enough to look into roofs */ high: any = uniform(0)
   const u = ctx.env.u as any, tab = table(), noise = noiseTex(), lit = uniform(new Vector4(0.6, 0.6, 1, 0.8))
   const c2: any = attribute<'vec2'>('cell2', 'vec2'), code = c2.y.mul(65535).add(0.5).toUint()
-  const weight = (off = false) => { const id = code.bitAnd(uint(8191)), t: any = textureLoad(fade.tex, ivec2(id.mod(uint(CNX)).toInt(), id.div(uint(CNX)).toInt())), l = code.shiftRight(uint(13)); void off; return select(l.equal(uint(0)), t.x, select(l.equal(uint(1)), t.y, select(l.equal(uint(2)), t.z, t.w))) as any }
+  const weight = (off = false) => { const id = code.bitAnd(uint(8191)), t: any = textureLoad(fade.tex, ivec2(id.mod(uint(WX)).toInt(), id.div(uint(WX)).toInt())), l = code.shiftRight(uint(13)); void off; return select(l.equal(uint(0)), t.x, select(l.equal(uint(1)), t.y, select(l.equal(uint(2)), t.z, t.w))) as any }
   const inv = code.shiftRight(uint(13)).equal(uint(0)).or(code.shiftRight(uint(13)).equal(uint(3)))
   const dither: any = fract(float(52.9829189).mul(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715)))))
   /** Hides cells that another level draws. */

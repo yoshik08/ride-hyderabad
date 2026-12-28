@@ -1,5 +1,6 @@
 import type { Ctx, System, TileKey } from './types'
-import { BOUNDS, TILE, tileKey } from './geo'
+import { TILE, tileKey } from './geo'
+import { LAND } from '../districts/active.ts'
 /** Decides which tiles are wanted at which level and tells the systems, a little at a time. */
 export class Stream {
   live = new Map<string, TileKey>(); private queue: { t: TileKey; on: boolean; d: number }[] = []; private running = 0; private last = { i: 1e9, j: 1e9 }; busy = 0; systems: System[] = []; errors = 0
@@ -9,9 +10,8 @@ export class Stream {
   plan(force = false) {
     const { player: p, quality: q } = this.ctx, px = p.x + p.vx * 2.5, pz = p.z + p.vz * 2.5, i0 = Math.floor(px / 64), j0 = Math.floor(pz / 64)
     if (!force && i0 === this.last.i && j0 === this.last.j) return; this.last = { i: i0, j: j0 }
-    const a0 = Math.floor(BOUNDS.x0 / TILE), a1 = Math.floor(BOUNDS.x1 / TILE), b0 = Math.floor(BOUNDS.z0 / TILE), b1 = Math.floor(BOUNDS.z1 / TILE)
     this.queue.length = 0
-    for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) {
+    for (const { tiles: [a0, a1, b0, b1] } of LAND) for (let i = a0; i <= a1; i++) for (let j = b0; j <= b1; j++) {
       const dx = Math.max(i * TILE - px, 0, px - (i + 1) * TILE), dz = Math.max(j * TILE - pz, 0, pz - (j + 1) * TILE), d = Math.hypot(dx, dz), key = tileKey(i, j), cur = this.live.get(key), slack = cur ? 48 : 0
       const lod = d < q.p.near + (cur && cur.lod === 0 ? slack : 0) ? 0 : d < q.p.mid + (cur && cur.lod <= 1 ? slack : 0) ? 1 : d < q.p.far + slack ? 2 : -1
       if (lod < 0) { if (cur) this.queue.push({ t: cur, on: false, d: d + 1e4 }) } else if (!cur || cur.lod !== lod) this.queue.push({ t: { i, j, key, lod: lod as 0 | 1 | 2 }, on: true, d })

@@ -1,7 +1,7 @@
 // Reasons to ride. This file joins the pure parts of the game layer (jobs, trials, places, awards, first ride) to the running city
 // and fills the store the interface reads. Rule of the house: nothing here may stop anybody from simply riding around.
-import { MIYAPUR } from '../districts/active.ts'
-import { BOUNDS, toX, toZ, toLat, toLon } from '../core/geo.ts'
+import { DISTRICT, MIYAPUR, shiftOf } from '../districts/active.ts'
+import { rim, toX, toZ, toLat, toLon } from '../core/geo.ts'
 import type { Ctx, System } from '../core/types'
 import { MOVER } from '../core/movers'
 import { NODE } from '../core/roads'
@@ -17,8 +17,8 @@ import { PLACE_ICON, PLACES, place, type Place } from './places'
 import { turnsOf } from './turns'
 import { Follow, Router, type Route, type Vehicle } from './route'
 import { JobRun, PHOTO, Planner, Tail } from './run'
-import { fresh, KEY, read, write, type Save } from './save'
-import { SECRETS } from './secrets'
+import { fresh, read, write, type Save } from './save'
+import { SECRETS, thing } from './secrets'
 import { Skill } from './skill'
 import { act, changed, game, type Card, type Goal, type Meter, type Tone } from './store'
 import { Auto, Find, GhostRider } from './things'
@@ -118,7 +118,7 @@ function endJob(ok: boolean) {
 
 // ---- time trials
 function gates(c: Course) { for (const g of c.gates) { const n = C.roads.nearest(g.x, g.z, 6, g.y); if (n) g.hw = Math.max(2.8, Math.min(8, C.roads.edges[n.edge].w / 2 + 0.35)) } return c }
-function startTrial(s: Stand) { const c = courses.get(s.def!.id); if (!c) return; mode = 'line'; const g = goal = newGoal('trial', s.id, 'flag', s.def!.name, ''); g.task = 'Line up at the start'; g.steps = c.gates.length - 1; lay(g, c.route); const q = c.gates[0]; put(g, q.x, q.y, q.z, 'Start'); trial = new TrialRun(c, C.player.vehicle, S.trials[key()]?.splits ?? null); best = Ghost.decode(S.trials[key()]?.ghost ?? ''); lineAt = 0; passed = 0; aimGates(); game.goal = g; game.prompt = null; s.rest = true; stand = null; sound('ui_yes'); changed() }
+function startTrial(s: Stand) { const c = courses.get(s.def!.id); if (!c) return; mode = 'line'; const g = goal = newGoal('trial', s.id, 'flag', s.def!.name, ''); g.task = 'Line up at the start'; g.steps = c.gates.length - 1; lay(g, c.route); const q = c.gates[0]; put(g, q.x, q.y, q.z, 'Start'); trial = new TrialRun(c, C.player.vehicle, S.trials[key()]?.splits ?? null); best = Ghost.decode(S.trials[key()]?.ghost ?? '', c.gates[0]); lineAt = 0; passed = 0; aimGates(); game.goal = g; game.prompt = null; s.rest = true; stand = null; sound('ui_yes'); changed() }
 const key = () => goal!.id + '/' + C.player.vehicle
 function trialStep(dt: number, p: Ctx['player']) {
   const t = trial!, g = goal!, c = t.c, a = c.gates[0]; if (passed > 0) passed -= dt
@@ -143,7 +143,7 @@ function aimGates() { const c = trial?.c; if (!c) return; for (let k = 0; k < 4;
 
 // ---- places, finds, honours
 let scan = 0
-function tell(p: Place | undefined) { if (!p) return; const isNew = !S.places.includes(p.id); if (isNew) { S.places.push(p.id); dirty = true; lists() } C.bus.emit('place', { id: p.id, name: p.name }); showCard({ kind: 'place', id: p.id, icon: PLACE_ICON[p.kind] ?? 'dot', title: p.name, te: p.te, body: p.fact, secs: 7, bits: isNew ? [`${S.places.length} of ${PLACES.length} places`] : [] }) }
+function tell(p: Place | undefined) { if (!p) return; const isNew = !S.places.includes(p.id); if (isNew) { S.places.push(p.id); dirty = true; lists() } C.bus.emit('place', { id: p.id, name: p.name }); showCard({ kind: 'place', id: p.id, icon: PLACE_ICON[p.kind] ?? 'dot', title: p.name, te: p.te, body: p.fact, secs: 7, bits: isNew ? [`${PLACES.filter(q => S.places.includes(q.id)).length} of ${PLACES.length} places`] : [] }) }
 function arrive(p: Ctx['player']) {
   for (let k = 0; k < 8; k++) {
     const q = PLACES[scan = (scan + 1) % PLACES.length], h = atlas.get(q.id), d = Math.min(Math.hypot(p.x - h.x, p.z - h.z), Math.hypot(p.x - q.x, p.z - q.z) + 6), near = d < 26 && Math.abs(p.y - h.y) < 4.5
@@ -154,13 +154,13 @@ function arrive(p: Ctx['player']) {
 const spots: Halt[] = []; let hid = -1, taken = 0
 function look(p: Ctx['player']) {
   let b = -1, bd = 130; for (let i = 0; i < spots.length; i++) { if (S.secrets.includes(SECRETS[i].id)) continue; const h = spots[i], d = Math.hypot(p.x - h.mx, p.z - h.mz); if (d < bd) { bd = d; b = i } }
-  if (taken > 0) return; if (b !== hid) { hid = b; if (b < 0) find.hide() } if (b < 0) return; const h = spots[b]; h.y = C.ground.at(h.mx, h.mz, h.y + 0.8).y; find.show(SECRETS[b].id, h.mx, h.y, h.mz, h.heading * Math.PI / 180)
+  if (taken > 0) return; if (b !== hid) { hid = b; if (b < 0) find.hide() } if (b < 0) return; const h = spots[b]; h.y = C.ground.at(h.mx, h.mz, h.y + 0.8).y; find.show(thing(SECRETS[b].id), h.mx, h.y, h.mz, h.heading * Math.PI / 180)
 }
-function found(i: number) { const s = SECRETS[i]; S.secrets.push(s.id); dirty = true; taken = 0.6; sound('ui_find', 0.9); showCard({ kind: 'found', id: s.id, icon: 'dot', title: s.name, body: s.found, bits: [`${S.secrets.length} of ${SECRETS.length} hidden things`], secs: 7 }); lists() }
+function found(i: number) { const s = SECRETS[i]; S.secrets.push(s.id); dirty = true; taken = 0.6; sound('ui_find', 0.9); showCard({ kind: 'found', id: s.id, icon: 'dot', title: s.name, body: s.found, bits: [`${SECRETS.filter(q => S.secrets.includes(q.id)).length} of ${SECRETS.length} hidden things`], secs: 7 }); lists() }
 function honours(p: Ctx['player']) {
   const r = rideNow; r.clean = skill.clean; r.smooth = skill.smooth; r.metres = skill.metres; r.hour = C.env.hour; r.wet = C.env.wet; r.speed = Math.abs(p.speed); r.still = still; const n = C.roads.edges.length ? C.roads.nearest(p.x, p.z, 10, p.y) : null; r.onBridge = !!n && C.roads.edges[n.edge].bridge && C.roads.edges[n.edge].name === 'Durgam Cheruvu Cable Bridge'
   if (MIYAPUR) r.atStation = Math.abs(p.x - 1171) < 80 && Math.abs(p.z+170) < 34
-  if (n && C.roads.nodes[C.roads.edges[n.edge].b][3] & NODE.WORLD_EDGE && Math.abs(p.speed) > 2 && p.mode === 'ride' && Math.min(p.x-BOUNDS.x0, BOUNDS.x1-p.x, p.z-BOUNDS.z0, BOUNDS.z1-p.z) < 45) remark('The map ends here', 'The city does not. Turn round when it suits you.', 40)
+  if (n && C.roads.nodes[C.roads.edges[n.edge].b][3] & NODE.WORLD_EDGE && Math.abs(p.speed) > 2 && p.mode === 'ride' && rim(p.x, p.z) < 45) remark('The map ends here', 'The city does not. Turn round when it suits you.', 40)
   if (mode === 'trial' || mode === 'line' || mode === 'first' || cardLeft > -1.5) return; const a = earned(S, r); if (!a) return; S.awards.push(a.id); dirty = true; sound('ui_award', 0.8); showCard({ kind: 'award', id: a.id, icon: 'sun', title: a.name, body: a.text, secs: 6 }); lists()
 }
 const CLOSE = ['That was close', 'Mirror to mirror', 'One coat of paint to spare', 'You both held your breath', 'An auto driver would be proud']
@@ -205,7 +205,7 @@ const sys: System = {
   name: 'game', after: ['ground', 'bike', 'traffic', 'people'],
   init(ctx) {
     C = ctx; const q = ctx.params, p = ctx.player; quiet = q.get('ui') === '0' && q.get('game') !== '1'
-    try { store = q.has('nosave') || quiet ? null : localStorage } catch { store = null } S = read(store)
+    try { store = q.has('nosave') || quiet ? null : localStorage } catch { store = null } S = read(store); if (DISTRICT === 'gachibowli' && S.at && S.at.x > shiftOf('gachibowli')[0] + 1250) S.at = null /* asked for this area by name: begin there, not where the last ride ended elsewhere */
     router = new Router(ctx.roads); plan = new Planner(router); atlas = Atlas.of(ctx.roads, router); marks = new Marks(ctx); find = new Find(ctx); ghost = new GhostRider(ctx); auto = new Auto(ctx)
     for (const j of JOBS) { const s = stands.find(k => k.id === j.from); if (s) s.jobs.push(j); else stands.push({ kind: 'job', id: j.from, at: atlas.get(j.from), jobs: [j], def: null, icon: 0, y: 0, gx: 0, gz: 0, rest: false }) }
     for (const d of TRIALS) { const v = viaSpots(d); stands.push({ kind: 'trial', id: d.id, at: halt(router, d.id, v[0].x, v[0].z, !!v[0].deck, -0.2), jobs: [], def: d, icon: iconId('flag'), y: 0, gx: 0, gz: 0, rest: false }) }
@@ -219,7 +219,7 @@ const sys: System = {
     ctx.bus.on('bell', () => { belled = true }); ctx.bus.on('horn', e => { if (e.by === 'player') belled = true }); addEventListener('pagehide', () => { if (game.ready) keep(C.player) }); document.addEventListener('visibilitychange', () => { if (document.hidden && game.ready) keep(C.player) })
     act.yes = () => { wantYes = true }; act.stop = () => { wantStop = true }; act.resume = () => { if (S.at) { const a = S.at; void goTo(a.x, a.y, a.z, a.heading); game.canResume = false; changed() } }
     act.teach = () => { stopAll(); const e = C.env; e.hour = MIYAPUR ? 8.25 : 16.4; void goTo(toX(BEGIN.lon), 1e9, toZ(BEGIN.lat), BEGIN.heading).then(startFirst) }
-    act.forget = () => { stopAll(); S = fresh(); S.taught = true; was.metres = skill.metres; was.near = skill.near; leaving.clear(); try { store?.removeItem(KEY) } catch { /* nothing kept, nothing to forget */ } lists() }
+    act.forget = () => { stopAll(); S = fresh(); S.taught = true; was.metres = skill.metres; was.near = skill.near; leaving.clear(); write(store, S) /* not just removed: the old saves of the single areas would be read again */; lists() }
     lx = p.x; lz = p.z; if (free && !S.taught && q.get('freeze') !== '1' && p.mode !== 'free') startFirst(); lists(); game.ready = true
   },
   update(dt, ctx) {

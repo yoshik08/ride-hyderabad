@@ -1,4 +1,5 @@
 // The road graph for game tests: public/world/roads.json when it has been baked, else a plain one made from the raw OSM ways.
+import { cityRoads } from './land.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { RoadGraph } from '../src/core/roads.ts'
 import { toX, toZ, BOUNDS } from '../src/core/geo.ts'
@@ -24,6 +25,6 @@ function fromOsm() {
 let g: RoadGraph | null = null
 export function graph(): RoadGraph | null {
   if (g) return g; const f = at('public/world/roads.json')
-  if (existsSync(f)) { source = 'roads.json'; g = new RoadGraph(); g.load(JSON.parse(readFileSync(f, 'utf8'))) } else if (hasRaw) { source = 'osm'; g = new RoadGraph(); g.load(fromOsm() as any) }
+  if (existsSync(f)) { source = 'roads.json'; g = new RoadGraph(); g.load(cityRoads()) } else if (hasRaw) { source = 'osm'; g = new RoadGraph(); g.load(fromOsm() as any) }
   return g
 }

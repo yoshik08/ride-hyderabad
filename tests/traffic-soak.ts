@@ -1,4 +1,5 @@
 // Shared by the soak tests: runs the traffic for a while at one place and measures everything that could look broken.
+import { cityDecks, cityRoads, everyJson, jsonOf, LAND } from './land.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { RoadGraph } from '../src/core/roads.ts'
 import { Net } from '../src/traffic/net.ts'
@@ -9,7 +10,7 @@ import { MODE, TrafficSim, WHY } from '../src/traffic/sim.ts'
 
 const WORLD = new URL('../public/world/roads.json', import.meta.url)
 export const worldFile = process.env.HYD_ROADS ?? (existsSync(WORLD) ? WORLD : null)
-export function loadGraph(file: string | URL) { const g = new RoadGraph(); g.load(JSON.parse(readFileSync(file, 'utf8'))); return g }
+export function loadGraph(file: string | URL) { const g = new RoadGraph(); g.load(file === WORLD ? cityRoads() : JSON.parse(readFileSync(file, 'utf8'))); return g }
 /** Two dual carriageways crossing at a signal, side streets, a roundabout and a flyover above: enough to develop against. */
 export function synthetic() {
   const nodes: number[][] = [], edges: any[] = []; const N = (x: number, z: number, f = 0, y = 0) => nodes.push([x, y, z, f]) - 1
@@ -29,7 +30,7 @@ export function overlap(s: TrafficSim, a: number, b: number) {
   for (const [i, j] of [[a, b], [b, a]]) for (let k = 0; k < 2; k++) { const ux = k ? -s.hz[i] : s.hx[i], uz = k ? s.hx[i] : s.hz[i], own = k ? s.hw[i] : s.hl[i], c = Math.abs(s.hx[j] * ux + s.hz[j] * uz), q = Math.abs(-s.hz[j] * ux + s.hx[j] * uz), d = own + c * s.hl[j] + q * s.hw[j] - Math.abs(dx * ux + dz * uz); if (d <= 0) return 0; if (d < best) best = d } return best
 }
 /** Bus stops, breakers, shelters and gates, as in the game. */
-export function marks(s: TrafficSim) { const f = (n: string) => { const u = new URL('../public/world/' + n, import.meta.url); return existsSync(u) ? JSON.parse(readFileSync(u, 'utf8')) : [] }; const q = f('scatter/props_places.json'); return mark(s, f('bumps.json'), f('decks.json'), q.stops, q.gates) }
+export function marks(s: TrafficSim) { const f = (n: string) => { const u = new URL('../public/world/' + n, import.meta.url); return existsSync(u) ? JSON.parse(readFileSync(u, 'utf8')) : [] }; const q = f('scatter/props_places.json'); return process.env.HYD_ROADS ? mark(s, f('bumps.json'), f('decks.json'), q.stops, q.gates) : mark(s, everyJson('world/bumps.json').flat(), cityDecks(), LAND.flatMap((a, i) => { const from = cityRoads().from[i][1]; return jsonOf(a, 'world/scatter/props_places.json').stops.map((o: any) => ({ ...o, edge: o.edge + from })) }), q.gates) }
 /** The arms of the gates as src/props moves them: a vehicle within 7 m, 0.7 s of waiting, 1.7 s to rise, 3 s up. Call it every step. */
 export function arms(s: TrafficSim) {
   const u = new URL('../public/world/scatter/props_places.json', import.meta.url), at = new Map<string, { x: number; z: number; open: number }>((existsSync(u) ? JSON.parse(readFileSync(u, 'utf8')).gates : []).map((q: any) => [q.id, q])), n = s.boomId.length, wait = new Float32Array(n), hold = new Float32Array(n), o = { x: 0, y: 0, z: 0, tx: 0, tz: 0, lo: 0, hi: 0, slope: 0 }; s.boomUp.fill(0)

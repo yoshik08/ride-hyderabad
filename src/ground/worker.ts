@@ -1,4 +1,5 @@
 // Loads and builds ground tiles off the main thread. Everything it returns is transferred, never copied.
+import { districtPath } from '../districts/active.ts'
 import { unpackBin } from '../core/unpack.ts'
 import { MeshoptSimplifier } from 'meshoptimizer'
 import { compact, groundMesh, infoRaster, Locator, merge, paintMesh, refine, shadeRoads, skirt, TILE, trodden, unpack, type GroundMesh } from './build'
@@ -37,7 +38,7 @@ const rasters = new Map<string, Promise<any>>(); void rasters
 async function tile(i: number, j: number, lod: number) {
   const t0 = performance.now(), k = `${i}_${j}`; let g: ArrayBuffer | null = null, p: ArrayBuffer | null = null, s: Uint8Array | null = null, bytes = 0
   if (synth) { const y = synthTile(i, j); g = y.ground; p = y.paint; s = lod === 0 ? y.surf : null } else {
-    const [a, b, c] = await Promise.all([bin(`world/ground/t_${k}.bin`), bin(`world/paint/t_${k}.bin`), lod === 0 ? bin(`world/surf/t_${k}.bin`) : null]); g = a?.buf ?? null; p = b?.buf ?? null; s = c ? new Uint8Array(c.buf) : null; bytes = (a?.bytes ?? 0) + (b?.bytes ?? 0) + (c?.bytes ?? 0)
+    const [a, b, c] = await Promise.all([bin(districtPath(`world/ground/t_${k}.bin`)), bin(districtPath(`world/paint/t_${k}.bin`)), lod === 0 ? bin(districtPath(`world/surf/t_${k}.bin`)) : null]); g = a?.buf ?? null; p = b?.buf ?? null; s = c ? new Uint8Array(c.buf) : null; bytes = (a?.bytes ?? 0) + (b?.bytes ?? 0) + (c?.bytes ?? 0)
   }
   const t1 = performance.now(), move: Transferable[] = []; let mesh: Packed | null = null, info: Uint8Array | null = null
   if (g) {
@@ -54,7 +55,7 @@ self.onmessage = async (ev: MessageEvent) => {
   const m = ev.data
   try {
     if (m.t === 'init') {
-      base = m.base; synth = m.synth; fit = m.fit; light = m.light; H = m.H; h = m.h; const [, about] = await Promise.all([MeshoptSimplifier.ready, synth ? null : fetch(base + 'world/height.json').then(r => r.json()).catch(() => null)]); classes = about?.kerbClass === 1; edges = m.edges; byTile = new Map()
+      base = m.base; synth = m.synth; fit = m.fit; light = m.light; H = m.H; h = m.h; const [, about] = await Promise.all([MeshoptSimplifier.ready, synth ? null : fetch(base + districtPath('world/height.json')).then(r => r.json()).catch(() => null)]); classes = about?.kerbClass === 1; edges = m.edges; byTile = new Map()
       edges.forEach((e, id) => { const seen = new Set<string>(); for (const p of e.pts) seen.add(`${Math.floor(p[0] / TILE)}_${Math.floor(p[2] / TILE)}`); for (const k of seen) { const l = byTile.get(k); if (l) l.push(id); else byTile.set(k, [id]) } })
       const n = noiseTexture(); post({ t: 'noise', data: n }, [n.buffer])
       const d = buildDecks(m.decks, m.under, height), out = d.chunks.map(c => ({ mesh: pack(c.mesh), cable: c.cable })); post({ t: 'decks', chunks: out, walls: d.walls, posts: d.posts, lamps: d.lamps, ms: d.ms }, out.flatMap(c => moved(c.mesh)))

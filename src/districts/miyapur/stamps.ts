@@ -1,7 +1,7 @@
-import { KEY } from '../../game/save.ts'
+import { OLD } from '../../game/save.ts'
 import { albums } from './views.ts'
 
-const storeKey=KEY+'.stamps'
+const storeKey=OLD.miyapur+'.stamps'
 const titles=albums.map(a=>a.id)
 
 export class Stamps {

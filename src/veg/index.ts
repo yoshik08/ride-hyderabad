@@ -6,7 +6,8 @@ import { BufferAttribute, DynamicDrawUsage, InstancedBufferGeometry, InstancedIn
 import { LAYER, type Ctx, type System, type TileKey } from '../core/types'
 import { PLANTS } from '../core/kinds'
 import { CHUNK } from './expand'
-import { Grass, type Ring } from './grass'
+import { Grass, type Green, type Ring } from './grass'
+import { unpackPlants, type Plants } from './pack'
 import { LESS, PICTURED, has, inCascade, limits, sunAxes } from './limits'
 import { shrubMark, shrubsReset } from './shrubs'
 import type { VegData } from './load.worker'
@@ -31,20 +32,20 @@ const HERE = new Vector3()
 class Veg implements System {
   name = 'veg'; after = ['sky', 'ground', 'props']; ready = false
   private n = 0; private x!: Float32Array; private y!: Float32Array; private z!: Float32Array; private k!: Uint8Array; private yaw!: Float32Array; private sc!: Float32Array; private own!: Float32Array; private vr!: Uint8Array; private near!: Float32Array; private mid!: Float32Array; private farD!: Float32Array; private gone!: Float32Array; private hh!: Float32Array; /** from the middle of a plant to the furthest corner of the box round it, m */ private wide!: Float32Array
-  private paved = (x: number, z: number) => { const i = Math.floor(x * 2), j = Math.floor(z * 2), a = this.floor.get(((i >> 4) + 2048) * 4096 + (j >> 4) + 2048); return a !== undefined && (this.floors.getUint16(a + (j & 15) * 2, true) >> (i & 15) & 1) === 1 }
-  /** Floors that landmarks lay over the ground: 8 m blocks of 0.5 m cells, see tools/assets-veg/paving.ts */ private floor = new Map<number, number>(); private floors!: DataView
+  private paved = (x: number, z: number) => { const i = Math.floor(x * 2), j = Math.floor(z * 2), a = this.floor.get(((i >> 4) + 2048) * 4096 + (j >> 4) + 2048); return a !== undefined && ((a[(j & 15) * 2] | a[(j & 15) * 2 + 1] << 8) >> (i & 15) & 1) === 1 }
+  /** Floors that landmarks lay over the ground: 8 m blocks of 0.5 m cells, see tools/assets-veg/paving.ts */ private floor = new Map<number, Uint8Array>()
   /** Lopped over a lane: 0, or 16384 + turn of the road (8 bits) + clear height, distance and sides (6 bits), see `lopped` in the planting script. */ private lop!: Uint16Array
-  private x0 = 0; private z0 = 0; private nx = 0; private nz = 0; private start!: Uint32Array; private cTop!: Float32Array; private cGone!: Float32Array; private cY!: Float32Array; private order = rings(5); private farOrder = rings(29)
-  private d!: VegData; private m!: VegMats; private chunks!: List; private shade!: List; private far!: List; private farShade!: List; private grass!: Grass; private p = new Float32Array(6); private at = new Vector3(1e9, 0, 0); private dir = new Vector3(); private fAt = new Vector3(1e9, 0, 0); private fDir = new Vector3(); private sAt = new Vector3(1e9, 0, 0); private fwd = new Vector3(); private off = new Set<string>(); private green: Uint8Array | null = null; private rings: Ring[] = []
+  private x0 = 0; private z0 = 0; private nx = 0; private nz = 0; /** first plant of a cell, and the one after its last */ private start!: Uint32Array; private stop!: Uint32Array; private cTop!: Float32Array; private cGone!: Float32Array; private cY!: Float32Array; private order = rings(5); private farOrder = rings(29)
+  private d!: VegData; private m!: VegMats; private chunks!: List; private shade!: List; private far!: List; private farShade!: List; private grass!: Grass; private p = new Float32Array(6); private at = new Vector3(1e9, 0, 0); private dir = new Vector3(); private fAt = new Vector3(1e9, 0, 0); private fDir = new Vector3(); private sAt = new Vector3(1e9, 0, 0); private fwd = new Vector3(); private off = new Set<string>(); private green: Green[] = []; private rings: Ring[] = []
   /** Trials of `?veg=…`, see limits.ts and paint.ts: off by default until measured and looked at. */ private trial: ReadonlySet<string> = new Set(); private lv = limits(this.trial); private sorts = false; private culls = false; private pics = false; private part = 1
   private key = new Float64Array(6000); private low = new Uint32Array(6000); private ax = new Float64Array(5); /** pieces in the near shadow map, pictures in the middle one */ private inNear = 0; private inMid = 0; private cAt = new Vector3(1e9, 0, 0); private sun = new Vector3()
   private stat = { draws: 0, tris: 0, shadowTris: 0, plants: 0, near: 0, mid: 0, far: 0, grass: 0, over: 0, bytes: 0, rebuilds: 0, ms: 0, worst: 0 }
   async init(ctx: Ctx) {
     const q = ctx.quality.level, w = new Worker(new URL('./load.worker.ts', import.meta.url), { type: 'module' }), base = new URL(ctx.assets.url('assets/veg/'), location.href).href
     const half = ctx.quality.small, held = await ctx.assets.handed(VEG(half)) // what came ahead goes along with the message
-    const [d, raw] = await Promise.all([new Promise<VegData>((ok, no) => { w.onmessage = e => e.data.error ? no(new Error(e.data.error)) : ok(e.data); w.onerror = e => no(new Error('veg worker: ' + e.message)); w.postMessage({ base, half: half ? 2 : 1, held }, Object.values(held)) }), ctx.assets.bin((import.meta.env.DEV && ctx.params.get('vegfile')) /* a trial planting, for looking at before it is published */ || 'world/scatter/plants_all.bin')]); w.terminate()
+    const [d, raw] = await Promise.all([new Promise<VegData>((ok, no) => { w.onmessage = e => e.data.error ? no(new Error(e.data.error)) : ok(e.data); w.onerror = e => no(new Error('veg worker: ' + e.message)); w.postMessage({ base, half: half ? 2 : 1, held }, Object.values(held)) }), import.meta.env.DEV && ctx.params.get('vegfile') /* a trial planting, for looking at before it is published */ ? ctx.assets.bin(ctx.params.get('vegfile')!).then(b => [b]) : ctx.assets.eachBin('world/scatter/plants_all.bin')]); w.terminate(); const lists = raw.flatMap(b => b ? [unpackPlants(b)] : [])
     // ?vegoff=grass,models,far,shadow leaves parts out, for measuring; ?vegoff=pre lights every leaf, also those behind others; ?vegoff=free keeps the sources of the textures in memory
-    this.d = d; this.off = new Set((ctx.params.get('vegoff') ?? '').split(',')); const on = this.trial = new Set((ctx.params.get('veg') ?? '').split(',')); this.lv = limits(on); this.sorts = has(on, 'sort'); this.culls = has(on, 'cull'); this.pics = has(on, 'pic') && this.culls && ctx.quality.p.shadow[2] > 0; this.part = has(on, 'less') ? LESS : 1; this.read(raw, ctx.quality.p.trees); this.stat.bytes = d.bytes + raw.byteLength
+    this.d = d; this.off = new Set((ctx.params.get('vegoff') ?? '').split(',')); const on = this.trial = new Set((ctx.params.get('veg') ?? '').split(',')); this.lv = limits(on); this.sorts = has(on, 'sort'); this.culls = has(on, 'cull'); this.pics = has(on, 'pic') && this.culls && ctx.quality.p.shadow[2] > 0; this.part = has(on, 'less') ? LESS : 1; this.read(lists, ctx.quality.p.trees); this.stat.bytes = d.bytes + raw.reduce((n, b) => n + (b?.byteLength ?? 0), 0)
     const W = 1024, V = d.meta.plants.length, head = HEAD.at = Math.ceil(this.n * 2 / W) * W, table = new Float32Array(W * (head / W + Math.ceil(V / W)) * 4)
     for (let i = 0; i < this.n; i++) { const o = i * 8; table[o] = this.x[i]; table[o + 1] = this.y[i]; table[o + 2] = this.z[i]; table[o + 3] = this.sc[i]; table[o + 4] = this.vr[i]; table[o + 5] = this.yaw[i]; table[o + 6] = this.own[i]; table[o + 7] = this.farD[i] }
     for (let i = 0; i < V; i++) { const p = d.meta.plants[i], o = (head + i) * 4; table[o] = p.box[0]; table[o + 1] = p.box[1]; table[o + 2] = p.box[2]; table[o + 3] = p.H } // no closure: it would keep the table alive
@@ -60,26 +61,24 @@ class Veg implements System {
     ctx.bus.on('tile', (t: any) => { if (t.on) this.grass.forget(t.i * 256, t.j * 256, (t.i + 1) * 256, (t.j + 1) * 256) }); this.ready = true; this.refresh(ctx, true)
   }
   /** Reads the packed list and works out, per plant, which model it is and how far each level reaches. */
-  private read(raw: ArrayBuffer, k: number) {
-    // PLT3, written by pack() in pipeline/scatter_plants.py: counts per 32 m cell, then one plane per byte: x and z inside the cell, height difference (2 cm, zigzag), kind, turn, scale (128 more: half bare)
-    const v = new DataView(raw); if (v.getUint32(0, true) !== 0x33544c50) throw new Error('plants_all.bin is of another format')
-    const n = this.n = v.getUint32(4, true), x0 = this.x0 = v.getFloat32(8, true), z0 = this.z0 = v.getFloat32(12, true), w = v.getFloat32(16, true), h = v.getFloat32(20, true), cells = Math.round(w / CELL) * Math.round(h / CELL), many32 = new Uint16Array(raw, 24, cells), B = 24 + 2 * cells, P = (k: number) => new Uint8Array(raw, B + k * n, n), px = P(0), pz = P(1), lo = P(2), hi = P(3), kd = this.k = P(4), hd = P(5), sc = P(6); const G = B + 7 * n, R = G + 288 * 320; if (raw.byteLength >= R) this.green = new Uint8Array(raw, G, 288 * 320)
-    const lop = this.lop = new Uint16Array(n)
-    // Rings that landmarks keep clear: no weeds in them, and in paved ones no grass either.
-    if (raw.byteLength > R + 2) { let o = R + 2; for (let k = v.getUint16(R, true); k > 0; k--) { const m = v.getUint16(o, true), paved = v.getUint16(o + 2, true) > 0, p = new Float32Array(m * 2); o += 4; for (let i = 0; i < m * 2; i++, o += 4) p[i] = v.getFloat32(o, true); this.rings.push({ p, paved }) }
-      if (raw.byteLength >= o + 8 && v.getUint32(o, true) === 0x31504f4c) { const m = v.getUint32(o + 4, true), b = new Uint8Array(raw, o + 8); for (let i = 0, at = 0; i < m; i++) { at += b[i] | b[m + i] << 8; if (at < n) lop[at] = 16384 | b[2 * m + i] | b[3 * m + i] << 8 } o += 8 + 4 * m }
-      if (raw.byteLength >= o + 8 && v.getUint32(o, true) === 0x31564150) { const m = v.getUint32(o + 4, true); this.floors = v; for (let i = 0, a = o + 8; i < m; i++, a += 36) this.floor.set((v.getInt16(a, true) + 2048) * 4096 + v.getInt16(a + 2, true) + 2048, a + 4) } }
+  private read(lists: Plants[], k: number) {
+    // One table for all areas: the first area's plants keep their numbers, the neighbours' follow. The cells of all lie on one lattice and each cell is filled by one list only.
+    const n = this.n = lists.reduce((s, l) => s + l.n, 0), x0 = this.x0 = Math.min(...lists.map(l => l.x0)), z0 = this.z0 = Math.min(...lists.map(l => l.z0)), nx = this.nx = Math.max(...lists.map(l => (l.x0 - x0) / CELL + l.nx)), nz = this.nz = Math.max(...lists.map(l => (l.z0 - z0) / CELL + l.nz)), cells = nx * nz, w = nx * CELL, h = nz * CELL
+    this.lop = new Uint16Array(n); this.rings = lists.flatMap(l => l.rings); this.green = lists.flatMap(l => l.green ? [{ x0: l.x0, z0: l.z0, x1: l.x0 + l.nx * CELL, z1: l.z0 + l.nz * CELL, g: l.green }] : []); this.floor.clear(); for (const l of lists) for (const f of l.floors) this.floor.set((f.i + 2048) * 4096 + f.j + 2048, f.bits)
     const F = () => new Float32Array(n), first: number[] = [], many: number[] = [], M = this.d.meta.plants; for (const p of PLANTS) { first[p.id] = M.findIndex(m => m.key === p.key); many[p.id] = M.filter(m => m.key === p.key).length }
-    this.x = F(); this.y = F(); this.z = F(); this.yaw = F(); this.sc = F(); this.own = F(); this.near = F(); this.mid = F(); this.farD = F(); this.gone = F(); this.hh = F(); this.wide = F(); this.vr = new Uint8Array(n); const nx = this.nx = Math.round(w / CELL), nz = this.nz = Math.round(h / CELL); this.start = new Uint32Array(nx * nz + 1); this.cTop = new Float32Array(nx * nz); this.cGone = new Float32Array(nx * nz); this.cY = new Float32Array(nx * nz); let i = 0, yq = 0
+    this.x = F(); this.y = F(); this.z = F(); this.yaw = F(); this.sc = F(); this.own = F(); this.near = F(); this.mid = F(); this.farD = F(); this.gone = F(); this.hh = F(); this.wide = F(); this.vr = new Uint8Array(n); this.k = new Uint8Array(n); this.start = new Uint32Array(cells); this.stop = new Uint32Array(cells); this.cTop = new Float32Array(nx * nz); this.cGone = new Float32Array(nx * nz); this.cY = new Float32Array(nx * nz); let base = 0
     shrubsReset(x0, z0, w, h)
     const box = new Set(PLANTS.filter(p => p.key === 'hedge' || p.key === 'ixora' || p.key === 'duranta').map(p => p.id))
-    for (let c = 0; c < cells; c++) { this.start[c] = i; const cx = x0 + (c % nx) * CELL, cz = z0 + Math.floor(c / nx) * CELL; for (const end = i + many32[c]; i < end; i++) {
-      const id = kd[i], s = this.sc[i] = (sc[i] & 127) / 25, d = lo[i] | hi[i] << 8, sd = Math.imul(i + 1, 0x9e3779b1) >>> 20; yq += d & 1 ? -(d + 1 >> 1) : d >> 1; const have = many[id] > 0, vr = this.vr[i] = have ? first[id] + sd % many[id] : 0, H = this.hh[i] = have ? M[vr].H * s : 0; /* kinds without a model yet stay out */ if (have) { const B = M[vr].box /* half width, bottom, top */, r = B[0] * s, t = Math.max(Math.abs(B[1] * s - H / 2), Math.abs(B[2] * s - H / 2)); this.wide[i] = Math.sqrt(2 * r * r + t * t) } this.x[i] = cx + (px[i] + 0.5) / 256 * CELL; this.z[i] = cz + (pz[i] + 0.5) / 256 * CELL; this.y[i] = yq / 50; this.yaw[i] = hd[i] === 8 && !box.has(id) ? sd * 0.0061 % 6.28318 : hd[i] / 256 * 6.28318; /* 8 on anything but a hedge: any way round */ this.own[i] = (sd * 97 + 13) % 256 / 256 + (sc[i] > 127 ? 2 : 0)
+    for (const l of lists) { this.lop.set(l.lop, base); this.k.set(l.kind, base); const { px, pz, kind: kd, turn: hd, scale: sc } = l, ox = (l.x0 - x0) / CELL, oz = (l.z0 - z0) / CELL; let q = 0
+    for (let e = 0; e < l.many.length; e++) { if (!l.many[e]) continue; const c = (Math.floor(e / l.nx) + oz) * nx + e % l.nx + ox, cx = x0 + (c % nx) * CELL, cz = z0 + Math.floor(c / nx) * CELL; let some = false; for (let i = q; i < q + l.many[e] && !some; i++) some = kd[i] > 0; if (some) this.start[c] = base + q; // a cell whose plants all went to a neighbour is filled by that one
+       for (const end = q + l.many[e]; q < end; q++) {
+      const i = base + q, id = kd[q], s = this.sc[i] = (sc[q] & 127) / 25, sd = Math.imul(q + 1, 0x9e3779b1) >>> 20 /* lots are drawn by the number in the area's own list */, have = many[id] > 0, vr = this.vr[i] = have ? first[id] + sd % many[id] : 0, H = this.hh[i] = have ? M[vr].H * s : 0; /* kinds without a model yet stay out */ if (have) { const B = M[vr].box /* half width, bottom, top */, r = B[0] * s, t = Math.max(Math.abs(B[1] * s - H / 2), Math.abs(B[2] * s - H / 2)); this.wide[i] = Math.sqrt(2 * r * r + t * t) } this.x[i] = cx + (px[q] + 0.5) / 256 * CELL; this.z[i] = cz + (pz[q] + 0.5) / 256 * CELL; this.y[i] = l.y[q] / 50; this.yaw[i] = hd[q] === 8 && !box.has(id) ? sd * 0.0061 % 6.28318 : hd[q] / 256 * 6.28318; /* 8 on anything but a hedge: any way round */ this.own[i] = (sd * 97 + 13) % 256 / 256 + (sc[q] > 127 ? 2 : 0)
       this.near[i] = this.lv.near(H) * k; this.farD[i] = this.mid[i] = this.lv.mid(H) * k; /* then the far picture, sharp enough from here */ this.gone[i] = H * this.lv.gone * Math.min(1, k)
       if (have && !PLANTS[id - 1].tree && !PLANTS[id - 1].r && H > 0.35) shrubMark(this.x[i], this.z[i], M[vr].box[0] * s * 0.75)
       this.cTop[c] = Math.max(this.cTop[c], H); this.cGone[c] = Math.max(this.cGone[c], this.gone[i]); this.cY[c] = this.y[i]
-    } }
-    this.start[cells] = n; this.stat.plants = n
+    }
+      if (some) this.stop[c] = base + q } base += l.n }
+    this.stat.plants = n
   }
   /** Left and right planes of the view, on the map, widened by `slack` radians. */
   private planes(cam: Ctx['camera'], slack: number) {
@@ -93,7 +92,7 @@ class Veg implements System {
   private closeUp(cam: Ctx['camera']) {
     const ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, ci = Math.floor((ex - this.x0) / CELL), cj = Math.floor((ez - this.z0) / CELL), L = this.chunks, P = this.p, o = this.order, K = this.key; L.n = 0; let a = 0, b = 0, m = 0
     for (let k = 0; k < o.length; k += 2) {
-      const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i, s0 = this.start[cell], s1 = this.start[cell + 1]; if (s0 === s1) continue
+      const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i, s0 = this.start[cell], s1 = this.stop[cell]; if (s0 === s1) continue
       const x = this.x0 + (i + 0.5) * CELL, z = this.z0 + (j + 0.5) * CELL, R = 23 + this.cTop[cell] * 0.6; if (P[0] * x + P[1] * z + P[2] < -R || P[3] * x + P[4] * z + P[5] < -R) continue
       for (let q = s0; q < s1; q++) {
         const px = this.x[q], pz = this.z[q], dx = px - ex, dy = this.y[q] - ey, dz = pz - ez, d = Math.sqrt(dx * dx + dy * dy + dz * dz), f = this.farD[q]; if (d > f * 1.16 || !this.hh[q]) continue
@@ -108,14 +107,14 @@ class Veg implements System {
   /** Casters for the two near shadow maps, all round because shade falls into view from behind too. */
   private shadows(cam: Ctx['camera']) {
     const ex = cam.position.x, ez = cam.position.z, L = this.shade, ci = Math.floor((ex + this.fwd.x * 55 - this.x0) / CELL), cj = Math.floor((ez + this.fwd.z * 55 - this.z0) / CELL), o = this.order; L.n = 0
-    for (let k = 0; k < o.length; k += 2) { const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i; for (let q = this.start[cell]; q < this.start[cell + 1]; q++) { const d = Math.hypot(this.x[q] - ex, this.z[q] - ez), h = this.hh[q]; if (h < 0.5 || (h < 1 && d > 30) || (h < 2.2 && d > 60)) continue; this.put(L, q, d < Math.max(14, h * 2.6) ? 1 : 2, 0, 1023) } } L.flush()
+    for (let k = 0; k < o.length; k += 2) { const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i; for (let q = this.start[cell]; q < this.stop[cell]; q++) { const d = Math.hypot(this.x[q] - ex, this.z[q] - ez), h = this.hh[q]; if (h < 0.5 || (h < 1 && d > 30) || (h < 2.2 && d > 60)) continue; this.put(L, q, d < Math.max(14, h * 2.6) ? 1 : 2, 0, 1023) } } L.flush()
   }
   private distant(cam: Ctx['camera'], reach: number) {
     const ex = cam.position.x, ey = cam.position.y, ez = cam.position.z, P = this.p, L = this.far, B = 4, bi = Math.floor((ex - this.x0) / CELL / B), bj = Math.floor((ez - this.z0) / CELL / B), o = this.farOrder, a = L.a, nx = this.nx, nz = this.nz; let n = 0
     for (let k = 0; k < o.length && n < L.max - 600; k += 2) {
       const I = bi + o[k], J = bj + o[k + 1]; if (I < 0 || J < 0 || I * B >= nx || J * B >= nz) continue; const cx = this.x0 + (I + 0.5) * CELL * B, cz = this.z0 + (J + 0.5) * CELL * B; if (P[0] * cx + P[1] * cz + P[2] < -100 || P[3] * cx + P[4] * cz + P[5] < -100 || Math.hypot(cx - ex, cz - ez) - 92 > reach) continue
       for (let j = J * B; j < Math.min(nz, (J + 1) * B); j++) for (let i = I * B; i < Math.min(nx, (I + 1) * B); i++) {
-        const c = j * nx + i, s0 = this.start[c], s1 = this.start[c + 1]; if (s0 === s1) continue; const x = this.x0 + (i + 0.5) * CELL, z = this.z0 + (j + 0.5) * CELL, d = Math.max(0, Math.sqrt((x - ex) ** 2 + (z - ez) ** 2 + (this.cY[c] - ey) ** 2) - 24); if (d > this.cGone[c] || P[0] * x + P[1] * z + P[2] < -34 || P[3] * x + P[4] * z + P[5] < -34) continue
+        const c = j * nx + i, s0 = this.start[c], s1 = this.stop[c]; if (s0 === s1) continue; const x = this.x0 + (i + 0.5) * CELL, z = this.z0 + (j + 0.5) * CELL, d = Math.max(0, Math.sqrt((x - ex) ** 2 + (z - ez) ** 2 + (this.cY[c] - ey) ** 2) - 24); if (d > this.cGone[c] || P[0] * x + P[1] * z + P[2] < -34 || P[3] * x + P[4] * z + P[5] < -34) continue
         // Tallest first in every cell: once one is too small to see, the rest are too. Those near enough for a model are listed too, for the mirror of the lake; for the eye the shader folds them up.
         for (let q = s0; q < s1 && n < L.max; q++) { if (this.gone[q] < d) break; a[n++] = q }
       }
@@ -125,7 +124,7 @@ class Veg implements System {
   /** The same with `cull`: first the pieces of plants that the near map can see (nearest to the sun first), then what only the middle map needs: shrubs, and trees too unless they cast there as pictures. */
   private casters(cam: Ctx['camera'], light: Vector3) {
     const p = cam.position, f = this.fwd, l = Math.hypot(f.x, f.z) || 1, cx = p.x + f.x / l * 18, cz = p.z + f.z / l * 18, L = this.shade, o = this.order, K = this.key, W = this.low, A = sunAxes(light.x, light.y, light.z, this.ax), ci = Math.floor((p.x + f.x * 55 - this.x0) / CELL), cj = Math.floor((p.z + f.z * 55 - this.z0) / CELL); let m = 0, w = 0; L.n = 0
-    for (let k = 0; k < o.length; k += 2) { const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i; for (let q = this.start[cell]; q < this.start[cell + 1]; q++) {
+    for (let k = 0; k < o.length; k += 2) { const i = ci + o[k], j = cj + o[k + 1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; const cell = j * this.nx + i; for (let q = this.start[cell]; q < this.stop[cell]; q++) {
       const h = this.hh[q]; if (h < 0.5) continue; const dx = this.x[q] - p.x, dz = this.z[q] - p.z; if (this.lv.shade(h, Math.sqrt(dx * dx + dz * dz)) < 0) continue; const y = this.y[q] + h / 2 - p.y
       if (inCascade(A, this.x[q] - cx, y, this.z[q] - cz, Math.max(h * 0.75, this.wide[q]) + 7 + 0.026 * Math.sqrt(dx * dx + dz * dz + y * y) /* 1 m of play, 6 m that the rider may go or turn before the next list, and the way the shade goes while the sun moves on by 1.5 degrees */, 26, false)) { if (m < K.length) K[m++] = (this.sorts ? Math.floor((2000 - dx * light.x - y * light.y - dz * light.z) * 8) : m) * 1048576 + q } else if ((!this.pics || h < PICTURED) && w < W.length) W[w++] = q
     } }
@@ -135,7 +134,7 @@ class Veg implements System {
   private farShadows(x: number, z: number) {
     const L = this.farShade, a = L.a, R = 860, i0 = Math.max(0, Math.floor((x - R - this.x0) / CELL)), i1 = Math.min(this.nx - 1, Math.floor((x + R - this.x0) / CELL)), j0 = Math.max(0, Math.floor((z - R - this.z0) / CELL)), j1 = Math.min(this.nz - 1, Math.floor((z + R - this.z0) / CELL)); let n = 0; this.inMid = 0
     // With `pic` in two rounds: first the cells within 260 m, whose trees also cast into the middle map (110 m to each side of a point 70 m ahead, in any direction, and what stands towards the sun).
-    for (let turn = this.pics ? 0 : 1; turn < 2; turn++) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (this.pics && Math.hypot(this.x0 + (i + 0.5) * CELL - x, this.z0 + (j + 0.5) * CELL - z) < 260 === (turn === 1)) continue; const c = j * this.nx + i; for (let q = this.start[c]; q < this.start[c + 1] && n < L.max; q++) { if (this.hh[q] < PICTURED) break; a[n++] = q } } if (!turn) this.inMid = n } L.n = n; L.flush()
+    for (let turn = this.pics ? 0 : 1; turn < 2; turn++) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (this.pics && Math.hypot(this.x0 + (i + 0.5) * CELL - x, this.z0 + (j + 0.5) * CELL - z) < 260 === (turn === 1)) continue; const c = j * this.nx + i; for (let q = this.start[c]; q < this.stop[c] && n < L.max; q++) { if (this.hh[q] < PICTURED) break; a[n++] = q } } if (!turn) this.inMid = n } L.n = n; L.flush()
   }
   private refresh(ctx: Ctx, all = false) {
     const cam = ctx.camera, t = performance.now(), p = cam.position, odd = ctx.frame & 1; cam.getWorldDirection(this.fwd)
@@ -151,7 +150,7 @@ class Veg implements System {
   update(_dt: number, ctx: Ctx) { if (this.ready) this.refresh(ctx) }
   tile(t: TileKey, on: boolean, ctx: Ctx) {
     const key = 'veg_' + t.key; ctx.solids.remove(key); if (!on || t.lod > 0 || !this.n) return; ctx.solids.begin(key)
-    const i0 = Math.round((t.i * 256 - this.x0) / CELL), j0 = Math.round((t.j * 256 - this.z0) / CELL); for (let j = Math.max(0, j0); j < Math.min(this.nz, j0 + 8); j++) for (let i = Math.max(0, i0); i < Math.min(this.nx, i0 + 8); i++) { const c = j * this.nx + i; for (let q = this.start[c]; q < this.start[c + 1]; q++) { const r = PLANTS[this.k[q] - 1].r * this.sc[q]; if (r > 0) ctx.solids.addCircle(this.x[q], this.z[q], r, this.y[q] - 0.5, this.y[q] + this.hh[q] * 0.45, 2) } }
+    const i0 = Math.round((t.i * 256 - this.x0) / CELL), j0 = Math.round((t.j * 256 - this.z0) / CELL); for (let j = Math.max(0, j0); j < Math.min(this.nz, j0 + 8); j++) for (let i = Math.max(0, i0); i < Math.min(this.nx, i0 + 8); i++) { const c = j * this.nx + i; for (let q = this.start[c]; q < this.stop[c]; q++) { const p = PLANTS[this.k[q] - 1], r = p ? p.r * this.sc[q] : 0 /* 0: a line whose plant went to a neighbour (tools/areas/join.mjs) */; if (r > 0) ctx.solids.addCircle(this.x[q], this.z[q], r, this.y[q] - 0.5, this.y[q] + this.hh[q] * 0.45, 2) } }
     ctx.solids.end()
   }
   stats(): Record<string, number> {

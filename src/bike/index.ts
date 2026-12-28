@@ -8,7 +8,7 @@ import type { Carrier } from '../districts/miyapur/cargo/index.ts'
 import { MIYAPUR } from '../districts/active.ts'
 import { easeTurn, paceLesson } from '../districts/miyapur/lesson.ts'
 import { game } from '../game/store'
-import { BOUNDS } from '../core/geo'
+import { BOUNDS, rim, within } from '../core/geo'
 import { onPrefs, prefs, setPref } from '../ui/prefs'
 import { CameraRig, VIEWS, type ViewMode } from './camera'
 import { holdBack } from './edge'
@@ -98,7 +98,7 @@ function afoot(dt: number) {
     off.back -= dt; const p = beside(Math.sign((foot.x - pose.x) * Math.cos(pose.heading) + (foot.z - pose.z) * Math.sin(pose.heading)) || -1), dx = p[0] - foot.x, dz = p[1] - foot.z, D = Math.hypot(dx, dz); if (D < .16 || off.back <= 0) { getOn(); return } const a = wrap(Math.atan2(dx, -dz) - foot.cam), k = Math.min(1, D * 1.6 + .15); wish.ahead = Math.cos(a) * k; wish.right = Math.sin(a) * k; wish.run = wish.lock = false
   } else if (first) { if (i.touch) { foot.cam = wrap(foot.cam + wish.right * 2.1 * dt); wish.right = 0 } } else if (i.touch && Math.abs(wish.right) > .05) foot.cam = wrap(foot.cam + wish.right * (wish.ahead < -.1 ? .5 : 1.25) * dt) // only a thumb steers the picture as well; with mouse or stick it would turn by itself
   foot.skip = off.back > 0 ? 1 : -1; if (foot.swing < 0) aimAt = NaN; else if (aimAt !== aimAt || foot.count !== swung) { aimAt = target() || foot.cam; if (foot.count !== swung) { swung = foot.count; const f = foot.swing > 2; if (f) foot.aimY = Math.max(-.45, Math.min(.1, aimH * .9 - 1.49)); if (f) foot.dash = aimD < 8 ? Math.max(0, Math.min(LUNGE, aimD - .82)) : .12; C.bus.emit('sound', { id: 'whoosh', x: foot.x, y: foot.y + 1.4, z: foot.z, gain: f ? .35 : .7 }) } }
-  if (foot.step(dt, wish, { ground: C.ground, solids: C.solids, movers: C.movers, bounds: BOUNDS } as any, foot.swing >= 0 ? aimAt : NaN)) blow()
+  if (foot.step(dt, wish, { ground: C.ground, solids: C.solids, movers: C.movers, bounds: BOUNDS, within } as any, foot.swing >= 0 ? aimAt : NaN)) blow()
   if (foot.shove > 3.2) knocked()
 }
 /** A vehicle has driven into him: down he goes, like after a fall from the bike. */
@@ -125,12 +125,12 @@ const crowded = (x: number, y: number, z: number, h: number) => {
   let hit = false; C.movers.each(x, z, 9, i => { const m = C.movers.d, o = i * C.movers.stride; if (Math.hypot(m[o] - x, m[o + 2] - z) < m[o + 4] + 2.2 && Math.abs(m[o + 1] - y) < 2.5) hit = true }); return hit
 }
 /** Metres to the border of the map, and whether somebody close to it looks out of the map. */
-const inner = (x: number, z: number) => Math.min(x - BOUNDS.x0, BOUNDS.x1 - x, z - BOUNDS.z0, BOUNDS.z1 - z), outward = (x: number, z: number, h: number, near: number) => inner(x, z) < near && inner(x + Math.sin(h) * 5, z - Math.cos(h) * 5) < inner(x, z) - 1
+const inner = (x: number, z: number) => rim(x, z), outward = (x: number, z: number, h: number, near: number) => inner(x, z) < near && inner(x + Math.sin(h) * 5, z - Math.cos(h) * 5) < inner(x, z) - 1
 /** Puts the bike on the nearest road, left side, right direction, where nobody stands, never at or beyond the border. */
 function toRoad(x: number, z: number, heading: number, y: number, far = 140) {
   // close to the border and looking at it: R turns round as well, onto a road or lane that leads back in
   const out = outward(x, z, heading, 45); if (out) heading += Math.PI
-  const R = C.roads, ok = (e: any) => e.cls !== 'foot' && e.len > 6 && !(out && e.oneway && inner(e.pts[e.pts.length - 1][0], e.pts[e.pts.length - 1][2]) < inner(e.pts[0][0], e.pts[0][2])), find = (m: number) => { const cx = Math.max(BOUNDS.x0 + m, Math.min(BOUNDS.x1 - m, x)), cz = Math.max(BOUNDS.z0 + m, Math.min(BOUNDS.z1 - m, z)); return R.nearest(cx, cz, far, y, ok) ?? R.nearest(cx, cz, 900, undefined, ok) }
+  const R = C.roads, ok = (e: any) => e.cls !== 'foot' && e.len > 6 && !(out && e.oneway && inner(e.pts[e.pts.length - 1][0], e.pts[e.pts.length - 1][2]) < inner(e.pts[0][0], e.pts[0][2])), find = (m: number) => { const { x: cx, z: cz } = within(x, z, m); return R.nearest(cx, cz, far, y, ok) ?? R.nearest(cx, cz, 900, undefined, ok) }
   let n = find(12); for (const m of [30, 70, 150]) if (n && inner(n.x, n.z) < 9) n = find(m); if (!n) { bike.reset(world, x, z, heading, y + .3); return }
   const e = R.edges[n.edge], back = !e.oneway && Math.cos(n.heading - heading) < 0, side = Math.max(.7, e.oneway ? Math.min(e.w / 2 - 1, e.w * .3) : Math.min(e.w / 4 + .2, e.w / 2 - .7)) * (back ? 1 : -1), P = { edge: 0, s: 0, side: 0, dist: 0, x: 0, y: 0, z: 0, heading: 0 }
   for (const d of [0, 5, -5, 10, -10, 16, -16, 24, -24, 34, -34, 46, -46]) {
@@ -223,7 +223,7 @@ const sys: System = {
   name: 'bike', first: true,
   async init(ctx) {
     C = ctx; const p = ctx.player, want = (ctx.params.get('vehicle') || prefs.vehicle || p.vehicle || 'bullet') as VehicleId, id = IDS.includes(want) ? want : 'bullet'
-    const [list, bumps, dec, who] = await Promise.all([ctx.assets.json('assets/vehicles/vehicles.json').catch(() => null), ctx.assets.json('world/bumps.json').catch(() => []), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null), ctx.params.get('rider') === 'old' ? null : ctx.assets.bin('assets/people/rider.glb').then(b => readPerson(b as any, !!ctx.quality.small)).catch(e => { console.warn('[bike] rider.glb', e); return null })])
+    const [list, bumps, dec, who] = await Promise.all([ctx.assets.json('assets/vehicles/vehicles.json').catch(() => null), ctx.assets.each<number[][]>('world/bumps.json').then(l => l.flatMap(b => b ?? []), () => []), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null), ctx.params.get('rider') === 'old' ? null : ctx.assets.bin('assets/people/rider.glb').then(b => readPerson(b as any, !!ctx.quality.small)).catch(e => { console.warn('[bike] rider.glb', e); return null })])
     if (MIYAPUR) { const { Carrier } = await import('../districts/miyapur/cargo/index.ts'); parcels=new Carrier(ctx) }
     entries = ((list as any)?.vehicles ?? []).filter((v: any) => v.player); decoder = (dec as any)?.MeshoptDecoder ?? null
     world = { ground: ctx.ground, solids: ctx.solids, movers: ctx.movers, roads: ctx.roads as any, bumps: new Bumps(Array.isArray(bumps) ? bumps : []), moverAge: 0, wet: 0, windX: 0, windZ: 0 }

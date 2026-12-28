@@ -1,4 +1,4 @@
-"""Bakes the Gachibowli district into public/gachibowli. Sources and steps: docs/GACHIBOWLI.md.
+"""Bakes Gachibowli into data/areas/gachibowli, in its own metres. Then: node tools/areas/join.mjs, which writes public/gachibowli and the seam. Sources and steps: docs/GACHIBOWLI.md.
   data/.venv/Scripts/python pipeline/gachibowli_bake.py [stage ...]      all stages, or only these"""
 import os
 import sys

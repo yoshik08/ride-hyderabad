@@ -1,4 +1,6 @@
 // The lists that src/veg/index.ts hands to the graphics chip, with and without the trial `?veg=cut`: nothing may go missing that can be seen or that throws a visible shadow. No browser.
+import { everyBin } from './land.ts'
+import { unpackPlants } from '../src/veg/pack.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
@@ -11,7 +13,7 @@ if (existsSync(A + 'veg.json') && existsSync(W + 'scatter/plants_all.bin')) test
   const { PerspectiveCamera, Vector3, MeshBasicMaterial } = await import('three/webgpu'), { default: veg } = await import('../src/veg/index.ts'), { limits, sunAxes, inCascade } = await import('../src/veg/limits.ts'), { sunAt } = await import('../src/core/env.ts'), { BARKED, CHUNK, decode, unfold, Packer } = await import('../src/veg/expand.ts')
   const meta = JSON.parse(readFileSync(A + 'veg.json', 'utf8')); BARKED.from = meta.bark0; const models = decode(ab(gunzipSync(readFileSync(A + 'models.bin.gz')))), table = new Int32Array(models.length * 6); let at = 0
   models.forEach((p, i) => { for (const l of [0, 1, 2] as const) { const n = unfold(new Packer(new Uint32Array((Math.ceil(p.q[l] / CHUNK) * CHUNK + 40) * 16)), p, l, meta.fits), c = Math.ceil(n / CHUNK); table[i * 6 + l * 2] = at; table[i * 6 + l * 2 + 1] = c; at += c * CHUNK * 4 } })
-  const raw = ab(readFileSync(W + 'scatter/plants_all.bin'))
+  const raw = everyBin('world/scatter/plants_all.bin').map(unpackPlants)
   /** A system without graphics: planting read, lists at hand. */
   const make = (parts: string[]) => {
     const v = new (veg as any).constructor(), on = new Set(parts), cut = on.has('cut'), mat = new MeshBasicMaterial(), list = (stride: number, max: number) => ({ a: new Float32Array(stride * max), n: 0, max, flush() {} }); void mat

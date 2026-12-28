@@ -26,7 +26,7 @@ export const landingY = (l: Landing, x: number, z: number) => { const [a, b] = l
 export const onLanding = (l: Landing, x: number, z: number, m = 0) => { const P = l.poly; for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length], ex = b[0] - a[0], ez = b[1] - a[1]; if ((ex * (z - a[1]) - ez * (x - a[0])) < -m * Math.sqrt(ex * ex + ez * ez)) return false } return true }
 const HOLE = SURF.hole
 const CELL = 16
-type WaterBox = readonly [minX:number, minZ:number, maxX:number, maxZ:number, y:number]
+export type WaterBox = readonly [minX:number, minZ:number, maxX:number, maxZ:number, y:number]
 /** Heights of everything one can stand or ride on: the height grid, raised kerbs from the surface raster, and decks (bridges). */
 export class Ground {
   x0 = 0; z0 = 0; nx = 0; nz = 0; step = 4; lakeY = -1e9
@@ -41,17 +41,17 @@ export class Ground {
   private lands: Landing[] = []; private landGrid = new Map<number, number[]>()
   readonly hit: Hit = { y: 0, nx: 0, ny: 1, nz: 0, surface: 0, deck: -1 }
   constructor() { for (const s of SURFACES) this.raise[s.id] = s.raise }
-  private waters: readonly WaterBox[] = []
+  private waters: readonly WaterBox[] = []; /** where `lakeY` holds, when areas with other lakes lie beside it */ private lakeBox: WaterBox | null = null
   /** Different lakes need not share a waterline. Older packs expose a single
    * datum. The surface raster, not elevation alone, tells us where land ends. */
   waterAt(x:number,z:number,surface?:number) {
-    if (!this.waters.length) return this.lakeY
-    if ((surface ?? this.surfaceAt(x,z)) !== SURF.water) return -Infinity
+    if (!this.waters.length) return this.lakeY; const l = this.lakeBox; let own = -Infinity; if (l && x >= l[0] && z >= l[1] && x <= l[2] && z <= l[3]) own = l[4]
+    if ((surface ?? this.surfaceAt(x,z)) !== SURF.water) return own
     for (const q of this.waters) if (x>=q[0] && z>=q[1] && x<=q[2] && z<=q[3]) return q[4]
-    return -Infinity
+    return own
   }
-  setHeights(meta: { x0: number; z0: number; nx: number; nz: number; step: number; lakeY?: number; waters?: readonly WaterBox[] }, h: Int16Array) {
-    this.waters=meta.waters ?? []
+  setHeights(meta: { x0: number; z0: number; nx: number; nz: number; step: number; lakeY?: number; waters?: readonly WaterBox[]; lakeBox?: WaterBox }, h: Int16Array) {
+    this.waters=meta.waters ?? []; this.lakeBox = meta.lakeBox ?? null
     this.x0 = meta.x0; this.z0 = meta.z0; this.nx = meta.nx; this.nz = meta.nz; this.step = meta.step; this.h = h; if (meta.lakeY !== undefined) this.lakeY = meta.lakeY
   }
   /**

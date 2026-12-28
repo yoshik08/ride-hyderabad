@@ -1,3 +1,4 @@
+import { unzip } from './land.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ await import('../src/props/kinds/index.ts')
 
 test('twenty fixed sign locations, no random rotation or close neighbours', () => {
   for (const miyapur of [false, true]) {
-    const data = gunzipSync(readFileSync(miyapur ? 'public/miyapur/world/scatter/props.bin' : 'public/world/scatter/props.bin'))
+    const data = unzip(readFileSync(miyapur ? 'public/miyapur/world/scatter/props.bin' : 'public/world/scatter/props.bin'))
     const pack = new Packed(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength))
     const counts: Record<string, number> = {}
     const centres: [number, number][] = []

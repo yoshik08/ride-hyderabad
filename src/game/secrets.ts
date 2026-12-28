@@ -18,4 +18,7 @@ const R: [id: string, name: string, hint: string, found: string, lat: number, lo
   ['diya', 'A clay lamp that is still lit', 'Near the temple of Mahankali in Madhapur the evening leaves one light on.', 'No wind has found it yet. Leave it burning.', 17.440869, 78.388612, 'n7025820927', 1.2],
   ['chappal', 'One left chappal', 'Every bus stop keeps one. This one is at Khajaguda X Roads, and it has been there longer than the signal.', 'The right one is in Warangal, probably dancing.', 17.422995, 78.381276, 'n2166591638', 1.4],
 ]
-export const SECRETS: readonly SecretDef[] = GACHIBOWLI ? GACHIBOWLI_SECRETS : MIYAPUR ? MIYAPUR_SECRETS : R.map(([id, name, hint, found, lat, lon, osm, off, deck]) => ({ id, name, hint, found, lat, lon, osm, off, deck: !!deck, x: toX(lon), z: toZ(lat) }))
+/** The same twelve things lie in every area; in the journal each is known by its area. `thing` is what it looks like. */
+const named = (area: string, list: readonly SecretDef[]): SecretDef[] => list.map(s => ({ ...s, id: area + s.id }))
+export const thing = (id: string) => id.replace(/^[gm]-/, '')
+export const SECRETS: readonly SecretDef[] = MIYAPUR ? named('m-', MIYAPUR_SECRETS) : [...GACHIBOWLI ? named('g-', GACHIBOWLI_SECRETS) : [], ...R.map(([id, name, hint, found, lat, lon, osm, off, deck]) => ({ id, name, hint, found, lat, lon, osm, off, deck: !!deck, x: toX(lon), z: toZ(lat) }))]

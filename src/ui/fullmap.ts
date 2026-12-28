@@ -49,7 +49,7 @@ export class FullMap implements Layer {
   up(code: string) { this.keys.delete(code) }
   /** pan by keys or stick */ nudge(dx: number, dz: number) { this.x += dx / this.s; this.z += dz / this.s; this.draw() }
   private run() { cancelAnimationFrame(this.glide); let last = performance.now(); const f = (t: number) => { const d = Math.min(40, t - last) * .9, k = this.keys; last = t; const x = +(k.has('KeyD') || k.has('ArrowRight')) - +(k.has('KeyA') || k.has('ArrowLeft')), z = +(k.has('KeyS') || k.has('ArrowDown')) - +(k.has('KeyW') || k.has('ArrowUp')); if (!x && !z) return; this.nudge(x * d, z * d); this.glide = requestAnimationFrame(f) }; this.glide = requestAnimationFrame(f) }
-  private fit() { return Math.max(innerWidth, innerHeight) / 5400 }
+  private fit() { return Math.max(innerWidth, innerHeight) / Math.max(5400, BOUNDS.x1 - BOUNDS.x0 + 900, BOUNDS.z1 - BOUNDS.z0 + 900) }
   /** how much of the screen the list covers: at the left, or on a phone held upright, at the bottom */ private get mid() { return innerHeight <= 480 ? 290 : innerWidth > 760 ? 340 : 0 }
   private get low() { return this.mid ? 0 : innerHeight * (this.root.classList.contains('has') ? .5 : .42) }
   private draw = () => { this.s = clamp(this.s, this.fit() * .85, 3.2); this.x = clamp(this.x, BOUNDS.x0, BOUNDS.x1); this.z = clamp(this.z, BOUNDS.z0, BOUNDS.z1); this.map.send({ t: 'view', w: innerWidth, h: innerHeight, dpr: Math.min(devicePixelRatio || 1, 2), x: this.x - this.mid / 2 / this.s, z: this.z + this.low / 2 / this.s, s: this.s, on: true, pick: this.pick?.id ?? '', mark: this.pick, pad: this.mid }) }

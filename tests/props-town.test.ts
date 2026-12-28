@@ -1,4 +1,5 @@
 // The living part of the street furniture without a browser: the real Town on the real pack, with the game's own solids and movers.
+import { unzip } from './land.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ function world() {
   const heard: string[] = [], ctx: any = {
     solids: new Solids(), movers: new Movers(), time: 0, scene: { add() {} }, quality: { level: 2 }, env: { hour: 11, night: 0, wet: 0, u: { wind: uniform(new Vector2()), time: uniform(0), night: uniform(0) } },
     player: { x: 1e5, y: 0, z: 1e5, vx: 0, vz: 0, speed: 0, heading: 0, mode: 'ride' }, bus: { emit: (_k: string, e: any) => heard.push(e.id) }, floor: 0, ground: { at: () => ({ y: ctx.floor, nx: 0, ny: 1, nz: 0, surface: 1, deck: -1 }) },
-    assets: { bin: async () => { const b = gunzipSync(readFileSync(PACK)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) } },
+    roads: { from: [[0, 0]] }, assets: { bin: async () => { const b = unzip(readFileSync(PACK)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) }, eachBin: async () => [await ctx.assets.bin()], each: async () => [] },
   }
   const F = new Field(lib), town: any = new Town(ctx, F), load = async (i: number, j: number, lod: number, on = true) => { await town.tile({ key: i + '_' + j, i, j, lod }, on) }
   const step = (s: number, dt = 1 / 60, each?: () => void) => { for (let t = 0; t < s; t += dt) { ctx.time += dt; each?.(); ctx.movers.flip(); town.update(dt); town.fixed(dt) } }

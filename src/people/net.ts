@@ -1,8 +1,8 @@
 // Where people can walk: one strip along each side of every road, found by looking sideways on the 0.25 m surface raster,
 // joined round street corners and over side-road mouths. Pure data and maths, no three.js, so node can test it.
-import { BOUNDS } from '../core/geo.ts'
+import { rim } from '../core/geo.ts'
 /** Metres past the border of the map, negative inside. Only the rider is held back there. */
-export const beyond = (x: number, z: number) => Math.max(BOUNDS.x0 - x, x - BOUNDS.x1, BOUNDS.z0 - z, z - BOUNDS.z1)
+export const beyond = (x: number, z: number) => -rim(x, z)
 export interface NetEdge { id: number; a: number; b: number; pts: readonly (readonly [number, number, number])[]; w: number; oneway: boolean; cls: string; len: number; cum: Float32Array; bridge: boolean; tunnel: boolean; layer: number; lanes: number }
 export interface NetWorld {
   edges: readonly NetEdge[]; nodes: readonly (readonly number[])[]

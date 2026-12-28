@@ -50,6 +50,14 @@ const CHANCES: Chance[] = [
 ]
 const NX = 7
 /** Beds, chance sounds, and sounds tied to real places (temples, mosques, building sites, malls) from OpenStreetMap. */
+export interface SoundMap { x0: number; z0: number; step: number; nx: number; nz: number; ch?: number; points: [string, number, number, number, string][] }
+/** The sound maps of all areas laid beside one another. Where nobody knows anything it is quiet and far from water. */
+export function soundMap(list: { m: SoundMap; g: Uint8Array }[]): { m: SoundMap; g: Uint8Array } {
+  if (list.length === 1) return list[0]; const s = list[0].m.step, x0 = Math.min(...list.map(q => q.m.x0)), z0 = Math.min(...list.map(q => q.m.z0)), nx = Math.max(...list.map(q => (q.m.x0 - x0) / s + q.m.nx)), nz = Math.max(...list.map(q => (q.m.z0 - z0) / s + q.m.nz)), g = new Uint8Array(nx * nz * NX)
+  for (let i = 0; i < g.length; i += NX) g[i] = 255
+  for (const { m, g: from } of list) { const a = (m.x0 - x0) / s, b = (m.z0 - z0) / s; for (let j = 0; j < m.nz; j++) g.set(from.subarray(j * m.nx * NX, (j + 1) * m.nx * NX), ((j + b) * nx + a) * NX) }
+  return { m: { x0, z0, step: s, nx, nz, points: list.flatMap(q => q.m.points) }, g }
+}
 export class Ambience {
   readonly place: Place = { deck: 0, major: 0, junction: 0, lake: 0, campus: 0, market: 0, mall: 0, green: 0, under: 0, height: 0 }
   readonly lv = new Float32Array(BEDS.length); /** horns the traffic itself sounded near us lately */ heardHorns = 0; /** horns a minute that suit this place now */ wanted = 0; private beds: Bed[]; private due: Float64Array; private grid: Uint8Array | null = null; private meta = { x0: 0, z0: 0, step: 32, nx: 0, nz: 0 }; private c = new Float32Array(NX); private desk: Desk; private rnd: () => number
@@ -57,7 +65,7 @@ export class Ambience {
   /** Set by the System: opens and closes placed loops. */ open: (id: string, x: number, y: number, z: number, gain: number, ref: number, max: number, rate: number) => number = () => 0; exists: (name: string) => boolean = () => false; close: (h: number) => void = () => {}; level: (h: number, gain: number) => void = () => {}
   shot: (id: string, x: number, y: number, z: number, gain: number, ref: number, max: number, prio: number, rate: number) => void = () => {}; groundY: (x: number, z: number) => number = () => 0
   constructor(desk: Desk, rnd: () => number) { this.desk = desk; this.rnd = rnd; this.beds = BEDS.map((id, i) => new Bed(desk, id, TRIM[i], rnd)); this.due = new Float64Array(CHANCES.length).fill(-1) }
-  setMap(m: { x0: number; z0: number; step: number; nx: number; nz: number; points: [string, number, number, number, string][] }, g: Uint8Array) {
+  setMap(m: SoundMap, g: Uint8Array) {
     this.meta = m; this.grid = g
     for (const s of this.spots) if (s.h) this.close(s.h); this.spots = []; this.reach = []
     for (const o of placesOf(m.points)) for (const s of SPOTS[o.kind]) this.spots.push({ ...s, up: o.up ?? s.up, x: o.x, z: o.z, needs: o.needs ?? '', h: 0, next: -1, hot: false })

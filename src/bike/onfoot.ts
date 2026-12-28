@@ -14,7 +14,7 @@ export interface FootWorld {
   ground: { at(x: number, z: number, y: number): { y: number; surface?: number }; lakeY?: number; waterAt?(x:number,z:number,surface?:number):number }
   solids: { query(x: number, z: number, r: number): { n: number; idx: Int32Array }; data: Float32Array }
   movers: { d: Float32Array | Float64Array; n: number; stride: number }
-  bounds: { x0: number; x1: number; z0: number; z1: number }
+  bounds: { x0: number; x1: number; z0: number; z1: number }; /** nearest place at least m metres inside a city that is no rectangle */ within?(x: number, z: number, m: number): { x: number; z: number }
 }
 /** What the player wants: ahead (+) or back, to the right (+), as seen by the camera. */
 export interface Wish { ahead: number; right: number; run: boolean; /** the body looks where the camera looks (first person) */ lock: boolean }
@@ -69,7 +69,7 @@ export class OnFoot {
     // shoes on the road: he gets going and stops within a step
     if (!this.air) { const k = (l > .05 ? 13 : 16) * dt, ex = tx - this.vx, ez = tz - this.vz, d = Math.hypot(ex, ez); if (d <= k) { this.vx = tx; this.vz = tz } else { this.vx += ex / d * k; this.vz += ez / d * k } } else if (l > .05) { const k = 5 * dt; this.vx += clamp(tx - this.vx, -k, k); this.vz += clamp(tz - this.vz, -k, k) } // a little say in the air
     const aim = face === face ? face : w.lock ? this.cam : l > .05 && !busy ? dir : this.yaw, D = wrap(aim - this.yaw) * (1 - Math.exp(-dt * (busy ? 18 : 11))), top = (busy ? 14 : 9) * dt; this.yaw = wrap(this.yaw + clamp(D, -top, top)); this.turn += (clamp(D / dt, -3, 3) - this.turn) * (1 - Math.exp(-dt * 8))
-    const into = fist && this.t < LAND ? this.dash / LAND * dt : 0; this.shove = 0; let nx = this.x + this.vx * dt + Math.sin(aim) * into, nz = this.z + this.vz * dt - Math.cos(aim) * into; const o = this.o; o[0] = nx; o[1] = nz; this.free(W, o); nx = clamp(o[0], W.bounds.x0 + 3, W.bounds.x1 - 3); nz = clamp(o[1], W.bounds.z0 + 3, W.bounds.z1 - 3)
+    const into = fist && this.t < LAND ? this.dash / LAND * dt : 0; this.shove = 0; let nx = this.x + this.vx * dt + Math.sin(aim) * into, nz = this.z + this.vz * dt - Math.cos(aim) * into; const o = this.o; o[0] = nx; o[1] = nz; this.free(W, o); { const q = W.within ? W.within(o[0], o[1], 3) : { x: clamp(o[0], W.bounds.x0 + 3, W.bounds.x1 - 3), z: clamp(o[1], W.bounds.z0 + 3, W.bounds.z1 - 3) }; nx = q.x; nz = q.z }
     // a step too high or water too deep stops him; a drop lets him fall
     const next = W.ground.at(nx, nz, this.y + STEP), g = next.y
     const lake = W.ground.waterAt?.(nx,nz,next.surface) ?? W.ground.lakeY, wet = lake !== undefined && g < lake - .7 && this.y > g

@@ -1,16 +1,18 @@
-// Courses, small finds and street data of Gachibowli. Positions are world x, z on the baked centre lines (src/districts/gachibowli.json).
+// Courses, small finds and street data of Gachibowli. Positions are written in metres round the middle of the area and moved to the city's metres here, by its `shift` (src/districts/gachibowli.json).
 import { toLat, toLon } from '../../core/geo.ts'
 import type { SecretDef } from '../../game/secrets.ts'
 import type { TrialDef } from '../../game/trials.ts'
 
-const trial = (id: string, name: string, about: string, points: [number, number][]): TrialDef => ({ id, name, about, via: points.map(([x, z]) => [toLat(z), toLon(x)]) })
+import { shiftOf } from '../active.ts'
+const [DX, DZ] = shiftOf('gachibowli'), move = <T extends number[]>(l: T[]): T[] => l.map(([x, z, ...rest]) => [x + DX, z + DZ, ...rest] as T)
+const trial = (id: string, name: string, about: string, points: [number, number][]): TrialDef => ({ id, name, about, via: points.map(([x, z]) => [toLat(z + DZ), toLon(x + DX)]) })
 export const GACHIBOWLI_TRIALS: TrialDef[] = [
   trial('oldbombay', 'Old Bombay Road express', 'From the stadium down past IIIT, through the crossroads and on to Indira Nagar.', [[-329, -897], [119, -462], [300, -287], [640, -57], [1010, 115]]),
   trial('dlf', 'DLF dash', 'Up DLF Road, round the bend at gate 1 and out past the food carts.', [[292, -447], [366, -583], [570, -688], [1086, -680]]),
   trial('campus', 'Campus mile', 'Down ISB Road past Infosys and Microsoft, round at the end, and half the way back.', [[-176, 427], [-278, 640], [-560, 1135], [-521, 1038], [-393, 820]]),
 ]
 
-const find = (id: string, name: string, hint: string, found: string, x: number, z: number, off = 1.2): SecretDef => ({ id, name, hint, found, x, z, osm: 'made up, beside a real road', lat: toLat(z), lon: toLon(x), off, deck: false })
+const find = (id: string, name: string, hint: string, found: string, x: number, z: number, off = 1.2): SecretDef => ({ id, name, hint, found, x: x + DX, z: z + DZ, osm: 'made up, beside a real road', lat: toLat(z + DZ), lon: toLon(x + DX), off, deck: false })
 export const GACHIBOWLI_SECRETS: SecretDef[] = [
   find('tiffin', 'Somebody’s lunch', 'The food carts of DLF Road feed thousands. One box never got there.', 'Lemon rice. Still in its steel box, still perfect.', 599, -685),
   find('ball', 'A tennis ball wrapped in tape', 'There is a cricket ground behind the shops of GPRA. Someone hit it very far.', 'Six runs, one ball, no more match.', 858, 471),
@@ -27,7 +29,7 @@ export const GACHIBOWLI_SECRETS: SecretDef[] = [
 ]
 
 // OpenStreetMap: traffic_signals and bus_stop nodes inside the section.
-export const GACHIBOWLI_SIGNALS: [number, number][] = [[246, -331], [282.3, -301.5], [273.7, -267.6], [311.1, -259.8]]
-export const GACHIBOWLI_STOPS: [number, number][] = [[391, -226], [1099, 161], [1063, 170], [858, 471], [-163, -765], [-312, -859], [206, -339], [131, -412], [1146, 188]]
+export const GACHIBOWLI_SIGNALS: [number, number][] = move([[246, -331], [282.3, -301.5], [273.7, -267.6], [311.1, -259.8]])
+export const GACHIBOWLI_STOPS: [number, number][] = move([[391, -226], [1099, 161], [1063, 170], [858, 471], [-163, -765], [-312, -859], [206, -339], [131, -412], [1146, 188]])
 /** x, z, reach, horns a minute at the busiest hour. guess: the crossroads and the row of restaurants are the loud places */
-export const GACHIBOWLI_HORNS: [number, number, number, number][] = [[283, -290, 150, 34], [575, -685, 170, 20], [1000, 120, 220, 24], [-250, -820, 160, 14], [-450, 900, 260, 6]]
+export const GACHIBOWLI_HORNS: [number, number, number, number][] = move([[283, -290, 150, 34], [575, -685, 170, 20], [1000, 120, 220, 24], [-250, -820, 160, 14], [-450, 900, 260, 6]])

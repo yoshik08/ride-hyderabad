@@ -5,7 +5,7 @@ const CELL = 32
 /** The road graph with distance along each edge and a nearest-road lookup. */
 export class RoadGraph {
   nodes: [number, number, number, number][] = []; edges: RoadEdge[] = []; out: number[][] = []; in: number[][] = []
-  private grid = new Map<number, number[]>()
+  private grid = new Map<number, number[]>(); /** for every area of the page: where its numbers begin among [nodes, edges]; null without its roads (core/land.ts) */ from: ([number, number] | null)[] = [[0, 0]]
   load(j: { nodes: any[]; edges: any[] }) {
     this.nodes = j.nodes; this.edges = j.edges; this.out = j.nodes.map(() => []); this.in = j.nodes.map(() => [])
     j.edges.forEach((e: RoadEdge, id: number) => {

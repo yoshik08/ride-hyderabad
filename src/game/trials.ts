@@ -6,7 +6,8 @@ import { headingDir, toX, toZ } from '../core/geo.ts'
 import { Follow, join, type Route, type Spot, type Vehicle } from './route.ts'
 
 export interface TrialDef { id: string; name: string; about: string; /** points the route must pass, from OSM */ via: [lat: number, lon: number, deck?: 1][] }
-export const TRIALS: readonly TrialDef[] = GACHIBOWLI ? GACHIBOWLI_TRIALS : MIYAPUR ? MIYAPUR_TRIALS : [
+export const TRIALS: readonly TrialDef[] = MIYAPUR ? MIYAPUR_TRIALS : [
+  ...(GACHIBOWLI ? GACHIBOWLI_TRIALS : []),
   { id: 'sprint', name: 'Bridge sprint', about: 'From Inorbit down to the lake, over the cable bridge and off at Road No. 45.', via: [[17.43319, 78.38566], [17.43177, 78.38994, 1], [17.4351401, 78.3948058]] },
   { id: 'flyover', name: 'HITEC flyover loop', about: 'Past Cyber Towers over the flyover, round, and back over it.', via: [[17.4481, 78.378618], [17.4531431, 78.3826067, 1], [17.4528622, 78.3823916, 1], [17.44619, 78.37756]] },
   { id: 'circuit', name: 'Knowledge City circuit', about: 'Round the glass: T-Hub, Knowledge City, Inorbit Mall Road, T-Works and home.', via: [[17.43297, 78.37934], [17.43183, 78.38164], [17.43528, 78.37774], [17.43297, 78.37934]] },
@@ -39,7 +40,7 @@ export const HZ = 4
 const MAX = 1200
 const S = 5
 export class Recorder {
-  private d = new Int16Array(S * HZ * MAX); n = 0; private next = 0
+  private d = new Int32Array(S * HZ * MAX); n = 0; private next = 0
   reset() { this.n = 0; this.next = 0 }
   add(t: number, x: number, y: number, z: number, heading: number, lean: number) { while (t >= this.next && (this.n + 1) * S <= this.d.length) { const o = this.n++ * S, d = this.d; d[o] = Math.round(x * 10); d[o + 1] = Math.round(y * 10); d[o + 2] = Math.round(z * 10); d[o + 3] = Math.round((((heading % 360) + 360) % 360) / 360 * 256) & 255; d[o + 4] = Math.round(lean * 80); this.next += 1 / HZ } }
   /** First sample in full, then steps of one byte; a step too large for a byte ends the ghost there (a crash reset). */
@@ -49,16 +50,22 @@ export class Recorder {
     return toText(out)
   }
 }
+/** The same ride for somebody whose metres count from another place: the first sample is moved, the steps stay. */
+export function moveGhost(text: string, dx: number, dz: number): string {
+  try { const s = atob(text); if (s.length < 11 || s.charCodeAt(0) !== 1) return ''; const b = Array.from(s, c => c.charCodeAt(0)); for (const [i, v] of [[1, dx], [5, dz]]) { const q = (b[i] | b[i + 1] << 8) + Math.round(v * 10) & 65535; b[i] = q & 255; b[i + 1] = q >> 8 } return toText(b) } catch { return '' }
+}
 const toText = (b: number[]) => { let s = ''; for (const v of b) s += String.fromCharCode(v); return btoa(s) }
 export class Ghost {
-  readonly d: Int16Array; readonly n: number
-  private constructor(d: Int16Array, n: number) { this.d = d; this.n = n }
-  static decode(text: unknown): Ghost | null {
+  readonly d: Int32Array; readonly n: number
+  private constructor(d: Int32Array, n: number) { this.d = d; this.n = n }
+  /** The text holds 16 bits of a place, which come round again every 6.5 km: `start`, where the course begins, says which round it is. */
+  static decode(text: unknown, start?: { x: number; z: number }): Ghost | null {
     try {
       if (typeof text !== 'string' || text.length < 16 || text.length > 40000) return null
       const s = atob(text), L = s.length; if (s.charCodeAt(0) !== 1 || (L - 1 - S * 2) % S) return null
-      const n = 1 + (L - 1 - S * 2) / S, d = new Int16Array(n * S), at = (i: number) => s.charCodeAt(i)
+      const n = 1 + (L - 1 - S * 2) / S, d = new Int32Array(n * S), at = (i: number) => s.charCodeAt(i)
       for (let k = 0; k < S; k++) d[k] = (at(1 + k * 2) | at(2 + k * 2) << 8) << 16 >> 16
+      if (start) for (const [k, v] of [[0, start.x], [2, start.z]]) d[k] += 65536 * Math.round((v * 10 - d[k]) / 65536)
       for (let i = 1; i < n; i++) for (let k = 0; k < S; k++) { const v = at(1 + S * 2 + (i - 1) * S + k) << 24 >> 24; d[i * S + k] = k === 3 ? (d[(i - 1) * S + 3] + v) & 255 : d[(i - 1) * S + k] + v }
       return new Ghost(d, n)
     } catch { return null }

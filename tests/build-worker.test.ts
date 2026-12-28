@@ -10,7 +10,7 @@ test('the worker asks for claims, then leaves out what goes and nothing else', a
   const got: any[] = [], wait: [string, (m: any) => void][] = [], next = (k: string) => new Promise<any>(ok => { const i = got.findIndex(m => m.t === k); if (i >= 0) ok(got.splice(i, 1)[0]); else wait.push([k, ok]) })
   G.postMessage = (m: any) => { const i = wait.findIndex(w => w[0] === m.t); if (i >= 0) wait.splice(i, 1)[0][1](m); else got.push(m) }; G.onmessage = null
   await import('../src/build/worker.ts'); const send = (data: any) => G.onmessage({ data })
-  send({ t: 'init', base: 'x/', dir: 'world/buildings/', index: 0, of: 1, tiles: [], h: null, letters: 0 })
+  send({ t: 'init', files: { all: ['x/world/buildings/all.json'], roads: ['x/world/roads.json'], towers: ['x/world/towers.json'] }, index: 0, of: 1, h: null, letters: 0 })
   const carry = await next('carry'); assert(carry.lm.includes('ikea') && carry.lm.includes('westin'))
   // IKEA covered whole; of the Westin only the first of its buildings.
   const cells = (r: any) => { const X = r.p.map((q: any) => q[0]), Z = r.p.map((q: any) => q[1]), o: number[] = []; for (let u = Math.floor(Math.min(...X) / 3); u * 3 <= Math.max(...X); u++) for (let v = Math.floor(Math.min(...Z) / 3); v * 3 <= Math.max(...Z); v++) o.push(u, v, r.y + r.h); return o }

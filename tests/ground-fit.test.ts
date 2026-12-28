@@ -1,4 +1,5 @@
 // The near ground, fitted to the height grid that feet and wheels stand on (src/ground/build.ts refine(), ?fit). node --test tests/ground-fit.test.ts
+import { unzip } from './land.ts'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -8,7 +9,7 @@ import { toneOf } from '../src/ground/tones.ts'
 import { Ground } from '../src/core/ground.ts'
 import { SURFACES } from '../src/core/surfaces.ts'
 
-const W = fileURLToPath(new URL('../public/world/', import.meta.url)), real = existsSync(W + 'ground'), read = (f: string) => { const b = readFileSync(W + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
+const W = fileURLToPath(new URL('../public/world/', import.meta.url)), real = existsSync(W + 'ground'), read = (f: string) => { const b = unzip(readFileSync(W + f)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
 const WALK = new Set(['asphalt', 'asphalt_old', 'concrete', 'dirt', 'shoulder', 'footpath', 'median', 'median_hard', 'path', 'plaza']), key: string[] = [], raise: number[] = []; for (const s of SURFACES) { key[s.id] = s.key; raise[s.id] = s.raise }
 /** Metres of edges that belong to one triangle only, by place: a gap or a T-shaped joint makes this grow. */
 const open = (m: GroundMesh) => { const e = new Map<string, number>(), p = m.pos, at = (v: number) => `${Math.round(p[v * 3] * 500)},${Math.round(p[v * 3 + 1] * 500)},${Math.round(p[v * 3 + 2] * 500)}`; for (let t = 0; t < m.index.length; t += 3) for (let k = 0; k < 3; k++) { const a = m.index[t + k], b = m.index[t + (k + 1) % 3], A = at(a), B = at(b); if (A === B) continue; const q = A < B ? A + '|' + B : B + '|' + A, l = Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 2] - p[b * 3 + 2]); if (e.has(q)) e.set(q, 0); else e.set(q, l) } let s = 0; for (const l of e.values()) s += l; return s }

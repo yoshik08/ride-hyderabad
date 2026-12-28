@@ -1,6 +1,7 @@
 // Turns a footprint record into a building plan: storeys fitted to the height, bays fitted to every wall, and what each wall
 // looks at (street, open side, narrow gap, party wall). Pure and deterministic: every level of detail reads the same plan,
 // and the facade shader repeats `cellHash`, `colType` and `opening` with the same numbers, so levels agree window by window.
+import { LAND } from '../districts/active.ts'
 import { RoadGraph } from '../core/roads.ts'
 import { lookOf } from './looks.ts'
 import { STYLE_IDS, styleOf, type BuildingRec, type Pattern, type ShopSpan, type Style } from './styles.ts'
@@ -9,7 +10,14 @@ export type P2 = [number, number]
 /** A business without a front of its own: one line of a board beside the entrance on edge `side`, at share `at` along it. */
 export interface Tenant { side: number; at: number; trade: string; name: string; te?: string }
 export const tenants = (r: BuildingRec): Tenant[] => (r as { boards?: Tenant[] }).boards ?? []
-export const CELL = 64, CX0 = -2304, CZ0 = -2560, CNX = 72, CNZ = 80
+/** Cells of 64 m over every tile of the areas at hand. */
+const T = LAND.map(a => a.tiles)
+export const CELL = 64, CX0 = Math.min(...T.map(t => t[0])) * 256, CZ0 = Math.min(...T.map(t => t[2])) * 256, CNX = (Math.max(...T.map(t => t[1])) * 256 + 256 - CX0) / CELL, CNZ = (Math.max(...T.map(t => t[3])) * 256 + 256 - CZ0) / CELL
+/** In the vertices a cell has 13 bits, so its number there repeats every 8 km to the east and 4 km to the south. Only cells within 200 m of the rider ever change, so two that share a number never meet. */
+export const WX = 128, WZ = 64, wrapped = (c: number) => Math.floor(c / CNX) % WZ * WX + c % CNX % WX
+/** The skyline is drawn in blocks of 1024 m, counted from the north-west corner of HITEC City: number of the block, and of the cell inside it. */
+const AX = 1024 + (CX0 + 2304) / CELL, AZ = 1024 + (CZ0 + 2560) / CELL
+export const blockOf = (c: number) => (Math.floor(c / CNX) + AZ >> 4) * 256 + (c % CNX + AX >> 4), inBlock = (c: number): [i: number, j: number] => [c % CNX + AX & 15, Math.floor(c / CNX) + AZ & 15]
 /** Number of the 64 m cell that holds a point. Cells switch detail together. */
 export const cellOf = (x: number, z: number) => {
   const i = Math.min(CNX - 1, Math.max(0, Math.floor((x - CX0) / CELL))), j = Math.min(CNZ - 1, Math.max(0, Math.floor((z - CZ0) / CELL))); return j * CNX + i

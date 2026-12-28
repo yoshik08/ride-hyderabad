@@ -1,3 +1,4 @@
+import { unzip } from './land.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -5,7 +6,7 @@ import { PROPS, PROP0 } from '../src/core/kinds.ts'
 import { gunzipSync } from 'node:zlib'
 import { Packed } from '../src/props/pack.ts'
 import { bits } from '../src/props/signals.ts'
-const dir = (process.env.HYD_PROPS ?? 'public/world/scatter') + '/' /* a rehearsal: HYD_PROPS=<folder> */, file = dir + 'props.bin', P = existsSync(file) ? (() => { const b = gunzipSync(readFileSync(file)); return new Packed(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer) })() : null, rows: number[][] = P ? [...P.tiles.keys()].flatMap(k => P.rows(k)) : [], kind = (r: number[]) => PROPS[r[0] - PROP0] as string
+const dir = (process.env.HYD_PROPS ?? 'public/world/scatter') + '/' /* a rehearsal: HYD_PROPS=<folder> */, file = dir + 'props.bin', P = existsSync(file) ? (() => { const b = unzip(readFileSync(file)); return new Packed(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer) })() : null, rows: number[][] = P ? [...P.tiles.keys()].flatMap(k => P.rows(k)) : [], kind = (r: number[]) => PROPS[r[0] - PROP0] as string
 const skip = rows.length ? false : 'no baked scatter'
 test('every row names a known kind and has sane numbers', { skip }, () => { for (const r of rows) { assert.ok(kind(r), 'kind ' + r[0]); assert.ok(r.length >= 8 && r.every(Number.isFinite), JSON.stringify(r)); assert.ok(r[2] > -30 && r[2] < 130 && r[0] === PROP0 || r[5] > 0.3 && r[5] < 4, JSON.stringify(r)) } })
 test('cables are not longer than a span', { skip }, () => { for (const r of rows) if (kind(r) === 'wire') assert.ok(r[5] < 420 && r[8] >= 1 && r[8] <= 12, JSON.stringify(r)) })
