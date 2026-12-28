@@ -36,7 +36,7 @@ const eastLow: Draw = (m, _c, near) => { body(m, LOW, G - 7, G + 23, BANDS, near
 const south: Draw = (m, _c, near) => { body(m, SOUTH, G - 7, G + 43, PUNCH, near); if (near) solar(m, 566, -528, 608, -512, G + 55.2) }
 const southUp: Draw = (m, _c, near) => { body(m, SA, G + 43, G + 55, GLAZED, near); body(m, SB, G + 43, G + 55, PUNCH, near); m.look({ col: 0x8d968f, rough: 0.8 }); for (let i = 0; i < 4; i++) m.box(632 + i * 14, G + 55, -488, 9, 3.4, 9) }
 /** The stone wall with the name at the bend of DLF Road (Street View, November 2026). */
-const SIGN: [P, P] = [[404, -603], [419, -622]]
+const SIGN: [P, P] = [[419, -622], [404, -603]]
 const sign: Draw = (m: Mesher, ctx) => {
   const g = Math.min(...SIGN.map(q => ctx.ground.base(q[0], q[1])), 60)
   along(m, SIGN[0], SIGN[1], L => { m.look({ col: 0x9a7f6a, rough: 0.95, age: 0.5 }).box(L / 2, g - 1, -0.5, L, 5, 1); m.look({ col: 0x1e2226, rough: 0.5, glow: 0.35 }); letters(m, 'DLF', L / 2 - 2.6, g + 1.9, 0, 1.5, 0.12, 0.24); m.tri(m.v(L / 2 + 2, g + 1.9, 0.1, 0, 0, 1, 0, 0), m.v(L / 2 + 5, g + 1.9, 0.1, 0, 0, 1, 1, 0), m.v(L / 2 + 3.5, g + 3.5, 0.1, 0, 0, 1, 0, 1)); words(m, 'CYBERCITY HYDERABAD', L / 2, g + 0.85, 0, 0.55, { mid: true, d: 0.06 }) })
