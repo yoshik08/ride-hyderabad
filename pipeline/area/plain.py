@@ -1,9 +1,10 @@
 """The stages of the main city know single places of HITEC City: photographed kerbs, measured pits, the cable bridge. None of
-that lies in Gachibowli, and most of it is written in metres from another origin. Here each of these places is switched off, so
+that lies in the areas round it, and most of it is written in metres from another origin. Here each of these places is switched off, so
 that the stages run on what the map alone says. One line each: what is replaced, and by what."""
 from pathlib import Path
 import numpy as np
 import shapely.ops
+from .config import A
 from shapely import LineString, Point, Polygon, box, union_all
 
 NONE = Polygon()
@@ -17,8 +18,7 @@ def quiet(*names, module, value):
 
 # Where a pair of one-way carriageways leaves the map, nobody could come back, and the navigation would shut everything behind the last side road
 # (all the restaurants of Indira Nagar). Riders turn round at these ends: (OSM node on the way out, node on the way in).
-# Under the Gachibowli flyover that is so in the street too; the other two are ours (guess).
-TURNS = [(4733451022, 7732972088, 'Old Bombay Road, under the flyover'), (1692848821, 1692848809, 'DLF Road, east end'), (701231132, 2220898595, 'ISB Road, south end')]
+# They stand in the area's own file.
 
 
 def with_turns(load):
@@ -26,7 +26,7 @@ def with_turns(load):
         E = load(name)
         if name != 'roads': return E
         at = {n: g for e in E for n, g in zip(e.get('nodes', []), e.get('geometry', []))}
-        return E + [dict(type='way', id=-101 - i, nodes=[a, b], geometry=[at[a], at[b]], tags=dict(highway='primary_link', oneway='yes', lanes='1', surface='asphalt')) for i, (a, b, _) in enumerate(TURNS)]
+        return E + [dict(type='way', id=-101 - i, nodes=[a, b], geometry=[at[a], at[b]], tags=dict(highway='primary_link', oneway='yes', lanes='1', surface='asphalt')) for i, (a, b, _) in enumerate(A['turns'])]
     return osm
 
 
@@ -80,7 +80,7 @@ def apply():
 
 
 def buildings():
-    """The whole buildings stage of the main city, with this district's own facts (data/dossier/gachibowli-buildings.json)."""
+    """The whole buildings stage of the main city, with this area's own facts (data/dossier/<name>-buildings.json)."""
     import bake_buildings as B, buildings_lib as lib
     B.landmark_ids = lambda: {}               # the facts files say which building a model stands in for; here the dossier does
     lib.outlines = lambda R, bs, log: []      # traced by hand from the height raster, in the other district

@@ -34,7 +34,7 @@ All areas of a page are loaded behind the loading screen; during the ride only t
 node tools/areas/join.mjs                 # about 15 s: data/areas/gachibowli -> public/gachibowli, and the seam in public/world
 ```
 
-It always starts from `data/areas`, so it can be run as often as you like. After a new bake of Gachibowli (`pipeline/gachibowli_bake.py` writes to `data/areas/gachibowli`) run it again. The houses of the strip come from `tools/areas/seam_houses.py`, its streets are in `data/areas/gachibowli/seam-roads.json`.
+It always starts from `data/areas`, so it can be run as often as you like. After a new bake of Gachibowli (`pipeline/area_bake.py gachibowli` writes to `data/areas/gachibowli`) run it again. The houses of the strip come from `tools/areas/seam_houses.py`, its streets are in `data/areas/gachibowli/seam-roads.json`.
 
 ## Adding an area
 

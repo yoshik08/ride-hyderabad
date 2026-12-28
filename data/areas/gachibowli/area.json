@@ -1,0 +1,241 @@
+{
+ "name": "Gachibowli",
+ "about": "What only this area knows, for pipeline/area_bake.py. Metres round the middle of the area.",
+ "turns": [
+  [
+   4733451022,
+   7732972088,
+   "Old Bombay Road, under the flyover"
+  ],
+  [
+   1692848821,
+   1692848809,
+   "DLF Road, east end"
+  ],
+  [
+   701231132,
+   2220898595,
+   "ISB Road, south end"
+  ]
+ ],
+ "labels": [
+  [
+   "Gachibowli",
+   "గచ్చిబౌలి",
+   520,
+   -150
+  ],
+  [
+   "Indira Nagar",
+   "ఇందిరా నగర్",
+   1080,
+   230
+  ],
+  [
+   "IIIT",
+   "",
+   -190,
+   -430
+  ],
+  [
+   "Sports Village",
+   "",
+   -560,
+   -510
+  ],
+  [
+   "ISB",
+   "",
+   -960,
+   640
+  ],
+  [
+   "GPRA Quarters",
+   "",
+   700,
+   560
+  ],
+  [
+   "DLF",
+   "",
+   620,
+   -560
+  ]
+ ],
+ "streets": {
+  "Old Bombay Road": "పాత బొంబాయి రోడ్డు",
+  "ISB Road": "ఐఎస్‌బీ రోడ్డు",
+  "DLF Road": "డీఎల్ఎఫ్ రోడ్డు"
+ },
+ "boards": [
+  [
+   "గచ్చిబౌలి",
+   "Gachibowli"
+  ],
+  [
+   "పాత ముంబై రహదారి",
+   "Old Mumbai Highway"
+  ],
+  [
+   "డీఎల్ఎఫ్ రోడ్డు",
+   "DLF Road"
+  ],
+  [
+   "ఐఎస్బీ రోడ్డు",
+   "ISB Road"
+  ],
+  [
+   "ఇందిరా నగర్",
+   "Indira Nagar"
+  ],
+  [
+   "గోపీచంద్ రోడ్డు",
+   "Pullela Gopichand Road"
+  ],
+  [
+   "ఔటర్ రింగ్ రోడ్డు",
+   "Outer Ring Road"
+  ]
+ ],
+ "boardOf": [
+  [
+   "DLF",
+   2
+  ],
+  [
+   "Dlf",
+   2
+  ],
+  [
+   "ISB",
+   3
+  ],
+  [
+   "Gopichand",
+   5
+  ],
+  [
+   "Outer Ring",
+   6
+  ],
+  [
+   "Old Bombay",
+   1
+  ],
+  [
+   "Old Mumbai",
+   1
+  ]
+ ],
+ "boardSmall": 4,
+ "boardElse": 0,
+ "works": [
+  [
+   [
+    458,
+    -148
+   ],
+   [
+    484,
+    -125.5
+   ]
+  ],
+  [
+   [
+    484,
+    -125.5
+   ],
+   [
+    507,
+    -110
+   ]
+  ],
+  [
+   [
+    507,
+    -110
+   ],
+   [
+    552,
+    -88
+   ]
+  ],
+  [
+   [
+    552,
+    -88
+   ],
+   [
+    600,
+    -67
+   ]
+  ],
+  [
+   [
+    373,
+    -591
+   ],
+   [
+    379,
+    -599
+   ]
+  ],
+  [
+   [
+    396,
+    -617
+   ],
+   [
+    403,
+    -624
+   ]
+  ],
+  [
+   [
+    422,
+    -643
+   ],
+   [
+    429,
+    -650
+   ]
+  ],
+  [
+   [
+    448,
+    -668
+   ],
+   [
+    456,
+    -671
+   ]
+  ]
+ ],
+ "noTrees": {
+  "lines": [
+   [
+    [
+     [
+      -615,
+      -457
+     ],
+     [
+      -615,
+      -373
+     ]
+    ],
+    56
+   ]
+  ],
+  "points": [
+   [
+    [
+     -516,
+     -625
+    ],
+    48
+   ]
+  ]
+ },
+ "walls": "src/districts/gachibowli/landmarks/campus-walls/walls.json"
+}

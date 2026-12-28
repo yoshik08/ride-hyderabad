@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Where people gather: gates, bus stops, metro stations, parks, and a 64 m grid of how many places to eat, shop and work there are.
 // Reads data/raw (OSM, ODbL; Overture places, CDLA-Permissive-2.0) and writes src/people/places.json. Run: node src/people/bake/places.mjs
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 const local = process.env.HYD_DISTRICT || ''
 const region = local ? JSON.parse(readFileSync(new URL(`../../districts/${local}.json`, import.meta.url), 'utf8')) : null
 const { x0, z0, x1, z1 } = region?.bounds ?? { x0:-2230, x1:2230, z0:-2435, z1:2435 }
@@ -30,5 +30,5 @@ const it = IT.map(l => { const x = l.p.reduce((s, q) => s + q[0], 0) / l.p.lengt
 const lake = LAND.filter(l => l.t.natural === 'water').sort((a, b) => b.p.length - a.p.length).map(l => ({ n: l.t.name ?? '', p: l.p })).filter(l => l.p.some(q => inside(...q)) && l.p.reduce((s, q, i) => s + Math.hypot(q[0] - l.p[(i + 1) % l.p.length][0], q[1] - l.p[(i + 1) % l.p.length][1]), 0) > 400)
 const shore = []; for (const l of lake) { let d = 1e9, last = l.p[0]; for (const q of l.p) { d += Math.hypot(q[0] - last[0], q[1] - last[1]); last = q; if (d > 25) { shore.push([r1(q[0]), r1(q[1])]); d = 0 } } }
 const out = { from: 'OpenStreetMap contributors (ODbL 1.0); Overture Maps places (CDLA-Permissive-2.0). Made by src/people/bake/places.mjs', cell: C, grid, gates, bus, metro, parks, it, shore }
-writeFileSync(new URL(local ? `../../../public/${local}/crowd.json` : '../places.json', import.meta.url), JSON.stringify(out))
+writeFileSync(new URL(local ? `../../../${existsSync(new URL(`../../../data/areas/${local}/area.json`, import.meta.url)) ? 'data/areas' : 'public'}/${local}/crowd.json` : '../places.json', import.meta.url), JSON.stringify(out))
 console.log('grid', grid.length, 'gates', gates.length, 'IT gates', gates.filter(g => g[2]).length, 'bus', bus.length, 'metro', metro.map(m => m.join(' ')).join('; '), 'parks', parks.length, 'it', it.map(i => i[3] + ' ' + i[2]).join(', '), 'shore', shore.length, 'lakes', lake.map(l => l.n))

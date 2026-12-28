@@ -15,7 +15,7 @@ Ride there from HITEC City, or run `npm run gachibowli`, or in the game **Pause 
 | | from | how sure |
 | --- | --- | --- |
 | Streets, one-way, names, bridges, signals, bus stops | OpenStreetMap | mapped |
-| Turning points at three ends of the map | ours (`TURNS` in `pipeline/gachibowli/plain.py`) | the one under the flyover is real, the other two are not |
+| Turning points at three ends of the map | ours (`TURNS` in `pipeline/area/plain.py`) | the one under the flyover is real, the other two are not |
 | Outlines of buildings | OpenStreetMap, Overture | mapped or machine-made |
 | Heights | Google Open Buildings 2.5D, 2023: 1,818; tags: 36 | 153 are a guess |
 | Kind and style of most buildings | rules on use and size | guess |
@@ -34,19 +34,19 @@ Ride there from HITEC City, or run `npm run gachibowli`, or in the game **Pause 
 | `infosys` | ribbed fan roof and the shell | satellite |
 | `flyover-works` | the flyover over DLF Road and the main road, half built as in November 2026 | Street View Nov 2026 |
 | `office-tower` | the dark glass tower on the main road, on no open map; it bears no name because we could not read it | one panorama |
-| `campus-walls` | 20 km of walls and fences round the large grounds, made by `pipeline/gachibowli/campus.py` | outline mapped, looks partly guessed |
+| `campus-walls` | 20 km of walls and fences round the large grounds, made by `pipeline/area/campus.py` | outline mapped, looks partly guessed |
 | `name-stones` | stones with the name where one stops | ours |
 
 ## Making it again
 
 ```sh
 node tools/fetch-osm.mjs --gachibowli                       # then the other sources as in docs/MIYAPUR.md, with HYD_DISTRICT=gachibowli
-data/.venv/Scripts/python pipeline/gachibowli_bake.py           # every stage, about 1.5 minutes, into data/areas/gachibowli
+data/.venv/Scripts/python pipeline/area_bake.py gachibowli           # every stage, about 1.5 minutes, into data/areas/gachibowli
 node tools/areas/join.mjs                                       # puts it into the city: public/gachibowli and the seam
-data/.venv/Scripts/python pipeline/gachibowli_bake.py buildings campus streets maps pack    # after a change in the dossier
+data/.venv/Scripts/python pipeline/area_bake.py gachibowli buildings campus streets maps pack    # after a change in the dossier
 ```
 
-The stages are those of the main city; `pipeline/gachibowli/plain.py` switches off what they know about single places of HITEC City.
+The stages are those of the main city; `pipeline/area/plain.py` switches off what they know about single places of HITEC City.
 
 ## Checks
 

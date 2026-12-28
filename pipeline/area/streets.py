@@ -1,4 +1,4 @@
-"""Street furniture and plants of Gachibowli, after pipeline/miyapur/streets.py and plants.py by charan-apex.
+"""Street furniture and plants of an area, after pipeline/miyapur/streets.py and plants.py by charan-apex.
 Bus stops and signals are mapped. Everything else is set dressing by rule: guess, not an inventory. Vegetation follows the
 Sentinel-2 scene of 13 December 2026, which says how green 10 m squares are, not where a single tree stands."""
 from collections import Counter, defaultdict
@@ -8,6 +8,7 @@ import numpy as np
 from shapely import LineString, Point, Polygon, STRtree
 
 import geo
+from .config import A
 from geo import RAW, TILE, TX0, TX1, TZ0, TZ1, WORLD, heading, ll2xz, load_osm, way_xz
 from scatter_pack import plants, props
 
@@ -17,8 +18,6 @@ KINDS = Path(geo.ROOT, 'src/core/kinds.ts').read_text(encoding='utf8')
 PROPS = {k: 100 + i for i, k in enumerate(re.findall(r"'(\w+)'", KINDS.split('export const PROPS = [')[1].split('] as const')[0]))}
 K = {m[2]: (int(m[1]), float(m[3])) for m in re.finditer(r"\{ id: (\d+), key: '(\w+)', h: ([\d.]+)", KINDS)}
 """Telugu by the makers of this district; no native reader has checked it."""
-NAMES = [['గచ్చిబౌలి', 'Gachibowli'], ['పాత ముంబై రహదారి', 'Old Mumbai Highway'], ['డీఎల్ఎఫ్ రోడ్డు', 'DLF Road'], ['ఐఎస్బీ రోడ్డు', 'ISB Road'],
-         ['ఇందిరా నగర్', 'Indira Nagar'], ['గోపీచంద్ రోడ్డు', 'Pullela Gopichand Road'], ['ఔటర్ రింగ్ రోడ్డు', 'Outer Ring Road']]
 FLAT = {'manhole', 'manhole_sq', 'drain_grate', 'leaf_litter', 'litter', 'rangoli_a', 'rangoli_b', 'rangoli_c'}
 STALLS = ['tea_stall', 'tiffin_cart', 'fruit_cart', 'coconut_cart', 'pan_shop', 'juice_stand', 'flower_stall', 'chaat_cart', 'mirchi_cart', 'idli_bike', 'banana_table']
 NARROW = {'ashoka', 'coconut', 'royalpalm', 'foxtail', 'areca', 'cypress', 'datepalm', 'goldcone'}
@@ -35,9 +34,9 @@ def sample(line, at, off=0):
 
 def road_name(e):
     n = e['name']
-    for k, i in (('DLF', 2), ('Dlf', 2), ('ISB', 3), ('Gopichand', 5), ('Outer Ring', 6), ('Old Bombay', 1), ('Old Mumbai', 1)):
+    for k, i in A['boardOf']:
         if k in n: return i
-    return 4 if e['cls'] not in MAIN else 0
+    return A['boardSmall'] if e['cls'] not in MAIN else A['boardElse']
 
 
 class Town:
@@ -46,10 +45,10 @@ class Town:
         s.edges = json.loads((W / 'roads.json').read_text(encoding='utf8'))['edges']; s.lines = [LineString([(p[0], p[2]) for p in e['pts']]) for e in s.edges]
         s.up = [e.get('bridge') or e.get('tunnel') or e['layer'] != 0 for e in s.edges]                 # nothing is put on decks or in trenches
         s.tree = STRtree(s.lines); s.lanes = STRtree([l.buffer(e['w'] / 2, quad_segs=4) for l, e, u in zip(s.lines, s.edges, s.up) if not u])
-        walls = Path(geo.ROOT, 'src/districts/gachibowli/landmarks/campus-walls/walls.json'); walls = json.loads(walls.read_text(encoding='utf8')) if walls.exists() else []
+        walls = Path(geo.ROOT, A['walls']) if A.get('walls') else None; walls = json.loads(walls.read_text(encoding='utf8')) if walls and walls.exists() else []
         s.houses = STRtree([Polygon(b['p']) for b in json.loads((W / 'buildings/all.json').read_text(encoding='utf8'))] + [LineString(q).buffer(.25) for w in walls for q in w['lines']])
         s.fields = STRtree([Polygon(way_xz(e)).buffer(1) for e in load_osm('land') + load_osm('lines') if e['type'] == 'way' and len(e.get('geometry', [])) > 3 and e.get('tags', {}).get('leisure') in ('pitch', 'track', 'swimming_pool')
-                           ] + [LineString([(-615, -457), (-615, -373)]).buffer(56), Point(-516, -625).buffer(48)])
+                           ] + [LineString(l).buffer(r) for l, r in A['noTrees']['lines']] + [Point(p).buffer(r) for p, r in A['noTrees']['points']])
         D = json.loads((W / 'decks.json').read_text(encoding='utf8')); s.decks = STRtree([LineString([(p[0], p[2]) for p in d['pts']]).buffer(d['w'] / 2 + .8, cap_style='flat') for d in D])
         s.taken, s.items, s.count, s.stops, s.rows = defaultdict(list), defaultdict(list), Counter(), [], []
         s.raised = np.zeros(256)
@@ -206,7 +205,7 @@ class Town:
 
     def write(s):
         OUT.mkdir(parents=True, exist_ok=True); rows = [(i, j, sorted(s.items[i, j], key=lambda v: (v[0], v[1], v[3]))) for i, j in sorted(s.items)]; put = lambda n, o: (OUT / n).write_text(json.dumps(o, separators=(',', ':'), ensure_ascii=False), encoding='utf8')
-        (OUT / 'props.bin').write_bytes(gzip.compress(props(rows), 9, mtime=0)); put('props_places.json', dict(gates=[], stops=s.stops)); put('props_names.json', dict(names=NAMES))
+        (OUT / 'props.bin').write_bytes(gzip.compress(props(rows), 9, mtime=0)); put('props_places.json', dict(gates=[], stops=s.stops)); put('props_names.json', dict(names=A['boards']))
         x, z, k, h, f, free = np.array(s.rows).T; k = k.astype(int); y = s.ground.at(x, z) + s.raised[[s.surface(u, v) for u, v in zip(x, z)]]
         u, v = np.meshgrid(np.arange(288) * 16 - 2296, np.arange(320) * 16 - 2552); green = np.clip(s.nd.at(u, v) * 255, 0, 255).astype(np.uint8)
         b = plants(K, [], 0, x, z, y, k, h, f, np.random.default_rng(8367).random(len(k)) < .057, green, False, free.astype(bool)); (OUT / 'plants_all.bin').write_bytes(b)
@@ -218,9 +217,8 @@ def json_nodes(s, _={}):
     return _['n']
 
 
-WORKS = [((458, -148), (484, -125.5)), ((484, -125.5), (507, -110)), ((507, -110), (552, -88)), ((552, -88), (600, -67)), ((373, -591), (379, -599)), ((396, -617), (403, -624)), ((422, -643), (429, -650)), ((448, -668), (456, -671))]
 def main():
     c = geo.Clock(); t = Town(); c('read')
-    for (x0, z0), (x1, z1) in WORKS:      # piers, girders and staging of src/districts/gachibowli/landmarks/flyover-works
+    for (x0, z0), (x1, z1) in A['works']:      # piers, girders and staging of a building site (Gachibowli: landmarks/flyover-works)
         for k in np.linspace(0, 1, max(2, int(np.hypot(x1 - x0, z1 - z0) / 4))): t.reserve(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, 4.5)
     t.transit(); t.kerbs(); c('furniture'); t.green(); c('plants'); t.write()

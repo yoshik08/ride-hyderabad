@@ -14,7 +14,7 @@ if district := os.getenv('HYD_DISTRICT'):
     LAT0, LON0 = region['lat'], region['lon']
     limit_x, limit_z = region['bounds']['x1'], region['bounds']['z1']
     X1, Z1 = (-(-v // 256) * 256 for v in (limit_x, limit_z)); X0, Z0 = -X1, -Z1      # whole tiles
-    raw_dir, output = raw_dir/district, Path(f'public/{district}/audio')
+    raw_dir, output = raw_dir/district, Path(f'data/areas/{district}/audio' if Path(f'data/areas/{district}/area.json').exists() else f'public/{district}/audio')
     output.mkdir(parents=True, exist_ok=True)
 W, H = (X1 - X0) // Q, (Z1 - Z0) // Q
 xz = lambda la, lo: ((lo - LON0) * MX, -(la - LAT0) * MZ)

@@ -1,4 +1,4 @@
-"""Bare ground of Gachibowli from Copernicus GLO-30, with the sheet of terrain_dem.py: a smooth surface pulled up a tenth as
+"""Bare ground of an area from Copernicus GLO-30, with the sheet of terrain_dem.py: a smooth surface pulled up a tenth as
 hard by roofs, crowns and bridge decks as it is pulled down by streets. No laser tracks have been fetched here, so the
 heights are those of the radar model alone (its own error: 2 to 4 m, less between neighbours)."""
 import math

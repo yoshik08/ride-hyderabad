@@ -10,11 +10,10 @@ import numpy as np
 from PIL import Image
 from shapely import LineString
 import geo
+from .config import A
 
 WORLD = Path(geo.WORLD); HERE = WORLD.parent
-# Names of the parts of town. Telugu: written by us after the sound of the name, not checked by a native reader (docs/GACHIBOWLI.md).
-AREAS = [('Gachibowli', 'గచ్చిబౌలి', 520, -150), ('Indira Nagar', 'ఇందిరా నగర్', 1080, 230), ('IIIT', '', -190, -430), ('Sports Village', '', -560, -510), ('ISB', '', -960, 640), ('GPRA Quarters', '', 700, 560), ('DLF', '', 620, -560)]
-STREETS = {'Old Bombay Road': 'పాత బొంబాయి రోడ్డు', 'ISB Road': 'ఐఎస్‌బీ రోడ్డు', 'DLF Road': 'డీఎల్ఎఫ్ రోడ్డు'}
+# Names of the parts of town and their Telugu stand in the area's own file; no native reader has checked them.
 
 
 def text(path, data):
@@ -22,7 +21,7 @@ def text(path, data):
 
 
 def maps():
-    level = geo.load('level'); places = json.loads(Path(geo.ROOT, 'src/districts/gachibowli/places.json').read_text(encoding='utf8'))
+    level = geo.load('level'); places = json.loads(Path(geo.ROOT, f'src/districts/{geo.DISTRICT}/places.json').read_text(encoding='utf8'))
     for p in places: del p['fact']
     flat = lambda line: np.round(np.asarray(line.simplify(1).coords), 1).ravel().tolist()
     X, Z = lambda lon: (lon - geo.LON0)*geo.MX, lambda lat: -(lat - geo.LAT0)*geo.MZ
@@ -30,15 +29,16 @@ def maps():
     for e in json.loads(Path(geo.RAW, 'osm_land.json').read_text(encoding='utf8'))['elements']:
         if e['type'] == 'way' and len(e.get('geometry', [])) > 3 and e.get('tags', {}).get('leisure') in ('park', 'garden', 'pitch', 'playground'):
             ring = LineString([(X(g['lon']), Z(g['lat'])) for g in e['geometry']])
-            if max(abs(v) for v in ring.bounds) < 1300: parks.append(flat(ring))
-    text(HERE/'map.json', dict(places=places, areas=[dict(name=n, te=t, x=x, z=z, pull=0) for n, t, x, z in AREAS],
-                               water=[flat(w['poly'].exterior) for w in level['water']], parks=parks, metro=[], streets=STREETS))
+            b = ring.bounds
+            if geo.TX0 - 20 < b[0] and b[2] < geo.TX1 + 20 and geo.TZ0 - 20 < b[1] and b[3] < geo.TZ1 + 20: parks.append(flat(ring))
+    text(HERE/'map.json', dict(places=places, areas=[dict(name=n, te=t, x=x, z=z, pull=0) for n, t, x, z in A['labels']],
+                               water=[flat(w['poly'].exterior) for w in level['water']], parks=parks, metro=[], streets=A['streets']))
     outlines = [b['p'] for b in json.loads((WORLD/'buildings/all.json').read_text(encoding='utf8')) if 2 < len(b['p']) < 256]
     buf = bytearray(struct.pack('<H', len(outlines)))
     for p in outlines: buf += struct.pack('<B', len(p)) + np.round(np.asarray(p)*8).astype('<i2').tobytes()
     (HERE/'footprints.bin').write_bytes(gzip.compress(bytes(buf), 9, mtime=0))
     if not (WORLD/'towers.json').exists(): text(WORLD/'towers.json', dict(v=1, towers=[]))
-    subprocess.run(['node', 'tools/intro-map.mjs', '--gachibowli'], cwd=geo.ROOT, check=True)
+    subprocess.run(['node', 'tools/intro-map.mjs', '--' + geo.DISTRICT], cwd=geo.ROOT, check=True)
     print(len(places), 'places,', len(parks), 'parks,', len(outlines), 'outlines')
 
 
