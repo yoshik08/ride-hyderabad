@@ -281,3 +281,14 @@ Counted on the WebGL 2 path with the draw calls left out, quality 2, free camera
   the near map; now none in 772. Pieces of plants in the near map: 3,301 to 1,148.
 - **Open, for a real card:** frame times of both (`npm run perf -- --route hitec --ab "once=0&veg=all"`), pictures side by side, the start quality (it asks only for the number of processor cores, never for the graphics chip), and Chrome on
   Windows taking the weaker of two chips.
+
+## 28 December 2026, evening: an RTX 3050 Laptop (4 GB) with a Ryzen 7 7435HS, Windows 11, Chrome 156, 1920x953 on a 1920x1080 screen of 180 Hz
+The first numbers from another chip than the M4. Quality 2 draws 2880x1429 there (pixel ratio 1.5 on a screen of 1.0).
+
+- **`once=0&veg=all` against both on**, a ride by turns A, B, B, A: bridge, ticks missed at 120 a second 17.6 and 16.1 % before, 9.0 and 8.7 after; p99 17.9 and 17.3 before, 14.2 and 15.1 ms after; main thread 6.6 and 6.4 before, 5.6 and 5.2 ms
+  after. The mean time of a picture flat out did not change (10.5 and 10.7 against 10.3 and 10.3): there the graphics chip is the limit. At hitec no gain in the pictures (12.95 against 12.93 and 13.24).
+- **Where the chip's time goes**, standing, one part hidden at a time: hitec 28.0 ms, without the near plants 8.8. Every other part was within 2 ms. Bridge 13.2, without the near plants 9.8, without the near shadow map 11.7, at pixel ratio 1.0 8.8.
+- **Shapes of the leaves first** (`leavesDepth` in src/veg/material.ts; `?vegoff=pre` is the old way): hitec 28.0 to 18.0 ms. With **near plants before far ones** (`sort`) as well 17.1. `sort` alone, without the shapes: 24.1. Bridge, both: 13.4 to 11.2.
+  What is left of the near plants at hitec: about 3.2 ms for the shapes and 5.2 for the light.
+- Frozen pictures, old against new, largest difference of 255 and share of values off by more than 16: hitec 16:24 2 and 0 % (shapes only), bridge 18:18 7 and 0 %, start 16:24 3 and 0 %. Two pictures the old way differ by 1.
+- Read in three.js: `context({ invariant: true })` as a material's `contextNode` puts `@invariant` on the position, without which two shaders with the same positions may differ in the last bit and `EqualDepth` leaves holes.
