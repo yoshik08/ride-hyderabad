@@ -8,7 +8,7 @@
 //
 // Conventions (docs/CONTRACTS.md). x east, y up, z south. Heading 0 = north (-z), clockwise. Lean and steer positive to the
 // right, pitch positive nose up. Everything in SI units and radians. Numbers and their sources: docs/research/physics.md.
-import { G, RHO, VEHICLES, type BicycleDrive, type CvtDrive, type GearedDrive, type VehicleId, type VehicleParams } from './params.ts'
+import { G, RHO, VEHICLES, forGame, type BicycleDrive, type CvtDrive, type GearedDrive, type VehicleId, type VehicleParams } from './params.ts'
 import { SURFACES } from '../core/surfaces.ts'
 
 // ---------------------------------------------------------------- what the world must offer (Ground, Solids, Movers, RoadGraph fit)
@@ -198,10 +198,11 @@ export class Bike {
   private hx = 0; private hz = 0; private hd2 = 0; private hs = 0
   private prev = new Float64Array(15); private cur = new Float64Array(15)
 
-  constructor(id: VehicleId = 'cycle') { this.setVehicle(id) }
+  /** `game`: quicker hands and more grip than a real machine (params.ts, forGame) */
+  constructor(id: VehicleId = 'cycle', game = false) { this.game = game; this.setVehicle(id) } private game = false
 
   setVehicle(id: VehicleId) {
-    const P = this.P = VEHICLES[id], F = this.F, R = this.R, D = P.drive; this.out.vehicle = id; this.K = riderGains(P)
+    const P = this.P = this.game ? forGame(VEHICLES[id]) : VEHICLES[id], F = this.F, R = this.R, D = P.drive; this.out.vehicle = id; this.K = riderGains(P)
     this.ms = P.mass - P.muf - P.mur; F.R = P.Rf; R.R = P.Rr; F.I = P.Iwf; R.I = P.Iwr; F.mu0 = P.muf; R.mu0 = P.mur; F.k = P.kf; R.k = P.kr; F.c = P.cf; R.c = P.cr; F.bump = P.travF; R.bump = P.travR; F.give = R.give = P.rigid ? 0.2 : 0.4; F.hold = P.rigid ? 1800 : 1e9; R.hold = P.rigid ? 2000 : 1e9
     F.ns = P.mass * G * P.b / P.L; R.ns = P.mass * G - F.ns; F.fs0 = F.ns - P.muf * G; R.fs0 = R.ns - P.mur * G; this.as = P.L * R.fs0 / (F.fs0 + R.fs0); this.bs = P.L - this.as
     this.gear = 0; this.ratio = D.type === 'cvt' ? D.low : D.gears[0]; this.wBal = D.type === 'pedal' ? D.wPrime : 0; this.rpm = this.rpmS = D.type === 'pedal' ? 0 : D.idle; this.motor = D.type === 'pedal' ? D.motor : 0
@@ -259,7 +260,7 @@ export class Bike {
     const ag = clamp(I.agile, 0.25, 3), bi = clamp(I.bite, 0.25, 3)
     if (I.analogue) { s = clamp(s * (0.65 + 0.35 * Math.abs(s)) * ag, -1, 1); this.wish = to(this.wish, s, 14 * ag * dt, 14 * ag * dt); this.thr = to(this.thr, t, 9 * dt, 14 * dt); this.brk = to(this.brk, Math.min(1, b * bi), 16 * bi * dt, 16 * dt) } else {
       // A key is all or nothing. The faster you go the longer it takes to reach full lean, so a tap stays a small correction.
-      const back = s === 0 || s * this.wish < 0, k = dt * ag / (back ? 0.06 + 0.004 * v : 0.06 + 0.008 * v)
+      const back = s === 0 || s * this.wish < 0, k = dt * ag / ((back ? 0.06 + 0.004 * v : 0.06 + 0.008 * v) * (this.game ? .4 : 1))
       this.wish = to(this.wish, s * Math.min(1, 0.5 + 0.5 * ag), k, k); this.thr = to(this.thr, t, 5 * dt, 9 * dt); this.brk = to(this.brk, b * Math.min(1, 0.3 + 0.7 * bi), 16 * bi * dt, 14 * dt)
     }
     // both hands at once: the brake wins
@@ -430,6 +431,9 @@ export class Bike {
     // reference lean: critically damped, roll rate limited
     const ag = clamp(Math.sqrt(I.agile), 0.5, 1.2), wr = P.wRef * ag, p0 = this.ppr, quick = clamp(room / 0.62, 0.35, 1) * clamp(1.4 - 5 * Math.abs(this.ph - this.pr), 0.4, 1), pm = P.pMax * quick * ag, am = P.aMax * quick * ag * ag; this.ppr = clamp(p0 + clamp(wr * wr * (leanT - this.pr) - 2 * wr * p0, -am, am) * h, -pm, pm); this.pr += this.ppr * h
     this.kap += (kapT - this.kap) * Math.min(1, h * 9)
+    // A real machine has to lean before it turns, half a second in which a player thinks that nothing happens. In the game the whole machine is turned meanwhile, heading and velocity together, by what is missing to the
+    // turn that was asked for: seen from the machine nothing has changed, so tyres and lean do not notice, and the help ends by itself when the lean is there.
+    if (this.game && !flying && this.mode === 0 && u > 1.5) { const e = clamp((u * kapT - this.r) * .85 * smooth(1.5, 4, u), -1.5, 1.5) * h, c = Math.cos(e), q = Math.sin(e), vx = this.vx, vz = this.vz; this.hd += e; this.vx = vx * c - vz * q; this.vz = vx * q + vz * c }
     const kw = P.wCtl, pdd = (this.ppr - p0) / h + kw * kw * (this.pr - this.ph) + 1.9 * kw * (this.ppr - this.p)
     // Sideways acceleration of the wheel line that rolls the machine that way, then the yaw rate and steer that give it.
     // To roll right the wheels must first move left: countersteer comes out of this by itself.

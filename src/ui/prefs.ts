@@ -6,14 +6,14 @@ export interface Prefs {
   units: 'km' | 'mi'; camera: 'chase' | 'ride' | 'close' | 'cine'; northUp: boolean; clock24: boolean; subtitles: boolean
   vehicle: '' | 'cycle' | 'scooter' | 'bullet'
   /** game hours that pass in a second: 1/60 is an hour a minute, 0 stands still */ timeFlow: number
-  /** how quickly the bars and how hard the brakes answer, 0.5 to 2 */ steerSense: number; brakeSense: number
+  /** how quickly the bars and how hard the brakes answer, 0.5 to 2 */ steerSense: number; brakeSense: number; /** the mouse: 1 is 0.126 degrees a count; up and down swapped */ mouseSense: number; mouseFlip: boolean
   /** 0..1, only where changed */ vol: Partial<Record<VolumeBus, number>>
   /** action id -> key code, only where changed */ keys: Record<string, string>
   /** on glass: one thumb anywhere, or steering and pedals; '' takes the first on a phone and the second on a tablet */ thumbs: '' | 'one' | 'pedals'
   /** hints already used once */ known: Record<string, 1>
 }
 const KEY = 'hyd.ui.1'
-const start = (): Prefs => ({ quality: -1, adapt: true, units: 'km', camera: 'chase', northUp: false, clock24: false, subtitles: true, vehicle: '', timeFlow: 1 / 60, steerSense: 1, brakeSense: 1, vol: {}, keys: {}, thumbs: '', known: {} })
+const start = (): Prefs => ({ quality: -1, adapt: true, units: 'km', camera: 'chase', northUp: false, clock24: false, subtitles: true, vehicle: '', timeFlow: 1 / 60, steerSense: 1, brakeSense: 1, mouseSense: 1, mouseFlip: false, vol: {}, keys: {}, thumbs: '', known: {} })
 const read = (): Prefs => { const d = start(); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { ...d, ...s, vol: { ...s.vol }, keys: { ...s.keys }, known: { ...s.known } } } catch { return d } }
 export const prefs: Prefs = read()
 const subs: ((p: Prefs, what: string) => void)[] = []

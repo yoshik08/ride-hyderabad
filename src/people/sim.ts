@@ -180,21 +180,30 @@ export class Crowd {
       if (Math.abs(pa) < hl - 0.2 && Math.abs(ps) < hw - 0.2) { const q = Math.sign(ps || 1) * (hw - 0.2 - Math.abs(ps)); this.x[i] += -c * q; this.z[i] += s * q }
     }
     const y = this.y[i], o = this.o2, door = inside || this.st[i] === ST.PATH && this.wp[i * 18 + this.wi[i] * 3 + 2] === 2 || beyond(x, z) > -2 /* nothing out there holds anybody back */
-    if (this.pd[i] < 90 && this.st[i] !== ST.AT && !door) {
-      if (this.w.push(x + vx * 0.45, y, z + vz * 0.45, 0.34, o)) { ax += o[0] * 4; az += o[1] * 4 }
+    let touch = false; if (this.pd[i] < 90 && this.st[i] !== ST.AT && !door) {
+      if (this.w.push(x + (g > 0.2 ? gx * 0.35 + vx * 0.2 : vx * 0.45), y, z + (g > 0.2 ? gz * 0.35 + vz * 0.2 : vz * 0.45), 0.34, o)) {
+        // Along it, never against it: what the wish has towards the wall is taken out, and who came straight at it goes off to the side he already leans to. Before, they were only pushed back softly and trod on the spot (tests/people-walls.ts).
+        touch = true; const l = hypot2(o[0], o[1]); if (l > 1e-4) { const nx = o[0] / l, nz = o[1] / l, into = gx * nx + gz * nz; if (into < 0) {
+          if (this.time > this.wayT[i]) { this.way1[i] = (-nz * vx + nx * vz) + 0.3 * (-nz * gx + nx * gz) + (i & 1 ? 0.02 : -0.02) >= 0 ? 1 : -1; this.tread[i] = 0 } this.wayT[i] = this.time + 1.5
+          // Getting nowhere for half a second: he does what people do, stops, turns away from it and then goes another way. Nobody walks on the spot.
+          this.tread[i] = vx * vx + vz * vz < 0.1 ? this.tread[i] + dt : Math.max(0, this.tread[i] - dt); if (this.tread[i] > 0.45) { this.tread[i] = 0; this.sideT[i] = this.time + this.between(1.2, 3); this.away[i] = Math.atan2(nx, -nz); this.t2[i] = 9 }
+          gx -= into * nx; gz -= into * nz; if (hypot2(gx, gz) < g * 0.6) { const s = this.way1[i]; gx = -nz * s * g * 0.9; gz = nx * s * g * 0.9 }
+        } } ax += o[0] * 3; az += o[1] * 3
+      }
       if (this.w.push(this.x[i], y, this.z[i], 0.27, o)) { this.x[i] += o[0]; this.z[i] += o[1] }
     }
     if (this.st[i] === ST.HELP && slow < 0.9) slow = 0.9 // who runs to help does not queue behind strollers
     const lim = rush ? 3.4 : Math.max(g, 0.9) * 1.25; gx = gx * slow + ax; gz = gz * slow + az; if (this.w.soft && !door && this.st[i] !== ST.AT && this.pd[i] < 90 && this.roundBeds(i, x, z, gx, gz)) { gx = this.o3[0]; gz = this.o3[1] } const L = hypot2(gx, gz); if (L > lim) { gx *= lim / L; gz *= lim / L }
+    if (this.time < this.sideT[i] && (this.st[i] === ST.WALK || this.st[i] === ST.PATH || this.st[i] === ST.FOLLOW)) { gx = gz = 0; this.face[i] = this.away[i] } else if (this.sideT[i] > 0) { this.sideT[i] = 0; this.face[i] = NaN }
     this.gx[i] = gx; this.gz[i] = gz
     // stuck for a while: turn round or give up
     // whoever wants to walk and has not come 0.6 m far in three seconds is stuck, even if walls push them to and fro
     if (g > 0.5 && this.st[i] !== ST.AT && this.time >= this.markT[i]) { const X = this.x[i], Z = this.z[i]; if (this.time < this.markT[i] + 1 && hypot2(X - this.markX[i], Z - this.markZ[i]) < 0.6) { this.t2[i] = 9; this.jam[i]++ } else this.jam[i] = 0; this.markX[i] = X; this.markZ[i] = Z; this.markT[i] = this.time + 3
       if (this.st[i] === ST.WALK && this.w.between) { const s = this.net.get(this.strip[i]); if (s && !s.elevated) { const p = this.net.point(s, this.s[i], this.road[i], this.p); if (this.w.between(X, Z, p.x, p.z, this.y[i]) & 1) { this.gone(i, 2); return } } } } // a house came up round them: nobody sees them in there
-    if (g > 0.5 && (vx * vx + vz * vz < 0.02 || this.t2[i] > 8)) { this.t2[i] += dt; if (this.t2[i] > 3.5) { this.t2[i] = 0; if (this.lead[i] === i && (this.jam[i] > 2 && this.pd[i] > 30 || this.jam[i] !== 1 && this.w.boxed?.(this.x[i], this.y[i], this.z[i]))) this.gone(i, this.pd[i] > 40 ? 1 : 3) /* in a pillar, where nobody sees them, or no way on: a wall came up round them */; else if (this.st[i] === ST.WALK) { this.dir[i] = -this.dir[i] as 1 | -1; this.roadT[i] = 1 - this.roadT[i] } else if (this.st[i] === ST.PATH) this.backToStrip(i) } } else this.t2[i] = Math.max(0, this.t2[i] - dt)
+    if (g > 0.5 && (vx * vx + vz * vz < 0.02 || this.t2[i] > 8)) { this.t2[i] += touch ? dt * 2.2 : dt; if (this.t2[i] > 3.5) { this.t2[i] = 0; if (this.lead[i] === i && (this.jam[i] > 2 && this.pd[i] > 30 || this.jam[i] !== 1 && this.w.boxed?.(this.x[i], this.y[i], this.z[i]))) this.gone(i, this.pd[i] > 40 ? 1 : 3) /* in a pillar, where nobody sees them, or no way on: a wall came up round them */; else if (this.st[i] === ST.WALK) { this.dir[i] = -this.dir[i] as 1 | -1; this.roadT[i] = 1 - this.roadT[i] } else if (this.st[i] === ST.PATH) this.backToStrip(i); else if (touch && this.st[i] === ST.FOLLOW && this.held[i] < 0) { this.lead[i] = i; this.size[i] = 1; this.rank[i] = 0; this.backToStrip(i) } /* cut off from the others by a wall: finds his own way */ } } else this.t2[i] = Math.max(0, this.t2[i] - dt)
   }
 
-  private o3 = new Float32Array(2)
+  private o3 = new Float32Array(2); /** which way round a wall, kept until it is behind them or proved a dead end, and until when */ private way1 = new Int8Array(MAXP); private wayT = new Float32Array(MAXP); private tread = new Float32Array(MAXP); private away = new Float32Array(MAXP); /** stands until then, turned away from the wall that stopped him */ private sideT = new Float32Array(MAXP)
   /** Turns a wish that leads into a flower bed along its edge; who stands in one goes the shortest way out. */
   private roundBeds(i: number, x: number, z: number, gx: number, gz: number) {
     const g = hypot2(gx, gz), soft = this.w.soft!; if (g < 0.15) return false; const ux = gx / g, uz = gz / g, inside = soft(x, z); if (!inside && !soft(x + ux * 0.6, z + uz * 0.6)) return false
@@ -382,6 +391,7 @@ export class Crowd {
       const s = this.net.get(this.strip[l]), wide = ls === ST.AT ? 2 : s ? this.net.point(s, this.s[l], 0, this.p).half : 1, h = this.h[l], file = ls !== ST.AT && (wide < 0.42 && ls === ST.WALK && this.road[l] < 0.5 || this.filed(l, h)), row = file ? 1 : wide > 1.1 ? 3 : 2
       const c = k % row, back = Math.floor(k / row), side = file ? (k & 1 ? 0.12 : -0.12) : (c & 1 ? 1 : -1) * Math.ceil(c / 2) * 0.62 * (k & 1 || row < 3 ? 1 : 1), bk = file ? k * 0.95 : back * 0.95 + (c ? 0.08 : 0), si = Math.sin(h), co = -Math.cos(h)
       tx = this.x[l] - co * side - si * bk; tz = this.z[l] + si * side - co * bk; if (!file && this.held[i] === l && this.canLead(i, l)) { this.meet(i, l); tx = this.o5[0]; tz = this.o5[1] }
+      if (ls !== ST.AT && !file && this.pd[i] < 60 && this.w.push(tx, this.y[l], tz, 0.25, this.o2)) { tx = this.x[l] - si * 0.95 * k; tz = this.z[l] - co * 0.95 * k } // the place beside the first one is inside a wall: behind him
       if (ls === ST.AT && this.green(tx, tz)) { let ok = false; for (const [a, b] of BESIDE) { tx = this.x[l] - co * a - si * b; tz = this.z[l] + si * a - co * b; if (!this.green(tx, tz) && !this.crowdedBy(tx, tz, i)) { ok = true; break } } if (!ok) { tx = x; tz = z } }
       this.face[i] = ls === ST.AT || ls === ST.WAIT ? this.h[l] : NaN
       if (ls === ST.AT && this.time >= this.nextDo[i]) { this.nextDo[i] = this.time + this.between(3, 7); this.want[i] = act === ACT.LEAN ? CLIP.LEAN : this.rnd() < 0.3 ? CLIP.WAVE : CLIP.IDLE }

@@ -48,7 +48,7 @@ The finished city (`public/world`) is in the repository, so you do not need Pyth
 
 `shot` and `perf` need a browser once: `npx playwright install chromium`.
 
-**Keys:** W, A, S, D ride · V changes the vehicle · F gets off · C camera · M map · T time of day · O photo mode · Esc pause. The menu lists the rest.
+**Controls:** the mouse looks round (click once and the cursor is gone, Esc brings it back and pauses) · W, A, S, D ride and walk · Space handbrake, on foot jump · Shift run · left button hit · F gets off and on · V first or third person · C looks back · B changes the vehicle · E takes a job · R back on the road · M map · T time of day · O photo mode. The menu lists the rest, and every key can be changed there.
 
 **Go anywhere:** add `?ll=17.4305,78.3900,90&hour=18` to the address (latitude, longitude, heading, hour).
 
