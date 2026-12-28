@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -11,7 +12,7 @@ import { depths, inside, sheet } from '../src/water/shape.ts'
 import { waveTile } from '../src/water/waves.ts'
 import { SURF } from '../src/core/surfaces.ts'
 
-const W = new URL('../public/world/', import.meta.url).pathname, real = existsSync(W + 'ground'), read = (f: string) => { const b = readFileSync(W + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
+const W = fileURLToPath(new URL('../public/world/', import.meta.url)), real = existsSync(W + 'ground'), read = (f: string) => { const b = readFileSync(W + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer }
 /** Share of triangles whose winding disagrees with their stored normals (those would be culled, or lit from behind). */
 const wrong = (m: GroundMesh) => { let bad = 0, n = 0; const p = m.pos, I = m.index; for (let t = 0; t < I.length; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, k = I[t] * 4, ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2], bx = p[c] - p[a], by = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2], nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx, l = Math.hypot(nx, ny, nz); if (l < 1e-5) continue; n++; if ((nx * m.nrm[k] + ny * m.nrm[k + 1] + nz * m.nrm[k + 2]) / l < -12) bad++ } return bad / Math.max(1, n) }
 

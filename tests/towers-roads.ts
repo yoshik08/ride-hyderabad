@@ -1,11 +1,12 @@
 // Which tower solids stand on a carriageway? The same test as tests/ride-solids.ts, for towers alone, in a few seconds.
 //   node tests/towers-roads.ts [least metres into the road, 0.25] [towers.json] [file for the list]
+import { fileURLToPath } from 'node:url'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { existsSync } from 'node:fs'
 registerHooks({ resolve(s, c, next) { if (/^\.\.?(\/|$)/.test(s) && !/\.(ts|js|mjs|json)$/.test(s)) for (const t of [s + '.ts', s.replace(/\/?$/, '/index.ts')]) try { return next(t, c) } catch { /* the other one */ } return next(s, c) } })
 const { Ground } = await import('../src/core/ground.ts'), { RoadGraph } = await import('../src/core/roads.ts'), { Solids } = await import('../src/core/solids.ts'), { plan, walls } = await import('../src/towers/kit.ts')
-const PUB = new URL('../public/world/', import.meta.url).pathname, STAGE = process.env.HYD_WORLD ? new URL('../' + process.env.HYD_WORLD.replace(/\/$/, '') + '/', import.meta.url).pathname : '', file = (f: string) => STAGE && existsSync(STAGE + f) ? STAGE + f : PUB + f, json = (f: string) => JSON.parse(readFileSync(file(f), 'utf8'))
+const PUB = fileURLToPath(new URL('../public/world/', import.meta.url)), STAGE = process.env.HYD_WORLD ? fileURLToPath(new URL('../' + process.env.HYD_WORLD.replace(/\/$/, '') + '/', import.meta.url)) : '', file = (f: string) => STAGE && existsSync(STAGE + f) ? STAGE + f : PUB + f, json = (f: string) => JSON.parse(readFileSync(file(f), 'utf8'))
 export interface Hit { id: string; edge: number; cls: string; name: string; w: number; into: number; x: number; z: number; closed: boolean }
 export function onRoads(least = 0.25, from?: string): Hit[] {
   const ground = new Ground(), roads = new RoadGraph(), S = new Solids(), meta = json('height.json'), hb = readFileSync(file(meta.file ?? 'height.bin')); ground.setHeights(meta, new Int16Array(hb.buffer.slice(hb.byteOffset, hb.byteOffset + hb.byteLength) as ArrayBuffer)); ground.setDecks(json('decks.json')); roads.load(json('roads.json'))

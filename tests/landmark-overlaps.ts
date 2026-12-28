@@ -1,8 +1,9 @@
 // Which faces of a landmark lie in one plane (within 0.8 mm) with different looks, so that they flicker, and can be seen (ray test)? Written by the reviewer of 25 December.
 //   node tools/heavy.mjs cpu -- node tests/landmark-overlaps.ts <id> ...      a few seconds a place; prints the place, the area and the two source lines. Not a gate: read what it prints.
 // usage: node audit.ts id...
+import { fileURLToPath } from 'node:url'
 import { existsSync, readdirSync } from 'node:fs'
-const R = new URL('..', import.meta.url).pathname
+const R = fileURLToPath(new URL('..', import.meta.url))
 const { loadWorld, where } = await import(R + 'tests/ride-world.ts')
 const { Mesher } = await import(R + 'src/core/mesh.ts')
 

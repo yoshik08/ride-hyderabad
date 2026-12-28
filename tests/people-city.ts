@@ -1,4 +1,5 @@
 // The real city for tests of the crowd, without a browser: ground, roads, gathering places, plants.
+import { fileURLToPath } from 'node:url'
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { Ground } from '../src/core/ground.ts'
@@ -9,7 +10,7 @@ import { cityWorld } from '../src/people/world.ts'
 import { Spots } from '../src/people/spots.ts'
 import { PLANTS } from '../src/core/kinds.ts'
 import { shrubMark, shrubsReset } from '../src/veg/shrubs.ts'
-export const W = new URL('../public/world/', import.meta.url).pathname, have = existsSync(W + 'roads.json') && existsSync(W + 'surf')
+export const W = fileURLToPath(new URL('../public/world/', import.meta.url)), have = existsSync(W + 'roads.json') && existsSync(W + 'surf')
 const json = (f: string) => JSON.parse(readFileSync(W + f, 'utf8')), bin = (f: string) => { const b = readFileSync(W + f), u = b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b; return u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) as ArrayBuffer }
 export function city() {
   const ground = new Ground(), roads = new RoadGraph(), m = json('height.json'), places = JSON.parse(readFileSync(new URL('../src/people/places.json', import.meta.url), 'utf8')); ground.setHeights(m, new Int16Array(bin(m.file ?? 'height.bin'))); roads.load(json('roads.json')); ground.setDecks(json('decks.json'))

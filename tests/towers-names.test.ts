@@ -1,4 +1,5 @@
 // Real shop and tenant names on towers: every one finds its wall, keeps clear of the door and of its neighbours, and can be read.
+import { fileURLToPath } from 'node:url'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -7,7 +8,7 @@ import { BASE, build, CLOSE, NEAR, plan } from '../src/towers/kit.ts'
 import { bays, boardSize, clearSpot, frontsOn, lineWidth, lines } from '../src/towers/names.ts'
 import { shape, trace } from '../src/towers/type.ts'
 import type { Tower } from '../src/towers/recipe.ts'
-const file = process.env.TOWERS ?? new URL('../public/world/towers.json', import.meta.url).pathname, all = JSON.parse(readFileSync(file, 'utf8')).towers as Tower[], some = all.filter(t => t.fronts || t.tenants), ground = (t: Tower) => () => t.y
+const file = process.env.TOWERS ?? fileURLToPath(new URL('../public/world/towers.json', import.meta.url)), all = JSON.parse(readFileSync(file, 'utf8')).towers as Tower[], some = all.filter(t => t.fronts || t.tenants), ground = (t: Tower) => () => t.y
 
 test('mapped shopfronts stand on their wall, side by side, and the door is not behind one', () => {
   for (const t of some.filter(t => t.fronts)) {

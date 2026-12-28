@@ -1,4 +1,5 @@
 // Do the wheels stand on the real ground, also where roads meet? Every link and every turn of the map, and vehicles on the move at two places.
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
@@ -9,7 +10,7 @@ import { SIGNALS } from '../src/traffic/places.ts'
 import { TrafficSim } from '../src/traffic/sim.ts'
 import { loadGraph, marks } from './traffic-soak.ts'
 
-const W = new URL('../public/world/', import.meta.url).pathname, skip = !existsSync(W + 'height.bin') && 'no baked world'
+const W = fileURLToPath(new URL('../public/world/', import.meta.url)), skip = !existsSync(W + 'height.bin') && 'no baked world'
 class Tiles extends Map<string, Uint8Array> { get(k: string) { let t = super.get(k); if (!t) { const f = W + `surf/t_${k}.bin`; t = existsSync(f) ? new Uint8Array(readFileSync(f)) : new Uint8Array(1024 * 1024); super.set(k, t) } return t } }
 function world() {
   const G = new Ground(), json = (f: string) => JSON.parse(readFileSync(W + f, 'utf8')), meta = json('height.json'), b = readFileSync(W + (meta.file ?? 'height.bin')); G.setHeights(meta, new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer)); G.setDecks(json('decks.json')); G.surf = new Tiles()
