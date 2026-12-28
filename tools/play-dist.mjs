@@ -13,7 +13,7 @@ const changed = f => { const s = statSync(f, { throwIfNoEntry: false }); return 
 const built = changed(join(root, 'index.html')), sources = Math.max(...['index.html', 'package.json', 'package-lock.json', 'vite.config.ts', 'src', 'public', 'tools/pack-dist.mjs'].map(f => changed(join(home, f))))
 if (sources > built) {
   if (!existsSync(join(home, 'node_modules'))) { console.error('The packages are missing. Run `npm ci` once, then `npm run play` again.'); process.exit(1) }
-  console.log(built ? 'The sources are newer than the finished build. Building again, about a minute ...' : 'First start: building the game, about a minute ...')
+  console.log(built ? 'The sources are newer than the finished build. Building again, less than a minute ...' : 'First start: building the game, less than a minute ...')
   const r = spawnSync('npm run build', { cwd: home, stdio: 'inherit', shell: true }); if (r.status !== 0) { console.error('The build failed, see above.'); process.exit(r.status || 1) }
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webm': 'audio/webm', '.txt': 'text/plain; charset=utf-8' }
