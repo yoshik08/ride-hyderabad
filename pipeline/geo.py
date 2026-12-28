@@ -8,14 +8,15 @@ LAT0, LON0, MX, MZ, Y0_ASL = 17.4380, 78.3830, 106212.0, 110668.0, 560.0
 PLAY = (17.416, 78.362, 17.460, 78.404)                    # s, w, n, e
 # The optional district is baked in a separate tree. Even the intermediate files never
 # share names with the HITEC City bake. Spawned mesh workers inherit this setting.
-MIYAPUR = os.environ.get('HYD_DISTRICT') == 'miyapur'
-if MIYAPUR:
-    with open(f'{ROOT}/src/districts/miyapur.json') as file:
+DISTRICT = os.environ.get('HYD_DISTRICT', '')               # a file in src/districts; empty: HITEC City
+MIYAPUR = DISTRICT == 'miyapur'
+if DISTRICT:
+    with open(f'{ROOT}/src/districts/{DISTRICT}.json') as file:
         region = json.load(file)
     LAT0, LON0 = region['lat'], region['lon']
     bounds = region['bounds']
     PLAY = (LAT0 - bounds['z1'] / MZ, LON0 + bounds['x0'] / MX, LAT0 - bounds['z0'] / MZ, LON0 + bounds['x1'] / MX)
-    RAW, BUILD, WORLD = f'{ROOT}/data/raw/miyapur', f'{ROOT}/data/build/miyapur', f'{ROOT}/public/miyapur/world'
+    RAW, BUILD, WORLD = f'{ROOT}/data/raw/{DISTRICT}', f'{ROOT}/data/build/{DISTRICT}', f'{ROOT}/public/{DISTRICT}/world'
 PX0, PX1 = (PLAY[1] - LON0) * MX, (PLAY[3] - LON0) * MX     # play area in metres
 PZ0, PZ1 = -(PLAY[2] - LAT0) * MZ, -(PLAY[0] - LAT0) * MZ
 TILE = 256.0

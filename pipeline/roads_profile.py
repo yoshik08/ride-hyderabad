@@ -483,7 +483,8 @@ def fit_feet(h, decks, E, c):
             soft = np.where(np.arange(len(r)) < len(want), 1e-4, 3e-3)      # the foot itself counts for more than the side
             if np.abs(r).max() < .008: continue
             if np.abs(r).max() > 1.5: left.append((d['name'], *d['p'][k].round().tolist(), round(float(np.abs(r).max()), 2))); continue
-            fx, fz = (Q_[:, 0] - TX0) / STEP, (Q_[:, 1] - TZ0) / STEP; i0, j0 = np.floor(fx).astype(int), np.floor(fz).astype(int); u, v = fx - i0, fz - j0; ix = np.stack([j0 * NX + i0, j0 * NX + i0 + 1, (j0 + 1) * NX + i0, (j0 + 1) * NX + i0 + 1], 1); we = np.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], 1)
+            fx, fz = np.clip((Q_[:, 0] - TX0) / STEP, 0, NX - 1.001), np.clip((Q_[:, 1] - TZ0) / STEP, 0, NZ - 1.001)      # a foot may lie beyond the edge of the map
+            i0, j0 = np.floor(fx).astype(int), np.floor(fz).astype(int); u, v = fx - i0, fz - j0; ix = np.stack([j0 * NX + i0, j0 * NX + i0 + 1, (j0 + 1) * NX + i0, (j0 + 1) * NX + i0 + 1], 1); we = np.stack([(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], 1)
             uq, inv = np.unique(ix.ravel(), return_inverse=True); A = np.zeros((len(Q_), len(uq))); np.add.at(A, (np.repeat(np.arange(len(Q_)), 4), inv.ravel()), we.ravel()); h.ravel()[uq] += A.T @ np.linalg.solve(A @ A.T + np.diag(soft), r)
     c('road over the side of a foot, points held:', sides // 3); c('deck feet that do not meet the ground across their width:', sorted(set(left)))
 

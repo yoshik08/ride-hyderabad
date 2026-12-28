@@ -5,8 +5,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 OUT = f'{ROOT}/data/raw/ring'; os.makedirs(OUT, exist_ok=True)
 S, W, N, E = 17.362, 78.303, 17.514, 78.463
 LAT0, LON0 = 17.4380, 78.3830
-MIYAPUR = os.environ.get('HYD_DISTRICT') == 'miyapur'
-if MIYAPUR:
+DISTRICT = os.environ.get('HYD_DISTRICT', '')
+if DISTRICT:
     sys.path.insert(0, f'{ROOT}/pipeline')
     from geo import LAT0, LON0, RAW
     OUT = f'{RAW}/ring'
@@ -34,7 +34,7 @@ def osm():
 def overture():
     """Boxes only (position, size, height): enough for blocks seen from kilometres away. Borrows the range reader of the building pipeline."""
     import duckdb; sys.path.insert(0, f'{ROOT}/pipeline'); import buildings_fetch_overture as F
-    if MIYAPUR:
+    if DISTRICT:
         c = duckdb.connect()
         c.execute("SET memory_limit='1200MB'; SET threads=4; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2'")
         c.execute(f"""COPY (SELECT (bbox.xmin+bbox.xmax)/2 AS lon, (bbox.ymin+bbox.ymax)/2 AS lat,

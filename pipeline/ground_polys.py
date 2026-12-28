@@ -221,7 +221,7 @@ def main():
     layer('rock', ground_mindspace.PIT.buffer(1.5), .1)
     layer('concrete', mall_ground()[1], .1)
     # Knowledge City Road: trodden earth of the lay-by (photo Knowledge_City_2) and the rock mass behind it, outlines from the modeller of that front
-    layer('rock', Polygon([(-150, 800), (-330, 660), (-357, 695), (-257, 763), (-181, 839)]).buffer(0), .1); layer('soil', Polygon([(-155, 794), (-240, 728), (-247, 714), (-239, 699), (-141, 778)]).buffer(0), .1)
+    if not DISTRICT: layer('rock', Polygon([(-150, 800), (-330, 660), (-357, 695), (-257, 763), (-181, 839)]).buffer(0), .1); layer('soil', Polygon([(-155, 794), (-240, 728), (-247, 714), (-239, 699), (-141, 778)]).buffer(0), .1)
     wat = U([w['poly'] for w in L['water']]); layer('water', wat, .3, .35); c('shoulders, paths, water')
 
     land = defaultdict(list)
@@ -244,7 +244,7 @@ def main():
     layer('ballast', small('ballast'), .3, .3)
     bfar = unary_union([b.buffer(5, quad_segs=2) for b in bt]); town = unary_union([b.buffer(9, quad_segs=1) for b in bt]).buffer(-3, quad_segs=1); com = small('plaza'); lots = unary_union([add(small('plot'), town), com])
     # rock: nobody has mapped the outcrops. guess: steep wild ground, more of it on the granite around Durgam Cheruvu, in patches
-    lake = [w['poly'] for w in L['water'] if w['name'] == 'Durgam Cheruvu'][0]; wild = cut(area, U([lots, bfar, small('grass')])); ld = shapely.distance(shapely.points(gx, gz), lake)
+    lake = next((w['poly'] for w in L['water'] if w['name'] == 'Durgam Cheruvu'), box(1e5, 1e5, 1e5 + 1, 1e5 + 1)); wild = cut(area, U([lots, bfar, small('grass')])); ld = shapely.distance(shapely.points(gx, gz), lake)
     score = sl_ / .30 + .9 * (rough(gx, gz, 46, 31) - .5) + .7 * (rough(gx, gz, 15, 32) - .5) + .22 * np.exp(-ld / 220) - .5 * np.clip(nd - .45, 0, 1)
     layer('rock', cap(patch(score, 1.02, 60, .6), wild), .6)
     layer('scrub', cut(small('scrub'), bfar), 1, .4)

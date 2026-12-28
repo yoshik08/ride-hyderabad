@@ -111,6 +111,7 @@ def near_places(named=()):
 # ---------------------------------------------------------------- use and style
 def zone(x, z):
     """Coarse neighbourhoods, read off the map. Only used where nothing better is known."""
+    if geo.DISTRICT: return 'madhapur'                     # the plain mix
     if x > 1150 and z > 250: return 'jubilee'
     if -960 < x < 420 and 180 < z < 1150: return 'knowledge'
     if x < -1000 and 1150 < z: return 'campus'            # MANUU, ESCI
@@ -236,7 +237,7 @@ class Survey:
 
     def __init__(s):
         s.by, s.free, c = {}, [], [0.66, 0.84, -0.129, 1.773]                    # the correction as published on 2026-12-24, if the files are missing
-        d = f'{geo.ROOT}/data/survey/'
+        d = f'{geo.ROOT}/data/survey/{geo.DISTRICT}'                             # another district has no laser roofs yet: no such files, only the correction above
         if os.path.exists(d + 'building_heights.json'):
             s.by = json.load(open(d + 'building_heights.json'))
             c = s.by.pop('_').get('raster_fix', {}).get('coef', c)
@@ -316,7 +317,7 @@ def split(bs, dos, R, SV, log):
 
 def main():
     S = json.load(open(f'{geo.ROOT}/src/build/styles.json'))
-    dos = {k: v for k, v in json.load(open(f'{geo.ROOT}/data/dossier/buildings.json')).items() if not k.startswith('_')}
+    dos = {k: v for k, v in json.load(open(f"{geo.ROOT}/data/dossier/{geo.DISTRICT + '-' if geo.DISTRICT else ''}buildings.json", encoding='utf8')).items() if not k.startswith('_')}
     facts = landmark_ids()
     for i, k in facts.items(): dos.setdefault(i, {}).setdefault('lm', k)       # a different landmark named in the dossier stays
     log('landmark facts files used for', sorted(set(facts.values())))

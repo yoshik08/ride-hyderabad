@@ -1,0 +1,3 @@
+{
+ "_readme": "Facts per building of the Gachibowli district, keyed by building id (w = OSM way). Fields as in buildings.json. Every entry names its sources and how sure it is. from: open (OpenStreetMap, Commons, publishers' pages) or apple/google (looked at in Apple Maps or Google Maps: such entries keep this district out of the original project, see docs/GACHIBOWLI.md)."
+}

@@ -34,9 +34,9 @@ def deck_ids(decks):
 
 def tables():
     c = Clock(); L, P = load('level'), load('polys'); os.makedirs(WORLD, exist_ok=True)
-    L['h'].astype('<i2').tofile(f'{WORLD}/height.bin'); lake = next(w for w in L['water'] if w['name'] == ('Miyapur Cheruvu' if MIYAPUR else 'Durgam Cheruvu'))
+    L['h'].astype('<i2').tofile(f'{WORLD}/height.bin'); lake = next((w for w in L['water'] if w['name'] == ('Miyapur Cheruvu' if MIYAPUR else 'Durgam Cheruvu')), None) or max(L['water'], key=lambda w: w['poly'].area)
     heights = {'x0': TX0, 'z0': TZ0, 'nx': NX, 'nz': NZ, 'step': STEP, 'lakeY': lake['y'], 'kerbClass': 1}
-    if MIYAPUR:
+    if DISTRICT:
         # The surface tiles identify water precisely. The non-overlapping
         # boxes select its elevation, even before any renderer has started.
         bounds = []

@@ -59,7 +59,7 @@ def main():
         e, ln = E[i], lines[i]; n = e['a'] if end == 0 else e['b']
         arms = sum(E[j]['cls'] in ('trunk', 'primary', 'secondary', 'tertiary') for j, _ in inc[n])
         if n not in sig and not (arms >= 3 and t > 1.5 and e['cls'] != 'trunk' and 1310173483 not in e['ways'] and rng.random() < .45): continue      # guess: OSM maps few of them
-        if ln.L < t + 16 or e['rab'] or e['cls'] == 'link' or e.get('bend') or (not MIYAPUR and ground_kcroad.no_zebra(nodes[n])): continue
+        if ln.L < t + 16 or e['rab'] or e['cls'] == 'link' or e.get('bend') or (not DISTRICT and ground_kcroad.no_zebra(nodes[n])): continue
         P0 = lambda s: s if end == 0 else ln.L - s
         arriving = end == 1 or not e['oneway']; w = 40 + int(rng.integers(0, 60)); z = t + 1.2
         cross_walk(i, *sorted((P0(z), P0(z + 3.0))), w)
@@ -88,7 +88,7 @@ def main():
             hw = E[i]['w'] / 2
             for k in range(5):
                 S.add(lines[i].quad(s + .68 * k, s + .68 * k + .21, -hw + .32, hw - .32), YELLOW if k == 2 else WHITE, 32, -1)
-    else:
+    elif not DISTRICT:
         # six white bars across the south-east-bound lanes before the signal beside Knowledge City (photograph kv3322917_0117; guess: 0.3 m wide, 0.45 m apart)
         i = min((i for i, e in enumerate(E) if 310895560 in e['ways']), key=lambda i: LineString(E[i]['p']).distance(Point(56, 361))); s = LineString(E[i]['p']).project(Point(56, 361)); hw = E[i]['w'] / 2
         for k in range(6): S.add(lines[i].quad(s + .75 * k, s + .75 * k + .3, -hw + .3, hw - .3), WHITE, 60, -1)
@@ -161,7 +161,7 @@ def main():
             for a in np.arange(3.0, ln.L - 2, 6.0):      # dash and gap alike (street-kit.md, counted on photo kv_1202985205)
                 b = min(a + 3, ln.L)
                 if free(a, b): S.add(ln.quad(a, b, y - .05, y + .05), col, w + int(rng.integers(0, 40)), i)
-        white = lambda q: not MIYAPUR and (lambda v: -230 < v[0] < 130 and abs(v[1] + 6) < 24)(ac(*np.mean(q, 0)))      # in front of Sattva the line at the median is white (dashcam photos)
+        white = lambda q: not DISTRICT and (lambda v: -230 < v[0] < 130 and abs(v[1] + 6) < 24)(ac(*np.mean(q, 0)))      # in front of Sattva the line at the median is white (dashcam photos)
         if e.get('park') and ground_kcroad.NEAR & set(e['ways']):
             for s0, s1, off in ground_kcroad.SOLID:
                 for a in np.arange(0, ln.L - .3, 3.0):

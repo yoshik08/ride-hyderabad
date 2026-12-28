@@ -24,6 +24,8 @@ def zones(_z={}):
         # guess: black and white at the station, plain concrete along the colony boundary.
         _z.update(green=Polygon(), white=box(1075, -210, 1260, -132), plain=box(475, 68, 631, 235))
         return _z
+    if DISTRICT:                                                                                                  # guess: yellow and black everywhere, the town's rule
+        _z.update(green=Polygon(), white=Polygon(), plain=Polygon()); return _z
     from ground_mindspace import park
     # guess: the reach across the road in every strip below; the dossiers give the reach along it.
     ne = Polygon([(-617, -178), (-617, -260), (-520, -260), (-520, -178)])                                        # north-east entry of the rotary: black and yellow (mindspace-junction.md)
