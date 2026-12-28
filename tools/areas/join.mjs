@@ -64,6 +64,7 @@ for (const kind of ['ground', 'paint']) {
     for (const t of old) for (const p of [half(t, 0, X, 1), half(half(t, 0, X, -1), 2, T.z0, -1), half(half(t, 0, X, -1), 2, T.z1, 1)]) if (p.length > 2) stay.push(...fan(p))
     const both = [...stay, ...l]; if (kind === 'ground') both.push(...lips(stay), ...lips(l)); write(`${HW}/${f}`, meshBytes(both, i, j), true)
   }
+  if (kind === 'paint') for (let i = Math.floor(T.x0 / TILE); i < -9; i++) for (let j = Math.floor(T.z0 / TILE); j <= Math.floor(T.z1 / TILE); j++) if (!tiles.has(i + '_' + j)) write(`${OUT}/world/paint/t_${i}_${j}.bin`, meshBytes([], i, j), true) // no lines there; the file says so, instead of an error
   note(kind, n, 'tiles,', all.length, 'triangles')
 }
 const surfaces = new Map(); { const src = new Map(); for (let i = -5; i <= 4; i++) for (let j = -5; j <= 4; j++) src.set(i + '_' + j, read(`${IN}/world/surf/t_${i}_${j}.bin`))
