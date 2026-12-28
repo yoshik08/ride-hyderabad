@@ -6,7 +6,7 @@ const LONG = 1.6, QUICK = 0.25, REACH = 6, RAD = Math.PI / 180
 export class Dive {
   private k = 0; private rate = 1 / LONG; private keep = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, fov: 68 }; private ui = document.getElementById('ui')
   private from: number[]
-  private constructor(from: number[]) { this.from = from; for (const e of ['keydown', 'pointerdown', 'touchstart']) addEventListener(e, this.hurry, { capture: true, passive: true }); if (this.ui) { this.ui.style.opacity = '0' } }
+  private constructor(from: number[]) { this.from = from; for (const e of ['keydown', 'pointerdown', 'touchstart']) addEventListener(e, this.hurry, { capture: true, passive: true }); if (this.ui) this.ui.style.opacity = '0.004' /* not 0: the browser leaves out what cannot be seen at all, and painting everything for the first time at the end of the way stopped the ride for 75 ms */ }
   static start(params: URLSearchParams): Dive | null {
     const from = (window as any).__intro as number[] | undefined
     return !from || params.get('ui') === '0' || params.get('intro') === '0' || params.get('view') === 'free' || params.get('freeze') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches ? null : new Dive(from)

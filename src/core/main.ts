@@ -105,10 +105,17 @@ async function boot() {
     // ten frames in a row need nothing new and none takes long, for 8 s at most: nothing solid is missing at the start, and the first pictures of the ride do not stop.
     // A browser that knew the shaders from an earlier visit has each of them within milliseconds: there one picture does, after 0.4 s of play without
     // drawing, in which the systems do what they do once; and what is only in the lake's mirror is made here as well.
-    if (performance.now() - began < 2500) { for (let i = 0; i < 8 || engine.jobs && i < 200; i++) { frame(i < 8 ? 1 / 20 : 0, false); if (engine.jobs) await new Promise(f => setTimeout(f, 0)) } engine.open(true); frame(1 / 60); await engine.compiled(tell) }
+    // A slower processor needs longer than that to ask for them; that the answers came at once tells the same.
+    if (performance.now() - began < 2500 || !hand && marks.compiled - marks['all asked'] < 400) { for (let i = 0; i < 8 || engine.jobs && i < 200; i++) { frame(i < 8 ? 1 / 20 : 0, false); if (engine.jobs) await new Promise(f => setTimeout(f, 0)) } engine.open(true); frame(1 / 60); await engine.compiled(tell) }
     else for (let calm = 0, from = performance.now(); calm < 10 && performance.now() < from + 8000;) { const t = performance.now(); part(84, 99, Math.max(calm / 10, (t - from) / 8000), 'first pictures'); frame(1 / 60); if (engine.making) { calm = 0; await engine.compiled(tell) } else { calm = engine.jobs || performance.now() - t > 20 ? 0 : calm + 1; await new Promise(f => setTimeout(f, 4)) } }
   } else { frame(1 / 60); await every(all()) }
-  frame(1 / 60); mark('first')
+  // The outer tiles, the last landmarks and their way to the graphics chip made stops of 60 to 120 ms in the first three seconds of the ride. So on a computer the loading screen stays until the
+  // pictures come evenly: a quarter of a second without a long one and nothing left to fetch, 4 s at most. By the browser's own clock, because a wait for the chip shows only there; a tab in the background has none.
+  if (!hand && params.get('calm') !== '0') for (let even = 0, from = performance.now(), last = from; even < 250 && performance.now() < from + 4000;) {
+    await new Promise<void>(f => { const t = setTimeout(f, 100); requestAnimationFrame(() => { clearTimeout(t); f() }) }); const t = performance.now(), ms = t - last; last = t; part(97, 99, (t - from) / 4000, 'first pictures'); frame(1 / 60)
+    even = ms > 20 || stream.busy || engine.jobs || engine.making ? 0 : even + ms
+  }
+  frame(1 / 60); const visible = !hand && await rescue.look(canvas) /* reading the picture back stops everything for 95 ms, so on a computer it is done here and not a second into the ride */; mark('first')
   const api = {
     ctx, engine, stream, systems: loaded, errors, marks, cost, times: () => { const n = Math.min(tn, 4096); return Array.from({ length: n }, (_, i) => times[(tn - n + i) & 4095]) }, clearTimes: () => { tn = 0 },
     ready: Promise.resolve(true), stats: () => { const i = engine.renderer.info; return { backend: engine.backend, fps: 1000 / smoothMs, ms: smoothMs, cpu: engine.cpuMs, gpu: engine.gpuMs, draws: (i.render as any).drawCalls, tris: i.render.triangles, geometries: i.memory.geometries, textures: i.memory.textures, scale: quality.scale, level: quality.level, tiles: stream.live.size, busy: stream.busy, solids: ctx.solids.count, mb: +(assets.bytes / 1e6).toFixed(1), heap: Math.round(((performance as any).memory?.usedJSHeapSize ?? 0) / 1e6), lat: toLat(p.z), lon: toLon(p.x), y: p.y, heading: p.heading, speed: p.speed, mode: p.mode, failed: [...bad], parts: Object.fromEntries(systems.flatMap(s => Object.entries(s.stats?.() ?? {}).map(([k, v]) => [`${s.name}.${k}`, v]))) } },
@@ -120,7 +127,7 @@ async function boot() {
   engine.open(); mark('ready'); rescue.began(); const left = assets.ahead?.end(); if (left?.length) console.debug('[ahead] nobody asked for', left.join(' '))
   visit.began(() => ({ frames: ctx.frame, speed: p.speed, walking: p.mode === 'walk', jobs: game.ready ? game.jobsDone : null })); ctx.bus.on('place', e => visit.place(e.id)); ctx.bus.on('blast', () => visit.boom())
   // Something must be in the picture after a second, and if not, after three; a chip that fails without a word is found that way.
-  const seen = async (again: boolean) => { if (document.hidden || await rescue.look(canvas)) return; again ? setTimeout(() => { looks = () => seen(false) }, 2000) : (visit.lost(), rescue.lost('nothing was drawn')) }; setTimeout(() => { looks = () => seen(true) }, 1000)
+  const seen = async (again: boolean) => { if (document.hidden || await rescue.look(canvas)) return; again ? setTimeout(() => { looks = () => seen(false) }, 2000) : (visit.lost(), rescue.lost('nothing was drawn')) }; if (!visible) setTimeout(() => { looks = () => seen(true) }, 1000)
   if (quiet) setTimeout(() => ctx.bus.emit('toast', { text: 'A quiet city today', sub: 'This phone has too little memory for people and traffic.' }), 4000)
   else if (back && lean) setTimeout(() => ctx.bus.emit('toast', { text: 'Lighter picture', sub: 'This machine ran short of memory. The menu has the quality.' }), 4000)
   document.documentElement.dataset.ready = '1'; console.log('[ready]', JSON.stringify(marks), engine.backend)
