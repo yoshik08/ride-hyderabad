@@ -12,6 +12,7 @@ import { CellFade, makeMaterials, type BuildMats } from './facade.ts'
 import { CELL, CNX, CNZ, CX0, CZ0 } from './plan.ts'
 import type { SkinOut } from './skin.ts'
 import type { Ask, Claims, Init, Letters, Made, PartsOut, Ready } from './worker.ts'
+import { hypot2, hypot3 } from '../core/hypot.ts'
 
 interface Group { meshes: { m: Mesh; part: boolean }[]; cells: number[]; soft: number; tris: number; bytes: number }
 interface Square { key: number; cells: number[]; x0: number; z0: number; x1: number; z1: number; state: 0 | 1 | 2; g: Group | null; want: boolean; d: number; kind: 'near' | 'close'; n: number }
@@ -39,22 +40,28 @@ function cityMeshes(ctx: Ctx, s: SkinOut, name: string): Block {
 function hide(off: number) { S.off = off; for (const [l, b] of [[S.near, 2], [S.close, 4]] as const) for (const s of l) if (s.g) for (const q of s.g.meshes) { q.m.visible = !(off & b); q.m.castShadow = q.part && !(off & 8) } }
 const eye = new Vector3(), ax = new Vector3(), ay = new Vector3(), az = new Vector3()
 /** Cuts each block to the run of pieces the camera can see. Tested by hand, 20 m generous, because the camera may still turn this frame. */
+/** half width and height of the view per metre, the same as cosines, and the distance `seen` found: not as numbers handed over, which V8 would box for every piece */ const V = new Float64Array(5)
+/** Is piece i of p in the view? Its distance goes to V[4]. */
+function seen(p: number[], i: number) {
+  const x = p[i + 2] - eye.x, y = p[i + 3] - eye.y, z = p[i + 4] - eye.z, r = p[i + 5] + 20, f = -(x * az.x + y * az.y + z * az.z); if (f < -r || (Math.abs(x * ax.x + y * ax.y + z * ax.z) - f * V[0]) * V[2] > r || (Math.abs(x * ay.x + y * ay.y + z * ay.z) - f * V[1]) * V[3] > r) return false
+  V[4] = hypot3(x, y, z) - r; return true
+}
 function cull(ctx: Ctx) {
-  const off = S.off, c = ctx.camera as any, ty = Math.tan(c.fov * Math.PI / 360) / (c.zoom || 1), tx = ty * c.aspect, hx = 1 / Math.hypot(1, tx), hy = 1 / Math.hypot(1, ty); c.matrixWorld.extractBasis(ax, ay, az); eye.setFromMatrixPosition(c.matrixWorld)
+  const off = S.off, c = ctx.camera as any, ty = Math.tan(c.fov * Math.PI / 360) / (c.zoom || 1), tx = ty * c.aspect, hx = 1 / hypot2(1, tx), hy = 1 / hypot2(1, ty); c.matrixWorld.extractBasis(ax, ay, az); eye.setFromMatrixPosition(c.matrixWorld)
   S.mats.high.value = eye.y - ctx.ground.base(eye.x, eye.z) > 5 ? 1 : 0
-  const seen = (p: number[], i: number) => { const x = p[i + 2] - eye.x, y = p[i + 3] - eye.y, z = p[i + 4] - eye.z, r = p[i + 5] + 20, f = -(x * az.x + y * az.y + z * az.z); return f < -r || (Math.abs(x * ax.x + y * ax.y + z * ax.z) - f * tx) * hx > r || (Math.abs(x * ay.x + y * ay.y + z * ay.z) - f * ty) * hy > r ? 1e9 : Math.hypot(x, y, z) - r }
+  V[0] = tx; V[1] = ty; V[2] = hx; V[3] = hy
   for (const b of S.city) {
     let a = -1, e = 0, near = 1e9, sa = -1, se = 0, gap = 2400, ga = -1, gb = 0; const p = b.sp, P = ctx.player
     for (let i = 0; i < p.length; i += 6) {
-      if (Math.hypot(p[i + 2] - P.x, p[i + 4] - P.z) < p[i + 5] + 175) { if (sa < 0) sa = p[i]; se = p[i] + p[i + 1] }
-      const d = seen(p, i); if (d === 1e9) continue
+      if (hypot2(p[i + 2] - P.x, p[i + 4] - P.z) < p[i + 5] + 175) { if (sa < 0) sa = p[i]; se = p[i] + p[i + 1] }
+      if (!seen(p, i)) continue; const d = V[4]
       if (a < 0) a = p[i]; else if (p[i] - e > gap) { gap = p[i] - e; ga = e; gb = p[i] } e = p[i] + p[i + 1]; near = Math.min(near, d)
     }
     b.shade.visible = sa >= 0 && !(off & 8); if (sa >= 0) b.shade.geometry.setDrawRange(sa, se - sa)
     b.base.visible = a >= 0 && !(off & 1); b.base.renderOrder = -18 + Math.min(9, Math.max(0, near) / 200 | 0); if (a >= 0) b.base.geometry.setDrawRange(a, (ga < 0 ? e : ga) - a)
     b.tail.visible = ga >= 0 && !(off & 1); b.tail.renderOrder = b.base.renderOrder; if (ga >= 0) b.tail.geometry.setDrawRange(gb, e - gb); if (!b.extra) continue
     // Rooftop clutter: only the pieces that are near enough to be made out.
-    a = -1; if (near < S.clutter && !(off & 1)) for (let i = 0; i < b.cl.length; i += 6) if (seen(b.cl, i) < S.clutter) { if (a < 0) a = b.cl[i]; e = b.cl[i] + b.cl[i + 1] }
+    a = -1; if (near < S.clutter && !(off & 1)) for (let i = 0; i < b.cl.length; i += 6) if (seen(b.cl, i) && V[4] < S.clutter) { if (a < 0) a = b.cl[i]; e = b.cl[i] + b.cl[i + 1] }
     b.extra.visible = a >= 0; if (a >= 0) b.extra.geometry.setDrawRange(a, e - a)
   }
 }
@@ -82,10 +89,9 @@ function pumpAsks() { while (S.asks.length) { let w = -1; for (let i = 0; i < S.
 /** Which squares and cells should have detail, from where the rider is and is going. */
 function want(ctx: Ctx, x: number, z: number) {
   const q = ctx.quality.level; S.clutter = [350, 400, 450, 1200][q]; const rNear = [50, 70, 95, 150][q], rClose = [0, 28, 42, 64][q], cap = [0, 50e3, 88e3, 360e3][q], capN = [30e3, 45e3, 60e3, 220e3][q]
-  const dist = (s: Square) => Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1))
-  const nl: Square[] = []; for (const s of S.near) { s.d = dist(s); s.want = false; if (s.d < rNear + (s.state ? 20 : 0)) nl.push(s) }
+  const nl: Square[] = []; for (const s of S.near) { s.d = hypot2(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1)); s.want = false; if (s.d < rNear + (s.state ? 20 : 0)) nl.push(s) }
   nl.sort((a, b) => a.d - b.d); let tn = 0; for (const s of nl) { const e = s.g?.tris ?? s.n * 700; if (tn + e > capN * (s.state ? 1.15 : 1) && s.d > 30) continue; tn += e; s.want = true }
-  const l: Square[] = []; for (const s of S.close) { s.d = dist(s); s.want = false; if (s.d < rClose + (s.state ? 14 : 0)) l.push(s) }
+  const l: Square[] = []; for (const s of S.close) { s.d = hypot2(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1)); s.want = false; if (s.d < rClose + (s.state ? 14 : 0)) l.push(s) }
   l.sort((a, b) => a.d - b.d); let t = 0; for (const s of l) { const e = s.g?.tris ?? s.n * 2600; if (t + e > cap && s.d > 12) continue; t += e; s.want = true }
   for (const list of [S.close, S.near]) for (const s of list) {
     if (s.want && s.state === 0 && !s.g) { s.state = 1; ask({ t: s.kind, key: s.key, list: s.cells }, s.d + (s.kind === 'near' ? 0 : 10)).then(m => { S.workMs += m.ms; S.workN++; S.workMax = Math.max(S.workMax, m.ms); S.queue.push({ q: s, m }) }) }
@@ -148,7 +154,7 @@ const sys: System = {
     const p = ask({ t: 'solids', key: 0, list }, 0).then(m => { if (m.walls && gen.get(owner) === my) S.solids.push({ owner, w: m.walls, at: 0 }) }); pumpAsks(); if (!started) { await p; addSolids(ctx, 1e9) }
   },
   update(dt, ctx) {
-    const p = ctx.player, far = Math.hypot(p.x - S.px, p.z - S.pz); if (!started || far > 90) rushEnd = ctx.frame + 40; if (ctx.frame > 4) started = true; const rush = ctx.frame < rushEnd
+    const p = ctx.player, far = hypot2(p.x - S.px, p.z - S.pz); if (!started || far > 90) rushEnd = ctx.frame + 40; if (ctx.frame > 4) started = true; const rush = ctx.frame < rushEnd
     if (far > 6 || ctx.frame % 60 === 0) { S.px = p.x; S.pz = p.z; want(ctx, p.x + p.vx * 1.2, p.z + p.vz * 1.2); pumpAsks() }
     // Uploads: at most 2 MB a frame while riding; after a jump, everything that is ready.
     let room = rush ? 64e6 : 2e6; while (S.queue.length && room > 0) { let i = 0; for (let k = 1; k < S.queue.length; k++) if (S.queue[k].q.d < S.queue[i].q.d) i = k; const [q] = S.queue.splice(i, 1); room -= arrive(ctx, q.q, q.m) }
