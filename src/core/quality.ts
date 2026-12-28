@@ -25,6 +25,8 @@ export class Quality {
   level: 0 | 1 | 2 | 3 = 2; scale = 1; auto = true; private slow = 0; private fast = 0; /** set once at the start */ device: Device = null; private list = P; private wait = 600; /** the lighter picture of rescue.ts */ lean = 0
   /** Half-size pictures of leaves, clothes, far ground and a few boards (tools/small): for phones and tablets that are short of memory or do not say how much they have, as all of Apple's. */ small = false
   get p(): Preset { return this.list[this.level] }
+  /** Height of the picture for choosing how detailed a far person or car is. While the resolution gives way on a computer it stays that of the full picture, or a rider two hundred metres off would lose his helmet each time. */
+  tall(drawn: number) { return this.device ? drawn : drawn / this.scale }
   /** a strong phone, and whether it has its better picture now */ strong = false; rich = false; /** it went back to the usual one: say so to those who count people and cars */ eased = false; private memory = 0
   on(d: Device, memory = 0, lean = 0, rich = false) { this.device = d; this.memory = memory; this.lean = lean; this.rich = rich && !!d && !lean; this.list = presets(d, memory, lean, this.rich) }
   /** A phone's owner picked a quality in the menu; below 0: the game decides. */

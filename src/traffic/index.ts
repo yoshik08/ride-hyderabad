@@ -153,7 +153,7 @@ function vehicle(i: number) {
   if (seen && dist < 110) { const w = d.w, m = st && dead ? W!.aside(st) : 0; w[0] = v[0] + Math.cos(v[3]) * m; w[1] = y; w[2] = v[2] + Math.sin(v[3]) * m; w[4] = m ? 0.62 : t.W * 0.625 + 0.05; w[5] = s.hl[i] * 1.12; w[6] = v[3]; w[7] = v[4]; w[8] = w[9] = w[10] = 0; w[11] = (m ? 0.6 : t.two ? 0.42 : 0.9) * Math.min(1, (110 - dist) / 30) * fade * (st?.hop ? Math.max(0.1, 1 - st.hop.y) : 1); d.quad(FXK.SHADE) }
 }
 function draw(dt: number, ctx: Ctx) {
-  const s = S!, d = D!, q = ctx.quality.level; dtF = dt; nightF = ctx.env.night; HF = ctx.renderer.domElement.height / (2 * cam.th); nearF = [70, 95, 125, 150][q]; midF = [16, 20, 24, 28][q]; realF = REAL[q]; litF = nightF > 0.3 || ctx.env.rain > 0.4 || ctx.env.mist > 0.6
+  const s = S!, d = D!, q = ctx.quality.level; dtF = dt; nightF = ctx.env.night; HF = ctx.quality.tall(ctx.renderer.domElement.height) / (2 * cam.th); nearF = [70, 95, 125, 150][q]; midF = [16, 20, 24, 28][q]; realF = REAL[q]; litF = nightF > 0.3 || ctx.env.rain > 0.4 || ctx.env.mist > 0.6
   fineAt[3] = fineAt[2]; fineAt[0] = fineAt[1] = fineAt[2] = 1e9; if (wantK >= 0) fetchNear(ctx); wantD = 70; wantK = -1
   d.begin(); nCast = 0; dressed = 0; try { bodies?.begin() } catch (e) { lost(e) }
   for (let i = 0; i < cap; i++) if (s.on[i]) { const f = fresh.ask(s, i); if (f === NEW) dress(i, ctx); else if (f === SEATED && TYPES[s.type[i]].key === 'auto') fill(i, ctx); vehicle(i) }

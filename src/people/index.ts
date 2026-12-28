@@ -117,7 +117,7 @@ function setPieces(ctx: Ctx, d: CrowdDraw, shade: boolean) {
   for (const q of l) { if (k >= SETS || Math.hypot(q.x - cam.x, q.z - cam.z) > 70) continue; const row = SET0 + k++, o = row * 32; X.fill(0, o, o + 32); if (!shade && d.palette[row * 64] !== 255) { d.palette.fill(255, row * 64, row * 64 + 64); d.palDirty = true } X[o + 10] = pivot[ra * 2]; X[o + 11] = pivot[ra * 2 + 1]; X[o] = q.x; X[o + 1] = q.y; X[o + 2] = q.z; X[o + 3] = q.h; X[o + 4] = X[o + 5] = ra; X[o + 6] = 1; X[o + 7] = 1; X[o + 9] = 1; X[o + 12] = 1; d.packet(P.pieces[things[m][q.what === 'cycle' ? THING.CYCLE : THING.STACK]], 0, row) }
 }
 function draw(ctx: Ctx) {
-  const c = C!, d = D!, cam = ctx.camera, e = cam.matrixWorld.elements, X = d.data, px = cam.position.x, py = cam.position.y, pz = cam.position.z, th = Math.tan(cam.fov * Math.PI / 360), tw = th * cam.aspect, H = ctx.renderer.domElement.height / (2 * th), q = ctx.quality.level, K = q === 0 ? 0.55 : q === 1 ? 0.8 : q === 3 ? 1.3 : 1; let nb = 0
+  const c = C!, d = D!, cam = ctx.camera, e = cam.matrixWorld.elements, X = d.data, px = cam.position.x, py = cam.position.y, pz = cam.position.z, th = Math.tan(cam.fov * Math.PI / 360), tw = th * cam.aspect, H = ctx.quality.tall(ctx.renderer.domElement.height) / (2 * th), q = ctx.quality.level, K = q === 0 ? 0.55 : q === 1 ? 0.8 : q === 3 ? 1.3 : 1; let nb = 0
   d.begin(); const casters = near; let nc = 0
   for (let i = 0; i < c.max; i++) {
     if (!c.st[i]) continue; if (dressed[i] !== c.serial[i]) newLook(i, d); if (c.fade[i] <= 0) continue

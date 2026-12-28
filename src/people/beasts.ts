@@ -36,7 +36,7 @@ export class BeastDraw {
     this.d = new (drawer(ctx))(ctx, p, 'animals', { beast: true, tilt: true, lamp }); this.d.start()
   }
   draw(ctx: Ctx) {
-    const a = this.a, d = this.d, X = d.data, cam = ctx.camera, e = cam.matrixWorld.elements, th = Math.tan(cam.fov * Math.PI / 360), tw = th * cam.aspect, H = ctx.renderer.domElement.height / (2 * th), p = this.p; let nc = 0, nb = 0; d.begin()
+    const a = this.a, d = this.d, X = d.data, cam = ctx.camera, e = cam.matrixWorld.elements, th = Math.tan(cam.fov * Math.PI / 360), tw = th * cam.aspect, H = ctx.quality.tall(ctx.renderer.domElement.height) / (2 * th), p = this.p; let nc = 0, nb = 0; d.begin()
     for (let i = 0; i < MAXA; i++) {
       const k = a.kind[i]; if (!k || a.fade[i] <= 0) continue
       if (this.dressed[i] !== a.serial[i]) { this.dressed[i] = a.serial[i]; const l = this.mesh[k]; this.of[i] = l[(a.seed[i] >>> 7) % l.length]; const m = p.meshes[this.of[i]], c = colours(k, a.seed[i]), made = m.palettes.length ? p.palettes[m.palettes[(a.seed[i] >>> 13) % m.palettes.length]] : null, own = made && (a.seed[i] >>> 21) % 100 < 45, j = 1 + (((a.seed[i] >>> 17) % 100) / 100 - 0.5) * 0.16; for (let z = 0; z < 8; z++) for (let s = 0; s < 2; s++) { const o = i * 64 + (z * 2 + s) * 4, q = !made ? c[z] : own && z === 1 ? (k === BEAST.DOG ? DOGS : COWS)[(a.seed[i] >>> 5) % 5][s] : made[z * 2 + s]; d.palette[o] = Math.min(255, enc(q >> 16 & 255) * j); d.palette[o + 1] = Math.min(255, enc(q >> 8 & 255) * j); d.palette[o + 2] = Math.min(255, enc(q & 255) * j); d.palette[o + 3] = 255 } d.palDirty = true; box(X, i, m) }
