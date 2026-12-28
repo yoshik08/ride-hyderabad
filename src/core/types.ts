@@ -30,6 +30,7 @@ export interface Ctx {
   /** seconds of simulated time and frame number */ time: number; frame: number
   /** interpolation factor between the last two fixed steps */ alpha: number
   /** Requested pixel ratio while inspecting a paused, stationary view. */ still?: number
+  /** Set while a screen of the interface is open: the picture is drawn only `every` ms (Infinity: not at all), and at full pace until `till` (performance.now()), when something in it changes. */ rest?: { every: number; till: number }
   params: URLSearchParams
 }
 export interface System {

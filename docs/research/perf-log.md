@@ -369,3 +369,22 @@ The 78 and 128 ms came once each and not again in two more rides; the cause is n
 "ready" now: 18.0 to 18.3 s in the window, 18.4 s without one (21.9 before); HITEC City alone 15.3 s (16.4 before).
 
 21 crossings of the eastern seam: 701 MB in the page after 6, 702 after 21, geometries 345 and 343 (`GPU=1 ... seam-cross.mjs --memory --east`).
+
+## 29 December 2026, 04:30: what the game asks of the computer (same machine, `tests/power.mjs`)
+
+| | watts of the graphics chip | its load | processor (16 threads) |
+|---|---|---|---|
+| an empty browser window | 5 | 0 % | 5 % |
+| riding, before | 74 | 100 % | |
+| riding, now | 57 to 60 | 65 to 67 % | 14 % |
+| paused, before | 72 | 99 % | |
+| paused, now | 7 | 6 % | 7 % |
+| on the map, now | 6 | 0 % | 8 % |
+| behind another window, now | 18 | 33 % | 8 % |
+
+- **The screen's own pixels.** Quality 2 drew 2880 x 1429 for a screen of 1920 x 953. Enlarged side by side the picture is no sharper for it, leaves and lettering look crisper without (mean difference 1.9 of 255). Chip at the start 11.5 to 7.1 ms, at hitec 11.9 to 8.9. `?extra=1` or "Draw more pixels than the screen has" brings it back.
+- **An even pace.** On a screen of 180 Hz 90 pictures a second are drawn, every second beat, and the chip rests in between (`Quality.pace`). `prefs.frames`: 60, 0 (that), 999 (no limit).
+- **Nothing is drawn that nobody sees**: `ctx.rest` while a screen is open, 30 a second behind another window.
+- **Trial, off: things that stand still take three.js' short way** (`restStill` in `src/core/upload.ts`; `?rest=1` with it). Of four places compared with `tests/ui-same.mjs` two differed by 1.5 and 3.2 % of the values in one run and by nothing in the next; until the reason is known it stays off. The watts above were measured with it on. `NodeMaterialObserver` refuses it to every material with nodes. Now a mesh marked `static` is worked out anew when it is new, has moved, and every twelfth picture; what all share goes up once per material and pass. Drawing on the main thread 4.63 to 4.25 ms at the start, 4.99 to 4.28 at hitec.
+- Left at hitec, of 9.0 ms: plants 2.75, shadows 1.9, glow 0.26, people and traffic 0.26.
+- Tried and not needed: the interface itself costs nothing measurable (84 pictures a second with it, 83 without), so its two blurred chips were no brake here. They are gone all the same.

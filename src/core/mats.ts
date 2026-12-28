@@ -126,7 +126,7 @@ const sat = (x: N): N => clamp(x, 0, 1)
 
 export class Mats {
   readonly env: Env; ctx: Ctx | null = null; level = 2
-  colorTex: N = texture(flat(255, 255, 255, 128, true)); normalTex: N = texture(flat(128, 128, 200, 255, false)); /** 1 when the texture arrays are in */ ready = uniform(0)
+  colorTex: N = texture(flat(255, 255, 255, 128, true)); normalTex: N = texture(flat(128, 128, 200, 255, false)); /** 1 when the texture arrays are in */ ready = (uniform(0) as N).setGroup(renderGroup)
   /** by texture layer: mean of the picture, tiles per metre */ layer = Array.from({ length: LAYERS }, (_, i) => { const s = SOLIDS[i]; return s ? new Vector4(s.mean[0] / s.mul[0], s.mean[1] / s.mul[1], s.mean[2] / s.mul[2], 1 / s.m) : new Vector4(0.5, 0.5, 0.5, 0.5) }); /** factor that gives a layer its natural colour; w holds two values: metalness in whole hundredths, mean roughness of the picture behind the point */ layerMul = Array.from({ length: LAYERS }, (_, i) => { const s = SOLIDS[i]; return s ? new Vector4(s.mul[0], s.mul[1], s.mul[2], Math.round(s.metal * 100) + Math.min(0.99, s.rough)) : new Vector4(2, 2, 2, 0.85) })
   solid: CityMaterial; glass: CityMaterial; cut: CityMaterial; solidFar: CityMaterial; glassFar: CityMaterial
   private wx: N; private rnd: N; private room: N; private ground: N = texture(setup(new DataTexture(new Uint16Array([0]), 1, 1, RedFormat, HalfFloatType), false)); private groundBox = uniform(new Vector4(0, 0, 0, 0)).setGroup(renderGroup)
@@ -419,10 +419,10 @@ export class Mats {
   /** Turns Mesher output into meshes, one draw per bucket. `far`: seen only from a distance (names ending in ':far' are too). */
   meshes(built: Built[], name = '', far = name.endsWith(':far')): Mesh[] {
     const out: Mesh[] = []
-    built.forEach((b, i) => { if (!b.ni) return; const m = new Mesh(geometry(b), this.pick(i, far)); m.name = name + ['', '-glass', '-cut'][i]; m.matrixAutoUpdate = false; m.receiveShadow = m.castShadow = true; m.userData.bucket = i; m.userData.far = far; this.meshList.add(m); if (this.mapped && far && i < 2 && name.endsWith(':far')) this.mirror.keep(m, b, i === 1); m.geometry.addEventListener('dispose', () => { this.meshList.delete(m); this.untwin(m) }); out.push(m) }); return out
+    built.forEach((b, i) => { if (!b.ni) return; const m = new Mesh(geometry(b), this.pick(i, far)); m.name = name + ['', '-glass', '-cut'][i]; m.matrixAutoUpdate = false; (m as N).static = true; m.receiveShadow = m.castShadow = true; m.userData.bucket = i; m.userData.far = far; this.meshList.add(m); if (this.mapped && far && i < 2 && name.endsWith(':far')) this.mirror.keep(m, b, i === 1); m.geometry.addEventListener('dispose', () => { this.meshList.delete(m); this.untwin(m) }); out.push(m) }); return out
   }
   // ---- the reflection cube ---------------------------------------------------------------------------------------------------
-  private seen = { hour: -99, cloud: 0 }; private floorY = uniform(0); private isGlass = (uniform(0) as N).onObjectUpdate(({ object }: N) => object.userData.glass ? 1 : 0); private glows = (uniform(0) as N).onObjectUpdate(({ object }: N) => object.userData.glows ? 1 : 0)
+  private seen = { hour: -99, cloud: 0 }; private floorY = (uniform(0) as N).setGroup(renderGroup); private isGlass = (uniform(0) as N).onObjectUpdate(({ object }: N) => object.userData.glass ? 1 : 0); private glows = (uniform(0) as N).onObjectUpdate(({ object }: N) => object.userData.glows ? 1 : 0)
   private cap: { scene: Scene; cams: CubeCamera; rt: CubeRenderTarget[]; back: Mesh; mat: MirrorMaterial; twin: Map<Mesh, Mesh>; face: number; show: number; at: Vector3; age: number; state: N } | null = null
   /** one face of the reflection cube every so many frames; 0 stops it */ mirrorEvery = 6; mirrors = 0
   /** a landmark is still coming in, or has just come in and is missing in the reflection */ private coming = false; private again = false

@@ -69,7 +69,7 @@ All areas (`public/world`, `public/gachibowli`, `public/kondapur`, `public/hafee
 | `docs/research` | where each fact comes from |
 | `credits` | author, source and licence of every third-party file |
 
-Read [docs/CONTRACTS.md](docs/CONTRACTS.md) before changing code: coordinates, file formats, and the time budget of each system.
+Read [docs/CONTRACTS.md](docs/CONTRACTS.md) before changing code: coordinates, file formats, and the time budget of each system. The interface has a guide of its own: [docs/INTERFACE.md](docs/INTERFACE.md).
 
 ## Help
 

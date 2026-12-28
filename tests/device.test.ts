@@ -13,7 +13,7 @@ test('phones and tablets are known by finger and size', () => {
   assert.equal(device(f({ side: 2160 })), null, 'touch wall'); assert.equal(device(f({ touch: 0 })), null, 'a television remote is coarse too')
 })
 test('a laptop keeps its presets; phone and tablet stay below them', () => {
-  const p = presets(null), q = new Quality(); assert.equal(q.p, p[2]); q.on(null); assert.equal(q.p, p[2]); assert.deepEqual(p.map(x => x.pixelRatio), [1, 1.15, 1.5, 2])
+  const p = presets(null), q = new Quality(); assert.deepEqual({ ...q.p, pixelRatio: 0 }, { ...p[2], pixelRatio: 0 }); assert.equal(q.p.pixelRatio, 1) /* the screen's own pixels, unless asked for more */; q.extra = true; assert.equal(q.p, p[2]); q.on(null); assert.equal(q.p, p[2]); assert.deepEqual(p.map(x => x.pixelRatio), [1, 1.15, 1.5, 2])
   for (const d of ['phone', 'tablet'] as const) { const h = presets(d); for (const x of h) assert.ok(x.pixelRatio <= 1.5); for (const k of ['near', 'mid', 'far', 'people', 'cars', 'trees'] as const) assert.ok(h[0][k] < p[0][k], k); assert.equal(h[0].shadow.filter(Boolean).length, 1); assert.deepEqual({ ...h[2], pixelRatio: 0 }, { ...p[2], pixelRatio: 0 }) }
   assert.ok(presets('phone', 2)[0].pixelRatio < presets('phone', 8)[0].pixelRatio)
 })

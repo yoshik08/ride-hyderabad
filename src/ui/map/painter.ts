@@ -6,8 +6,8 @@ type Ctx2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 type AnyCanvas = OffscreenCanvas | HTMLCanvasElement
 export interface PackedRoads { xy: Float32Array; off: Uint32Array; rank: Uint8Array; up: Uint8Array; name: Uint16Array; names: string[] }
 export interface Place { id: string; name: string; te?: string; keywords?: string; x: number; z: number; r: number; kind: string; /** folders in src/landmarks this name stands for */ lm?: string[]; /** 1: on the map only from closer up */ minor?: number }
-export interface Area { name: string; te?: string; x: number; z: number; pull: number; hide?: number }
-export interface MapFile { places: Place[]; areas: Area[]; water: number[][]; parks: number[][]; metro: number[][]; streets: Record<string, string> }
+export interface Area { name: string; te?: string; x: number; z: number; pull: number; hide?: number; /** a quarter inside an area: on the map only from this many pixels a metre on */ from?: number }
+export interface MapFile { places: Place[]; areas: Area[]; water: number[][]; parks: number[][]; metro: number[][]; streets: Record<string, string>; /** what people also call a road */ also?: Record<string, string> }
 /** Files with the outlines of houses, each counted from a point of its own. */
 export type Prints = { url: string; x: number; z: number }[]
 /** The maps of several areas as one. */
@@ -21,10 +21,11 @@ export type ToMap =
   | { t: 'route'; id: 0 | 1; pts: Float32Array | null; at: number } | { t: 'dest'; x: number; z: number; on: boolean }
   | { t: 'pins'; pins: MapPin[] }
 
-const C = { land: '#23272d', park: '#2a4034', water: '#28536d', lake: '#9cc9e3', house: '#292e35', metro: '#7fb4ee', edge: '#16191d', ink: '#f4f5f7', soft: '#b9bdc4', yellow: '#f2b84b', black: '#16181c' }
+const C = { land: '#000000', park: '#0d2417', water: '#0e3550', lake: '#8fc6ea', house: '#17181b', metro: '#6db1ff', edge: '#000000', ink: '#ffffff', soft: '#a2a4ab', yellow: '#ffc20e', black: '#000000' }
 /** foot, service, residential, tertiary, secondary, primary and trunk: colour, metres, fewest pixels, smallest scale it shows at */
-const ROAD: [string, number, number, number][] = [['#3d434b', 2.4, .8, .9], ['#3a4048', 4, .8, .4], ['#434a53', 6, .8, .12], ['#69717b', 8, 1.2, 0], ['#949ba4', 9, 1.7, 0], ['#cdd1d6', 11, 2.3, 0]]
+const ROAD: [string, number, number, number][] = [['#2b2d31', 2.4, .8, .9], ['#2b2d31', 4, .8, .4], ['#3a3c42', 6, .8, .12], ['#62656d', 8, 1.2, 0], ['#8f929a', 9, 1.7, 0], ['#d3d5da', 11, 2.3, 0]]
 /** pixels a metre from which places of tier 1, 2, 3 and 4 show, and road names of rank 3 (4 and 5 always) and below */ const FROM = [0, 0, .33, .55, .8], LANES = [1.3, .5]
+/** how round the corners of the small map are, of its width; style.css has the same */ const ROUND = .13
 const CELL = 512, TAU = Math.PI * 2, F = 'Anek, "Anek Te", system-ui, sans-serif'
 interface Cell { x0: number; z0: number; x1: number; z1: number; low: (Path2D | null)[]; high: (Path2D | null)[]; house: Path2D | null }
 interface Tag { name: string; x: number; z: number; a: number; len: number; rank: number }
@@ -76,17 +77,17 @@ export function mapServer(changed: () => void = () => {}) {
   const drawMini = () => {
     const c = mini; if (!c || !file) return
     const S = ms * md, R = S / 2, rim = 1.5 * md, want = .4 - Math.min(.17, Math.abs(pose.v) * .0095); zoom += (want - zoom) * .12
-    const s = zoom * md, rot = pose.up ? 0 : -pose.h * Math.PI / 180, reach = R / s * 1.5
-    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.arc(R, R, R - rim + 1, 0, TAU); c.clip(); c.fillStyle = C.land; c.fillRect(0, 0, S, S)
+    const s = zoom * md, rot = pose.up ? 0 : -pose.h * Math.PI / 180, reach = R / s * 1.85, corner = S * ROUND, inside = (x: number, y: number) => Math.max(Math.abs(x - R), Math.abs(y - R)) < R - rim * 3
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, S, S); c.save(); c.beginPath(); c.roundRect(0, 0, S, S, corner); c.clip(); c.fillStyle = C.land; c.fillRect(0, 0, S, S)
     const oy = pose.up ? 0 : R * .28; c.translate(R, R + oy); c.rotate(rot); c.scale(s, s); c.translate(-pose.x, -pose.z); land(c, s / 1, pose.x - reach, pose.z - reach, pose.x + reach, pose.z + reach); way(c, s / md)
     const cos = Math.cos(rot), sin = Math.sin(rot), to = (x: number, z: number) => { const a = (x - pose.x) * s, b = (z - pose.z) * s; return [R + a * cos - b * sin, R + oy + a * sin + b * cos] }
-    c.setTransform(1, 0, 0, 1, 0, 0); for (const p of file.places) { if (tier(p) > 1) continue; const [x, y] = to(p.x, p.z); if (Math.hypot(x - R, y - R) < R - rim * 2) mark(c, p.kind, x, y, md) }
-    for (const p of pins) if (p.kind !== 'place') { const [x, y] = to(p.x, p.z); if (Math.hypot(x - R, y - R) < R - rim * 2) mark(c, 'thing', x, y, md) }
+    c.setTransform(1, 0, 0, 1, 0, 0); for (const p of file.places) { if (tier(p) > 1) continue; const [x, y] = to(p.x, p.z); if (inside(x, y)) mark(c, p.kind, x, y, md) }
+    for (const p of pins) if (p.kind !== 'place') { const [x, y] = to(p.x, p.z); if (inside(x, y)) mark(c, 'thing', x, y, md) }
     c.save(); c.translate(R, R + oy); c.rotate(pose.up ? pose.h * Math.PI / 180 : 0); arrow(c, md * .86); c.restore(); c.restore()
-    // A thin line round it; the N turns with the city.
-    c.beginPath(); c.arc(R, R, R - rim / 2, 0, TAU); c.strokeStyle = 'rgba(255,255,255,.34)'; c.lineWidth = rim; c.stroke()
-    const na = rot - Math.PI / 2, nx = R + Math.cos(na) * (R - rim - 9 * md), ny = R + Math.sin(na) * (R - rim - 9 * md); c.font = `700 ${12 * md}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = C.land; c.lineWidth = 4 * md; c.strokeText('N', nx, ny + md); c.fillStyle = C.yellow; c.fillText('N', nx, ny + md)
-    if (dest.on) { let [x, y] = to(dest.x, dest.z); const d = Math.hypot(x - R, y - R), m = R - rim - 8 * md; if (d > m) { x = R + (x - R) / d * m; y = R + (y - R) / d * m } goal(c, x, y, md) }
+    // A thin line round it; the N goes round the edge as the city turns.
+    c.beginPath(); c.roundRect(rim / 2, rim / 2, S - rim, S - rim, corner - rim / 2); c.strokeStyle = 'rgba(255,255,255,.28)'; c.lineWidth = rim; c.stroke()
+    const na = rot - Math.PI / 2, nk = (R - rim - 11 * md) / Math.max(Math.abs(Math.cos(na)), Math.abs(Math.sin(na)), .78), nx = R + Math.cos(na) * nk, ny = R + Math.sin(na) * nk; c.font = `700 ${12 * md}px ${F}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = C.land; c.lineWidth = 4 * md; c.strokeText('N', nx, ny + md); c.fillStyle = C.yellow; c.fillText('N', nx, ny + md)
+    if (dest.on) { let [x, y] = to(dest.x, dest.z); const d = Math.max(Math.abs(x - R), Math.abs(y - R)), m = R - rim - 10 * md; if (d > m) { x = R + (x - R) / d * m; y = R + (y - R) / d * m } goal(c, x, y, md) }
   }
 
   const drawFull = () => {
@@ -106,7 +107,7 @@ export function mapServer(changed: () => void = () => {}) {
       const spots = wet ? [[x - tw / 2, y]] : [[x + 10, y], [x - 10 - tw, y], [x - tw / 2, y - 16], [x - tw / 2, y + 17]], at = spots.find(([a, b]) => a > fv.pad + 6 && a + tw < w - 10 && free(a - 5, b - 11, tw + 10, 22)); if (!at && !hot) continue
       if (!wet) { dots.push([p.kind, x, y, hot]); box(x, y, 6) } if (at) { c.font = big; put(p.name, at[0], at[1] + 1, hot ? C.yellow : wet ? C.lake : C.ink) }
     }
-    const af = `500 15px ${F}`; for (const a of file.areas) { if (a.hide || s > .8) continue; const t = a.name, tw = wide(t, af), x = X(a.x) - tw / 2, y = Y(a.z); if (x + tw > w - 10 || x < fv.pad + 8 || y < 0 || y > h || !free(x - 6, y - 12, tw + 12, 24)) continue; c.font = af; put(t, x, y, '#8b929b') }
+    const af = `500 15px ${F}`; for (const a of file.areas) { if (a.hide || (a.from ? s < a.from || s > 2.2 : s > .8)) continue; const t = a.name, tw = wide(t, af), x = X(a.x) - tw / 2, y = Y(a.z); if (x + tw > w - 10 || x < fv.pad + 8 || y < 0 || y > h || !free(x - 6, y - 12, tw + 12, 24)) continue; c.font = af; put(t, x, y, '#7d8088') }
     if (s > .2) {
       const sf = `500 12px ${F}`, last = new Map<string, number[][]>(); let n = 0; c.textAlign = 'center'
       for (const t of tags) {
@@ -116,7 +117,7 @@ export function mapServer(changed: () => void = () => {}) {
       }
     }
     for (const d of dots) mark(c, d[0], d[1], d[2], 1, d[3]); for (const p of pins) if (p.kind !== 'place') mark(c, 'thing', X(p.x), Y(p.z), 1)
-    if (dest.on) goal(c, X(dest.x), Y(dest.z), 1.5); c.save(); c.translate(X(pose.x), Y(pose.z)); c.beginPath(); c.arc(0, 0, 25, 0, TAU); c.fillStyle = 'rgba(242,184,75,.2)'; c.fill(); c.rotate(pose.h * Math.PI / 180); arrow(c, 1.35); c.restore()
+    if (dest.on) goal(c, X(dest.x), Y(dest.z), 1.5); c.save(); c.translate(X(pose.x), Y(pose.z)); c.beginPath(); c.arc(0, 0, 25, 0, TAU); c.fillStyle = 'rgba(255,194,14,.22)'; c.fill(); c.rotate(pose.h * Math.PI / 180); arrow(c, 1.35); c.restore()
   }
 
   const ask = () => { if (!frame && fv.on) frame = requestAnimationFrame(() => { frame = 0; drawFull() }); changed() }

@@ -45,7 +45,7 @@ async function boot() {
   const visit = counted = live(hand ?? 'computer', lean)
   const quiet = !!hand && lean === 2; if (quiet) { params.set('skip', [params.get('skip'), 'traffic,people'].filter(Boolean).join(',')); params.set('gl', '1') } // the last try of a phone: a city without crowds, drawn the older way. Both together need a fifth less (docs/STATUS.md)
   if (!params.has('veg')) params.set('veg', hand || lean ? 'cut,cull' : 'cull,sort') // the shorter reach of plants in src/veg/limits.ts; `cull` and `sort`: the near shadow map is only given the plants it can see, so that its list has room for all of them, and near plants are drawn before those behind them. ?veg=all without
-  const quality = new Quality(); quality.strong = params.has('rich') ? params.get('rich') !== '0' : strong(known); quality.on(hand, known.memory, lean, quality.strong && prefs.quality < 0); quality.small = params.has('small') ? params.get('small') !== '0' : Quality.small(hand, known.memory, lean, prefs.quality, quality.rich); quality.level = lean ? 0 : clamp(num('q', Quality.guess(!!hand, navigator.hardwareConcurrency || 4)), 0, 3) as 0 | 1 | 2 | 3; quality.auto = params.get('auto') !== '0' && (!!lean || !params.has('q'))
+  const quality = new Quality(); quality.strong = params.has('rich') ? params.get('rich') !== '0' : strong(known); quality.extra = params.has('extra') ? params.get('extra') !== '0' : prefs.extra; quality.on(hand, known.memory, lean, quality.strong && prefs.quality < 0); quality.small = params.has('small') ? params.get('small') !== '0' : Quality.small(hand, known.memory, lean, prefs.quality, quality.rich); quality.level = lean ? 0 : clamp(num('q', Quality.guess(!!hand, navigator.hardwareConcurrency || 4)), 0, 3) as 0 | 1 | 2 | 3; quality.auto = params.get('auto') !== '0' && (!!lean || !params.has('q'))
   const engine = new Engine(canvas), env = new Env(), assets = new Assets(), ground = new Ground(), roads = new RoadGraph()
   env.hour = num('hour', back?.hour ?? (MIYAPUR ? 8.25 : 16.4)); engine.chipLost = why => { visit.lost(); rescue.lost(why) }; env.wet = num('wet', 0); env.rain = num('rain', 0); env.cloud = num('cloud', 0.35)
   const ctx = { scene: engine.scene, camera: engine.camera, quality, bus: new Bus(), input: new Input(canvas), assets, env, ground, solids: new Solids(), roads, movers: new Movers(), mats: new Mats(env), rng: (s: number) => new Rng(s), time: 0, frame: 0, alpha: 1, params, player: { x: 0, y: 0, z: 0, heading: 0, speed: 0, lean: 0, vehicle: 'bullet', mode: 'ride', vx: 0, vy: 0, vz: 0 } } as unknown as Ctx & { mats: Mats }
@@ -89,24 +89,26 @@ async function boot() {
     ctx.movers.flip() // what the systems just wrote is what physics and everybody else sees next
     stream.plan(); stream.pump(2); if (draw) { if (dive) { dive.pose(engine.camera, dt); env.u.eye.value.copy(engine.camera.position) } timed('render', () => engine.render(ctx)); if (dive && !dive.back(engine.camera)) dive = null } ctx.input.endFrame()
   }
-  const times = new Float32Array(4096); let tn = 0
+  const times = new Float32Array(4096); let tn = 0, drawn = 0, away = false; addEventListener('blur', () => { away = params.get('bg') !== '1' }); addEventListener('focus', () => { away = false })
   let cap = +(params.get('cap') ?? 0) // frames a second at most, for pictures, so that they do not burn the machine; at least 60 while the city still loads
   let looks: (() => Promise<void>) | null = null // called right after a picture was drawn: a moment later the canvas is empty for whoever reads it
   const loop = (now: number) => {
     requestAnimationFrame(loop)
     if (stepping) { last = now; return }
-    const limit = ctx.still ? Math.min(cap || 18, 18) : cap
+    // Nothing is drawn that nobody would see: half the pace behind another window, and next to nothing while a screen of the interface is open. Everything else keeps ticking, so gamepads and searches go on.
+    const rest = ctx.rest, limit = ctx.still ? Math.min(cap || 18, 18) : cap || (rest ? now < rest.till ? 60 : 30 : away ? 30 : prefs.frames === 999 ? 0 : prefs.frames || quality.pace)
     if (limit && now - last < 1000 / (stream.busy ? Math.max(limit, 60) : limit) - 0.5) return
+    if (rest && now >= rest.till && now - drawn < rest.every) { last = now; frame(0, false); return } drawn = now
     const ms = now - last; last = now
     const c0 = performance.now()
     frame(Math.min(ms, 100) / 1000)
     if (looks) { const f = looks; looks = null; void f() }
     // A deliberately slow still must not lower the ride's adaptive quality.
-    if (ctx.still) return
+    if (ctx.still || rest) return
     engine.cpuMs = engine.cpuMs * 0.95 + (performance.now() - c0) * 0.05
-    if (ms < 250) { smoothMs = smoothMs * 0.92 + ms * 0.08; quality.see(ms); if (quality.tune(smoothMs)) { engine.resize(quality.p.pixelRatio * quality.scale); if (quality.eased) { quality.eased = false; ctx.bus.emit('quality', { level: quality.level }) } } } times[tn++ & 4095] = ms
+    if (ms < 250) { smoothMs = smoothMs * 0.92 + ms * 0.08; quality.see(ms); if ((!away && prefs.frames !== 60 || smoothMs > 18 && !away) && quality.tune(smoothMs)) { engine.resize(quality.p.pixelRatio * quality.scale); if (quality.eased) { quality.eased = false; ctx.bus.emit('quality', { level: quality.level }) } } } times[tn++ & 4095] = ms
   }
-  addEventListener('resize', () => engine.resize(quality.p.pixelRatio * quality.scale))
+  addEventListener('resize', () => { engine.resize(quality.p.pixelRatio * quality.scale); if (ctx.rest) ctx.rest.till = Math.max(ctx.rest.till, performance.now() + 300) })
   // Everything that may come into view later is made now: first side by side for the multisampled target of the scene pass (the plain renderer.compileAsync
   // prepares for the canvas, and all of it was made again at first use), then by one real frame, which also covers shadows. Nobody can ask what is hidden
   // while nothing is drawn (the water does), so the answer is "no" for that moment.

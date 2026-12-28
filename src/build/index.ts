@@ -27,14 +27,14 @@ function skinGeometry(s: SkinOut) {
   g.setIndex(new BufferAttribute(s.index, 1)); g.boundingSphere = new Sphere(new Vector3((s.sphere[0] - s.o[0]) / s.s, (s.sphere[1] - s.o[1]) / s.s, (s.sphere[2] - s.o[2]) / s.s), s.sphere[3] / s.s); return g
 }
 function skinMesh(s: SkinOut, name: string) {
-  const m = new Mesh(skinGeometry(s), S.mats.hard); m.name = name; m.matrixAutoUpdate = false; m.matrix.makeScale(s.s, s.s, s.s).setPosition(s.o[0], s.o[1], s.o[2]); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.castShadow = m.receiveShadow = true; return m
+  const m = new Mesh(skinGeometry(s), S.mats.hard); m.name = name; m.matrixAutoUpdate = false; (m as any).static = true; m.matrix.makeScale(s.s, s.s, s.s).setPosition(s.o[0], s.o[1], s.o[2]); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.castShadow = m.receiveShadow = true; return m
 }
 interface Block { shade: Mesh; base: Mesh; /** what is in view beyond the widest gap of the run */ tail: Mesh; extra: Mesh | null; sp: number[]; cl: number[]; ni: number; d: number }
 /** A skyline block as meshes over one set of buffers: walls and rooftop clutter for the camera, all walls for the far shadow, the run of pieces round the rider for the near shadows. */
 function cityMeshes(ctx: Ctx, s: SkinOut, name: string): Block {
   const g = skinGeometry(s), sp = s.split!, base = s.base!, piece = (a: number, n: number, layer: number) => {
     const p = new BufferGeometry(); for (const k in g.attributes) p.setAttribute(k, g.attributes[k]); p.setIndex(g.index); p.setDrawRange(a, n); p.boundingSphere = g.boundingSphere
-    const m = new Mesh(p, S.mats.hard); m.matrixAutoUpdate = false; m.matrix.makeScale(s.s, s.s, s.s).setPosition(s.o[0], s.o[1], s.o[2]); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.castShadow = layer !== LAYER.MAIN; m.name = name; m.layers.set(layer); ctx.scene.add(m); return m
+    const m = new Mesh(p, S.mats.hard); m.matrixAutoUpdate = false; (m as any).static = true; m.matrix.makeScale(s.s, s.s, s.s).setPosition(s.o[0], s.o[1], s.o[2]); m.updateMatrixWorld(true); m.matrixWorldAutoUpdate = false; m.receiveShadow = true; m.castShadow = layer !== LAYER.MAIN; m.name = name; m.layers.set(layer); ctx.scene.add(m); return m
   }
   const shade = piece(0, base, LAYER.SHADOW_NEAR); shade.visible = false
   piece(0, base, LAYER.SHADOW_FAR); const b = piece(0, base, LAYER.MAIN); b.frustumCulled = false; const tail = piece(0, 0, LAYER.MAIN); tail.frustumCulled = false; tail.visible = false; return { shade, base: b, tail, extra: s.ni > base ? piece(base, s.ni - base, LAYER.MAIN) : null, sp, cl: s.clutter ?? [], ni: base, d: 0 }

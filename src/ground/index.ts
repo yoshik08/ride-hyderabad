@@ -20,7 +20,7 @@ export function geometry(p: Packed) {
 }
 // For measuring: ?ground=2 draws with material2.ts, a trial version, when there is one in the folder. ?ground=both lets several versions take turns in one page (window.__ground).
 let level = -1, alt: GroundMats | null = null; const nearOf = () => (alt ?? mats).ground, midOf = () => (alt ?? mats).mid, deckOf = () => (alt ?? mats).deck ?? nearOf()
-const make = (p: Packed, name: string, near = true, deck = false) => { const m = new Mesh(geometry(p), deck ? deckOf() : near ? nearOf() : midOf()); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 400; return m }
+const make = (p: Packed, name: string, near = true, deck = false) => { const m = new Mesh(geometry(p), deck ? deckOf() : near ? nearOf() : midOf()); m.name = name; m.matrixAutoUpdate = false; (m as any).static = true; m.receiveShadow = true; m.renderOrder = 400; return m }
 const slot = (i: number, j: number, key: string) => { let s = slots.get(key); if (!s) slots.set(key, s = { i, j, key, want: -1, have: -1, mesh: null, tris: 0, done: [] }); return s }
 const settle = (s: Slot) => { const d = s.done; s.done = []; for (const f of d) f() }
 function drop(s: Slot, ctx: Ctx) { if (s.mesh) { ctx.scene.remove(s.mesh); letGo(s.mesh); s.mesh = null; s.tris = 0 } s.have = -1; far.cover(s.i, s.j, false) }

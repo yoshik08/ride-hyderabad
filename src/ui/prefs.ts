@@ -2,7 +2,7 @@
 import type { BusName } from '../audio/api'
 export type VolumeBus = BusName | 'master'
 export interface Prefs {
-  /** 0..3, or -1 to let the game decide */ quality: number; /** drop resolution when frames run long */ adapt: boolean
+  /** 0..3, or -1 to let the game decide */ quality: number; /** drop resolution when frames run long */ adapt: boolean; /** more pixels than the screen has */ extra: boolean; /** pictures a second: 0 what suits the screen, 60, or 999 for as many as it can */ frames: number
   units: 'km' | 'mi'; camera: 'chase' | 'ride' | 'close' | 'cine'; northUp: boolean; clock24: boolean; subtitles: boolean
   vehicle: '' | 'cycle' | 'scooter' | 'bullet'
   /** game hours that pass in a second: 1/60 is an hour a minute, 0 stands still */ timeFlow: number
@@ -13,7 +13,7 @@ export interface Prefs {
   /** hints already used once */ known: Record<string, 1>
 }
 const KEY = 'hyd.ui.1'
-const start = (): Prefs => ({ quality: -1, adapt: true, units: 'km', camera: 'chase', northUp: false, clock24: false, subtitles: true, vehicle: '', timeFlow: 1 / 60, steerSense: 1, brakeSense: 1, mouseSense: 1, mouseFlip: false, vol: {}, keys: {}, thumbs: '', known: {} })
+const start = (): Prefs => ({ quality: -1, adapt: true, extra: false, frames: 0, units: 'km', camera: 'chase', northUp: false, clock24: false, subtitles: true, vehicle: '', timeFlow: 1 / 60, steerSense: 1, brakeSense: 1, mouseSense: 1, mouseFlip: false, vol: {}, keys: {}, thumbs: '', known: {} })
 const read = (): Prefs => { const d = start(); try { const s = JSON.parse(localStorage.getItem(KEY) ?? '{}'); return { ...d, ...s, vol: { ...s.vol }, keys: { ...s.keys }, known: { ...s.known } } } catch { return d } }
 export const prefs: Prefs = read()
 const subs: ((p: Prefs, what: string) => void)[] = []

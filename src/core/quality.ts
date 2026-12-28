@@ -24,7 +24,13 @@ export const presets = (d: Device, memory = 0, lean = 0, rich = false): Preset[]
 export class Quality {
   level: 0 | 1 | 2 | 3 = 2; scale = 1; auto = true; private slow = 0; private fast = 0; /** set once at the start */ device: Device = null; private list = P; private wait = 600; /** the lighter picture of rescue.ts */ lean = 0
   /** Half-size pictures of leaves, clothes, far ground and a few boards (tools/small): for phones and tablets that are short of memory or do not say how much they have, as all of Apple's. */ small = false
-  get p(): Preset { return this.list[this.level] }
+  /** more pixels than the screen has, up to one and a half times each way. Side by side the picture is no sharper for it on a plain screen (29 December), and the chip has 4 of 11 ms more to do */ extra = false; private plain: Preset | null = null
+  get p(): Preset {
+    const q = this.list[this.level]; if (this.device || this.extra || this.level !== 2 || this.lean) return q; const r = Math.min(q.pixelRatio, Math.max(1, globalThis.devicePixelRatio || 1))
+    if (this.plain?.pixelRatio !== r) this.plain = { ...q, pixelRatio: r }; return this.plain!
+  }
+  /** Pictures a second worth drawing on this screen, 0 while it is not known or slow enough by itself: the first whole number of beats of 11 ms or more, 90 at 180. More would only come unevenly, and the chip rests in between. */
+  get pace() { return this.beat && this.beat < 10 ? 1000 / (Math.ceil(11 / this.beat - 0.05) * this.beat) : 0 }
   /** Height of the picture for choosing how detailed a far person or car is. While the resolution gives way on a computer it stays that of the full picture, or a rider two hundred metres off would lose his helmet each time. */
   tall(drawn: number) { return this.device ? drawn : drawn / this.scale }
   /** a strong phone, and whether it has its better picture now */ strong = false; rich = false; /** it went back to the usual one: say so to those who count people and cars */ eased = false; private memory = 0

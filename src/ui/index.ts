@@ -22,6 +22,7 @@ import { Photo } from './photo'
 import { join, type Folder, type FolderPlace } from './places'
 import { prefs, onPrefs } from './prefs'
 import { TopBar } from './topbar'
+import local from './local.json' with { type: 'json' }
 
 let day: Day, hud: Hud, menu: Menu, full: FullMap, photo: Photo, nav: Nav, map: MapClient, touch: Touch | null = null, off = false, began = false, told = false, last = 0, tick5 = 0, goalV = -1, pinsV = -1, veil: HTMLElement
 let bar: TopBar
@@ -46,7 +47,7 @@ async function fill() {
 }
 
 /** Stops the world while a screen is open. */
-const hold = (ctx: Ctx, on: boolean, l: Layer | null) => { setLayer(l); bar.at(l); ctx.input.enabled = !on; if (on) ctx.input.unlock(); else ctx.input.lock(); touch?.release(); api()?.freeze(on || ctx.params.get('freeze') === '1'); hud.root.classList.toggle('away', on); touch?.root.classList.toggle('away', on); if (!on) { hud.wake(); (document.getElementById('view') as HTMLElement).focus({ preventScroll: true }) } }
+const hold = (ctx: Ctx, on: boolean, l: Layer | null) => { ctx.rest = !on || l === photo ? undefined : l === menu || l === bar.page ? { every: 1500, till: performance.now() + 260 } : l === full ? { every: Infinity, till: 0 } : undefined; setLayer(l); bar.at(l); ctx.input.enabled = !on; if (on) ctx.input.unlock(); else ctx.input.lock(); touch?.release(); api()?.freeze(on || ctx.params.get('freeze') === '1'); hud.root.classList.toggle('away', on); touch?.root.classList.toggle('away', on); if (!on) { hud.wake(); (document.getElementById('view') as HTMLElement).focus({ preventScroll: true }) } }
 const openMap = (ctx: Ctx, place?: string) => { if (layer()) return; hud.learn('map'); hold(ctx, true, full); full.show(place) }
 const openMenu = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, menu); menu.start() }
 const openPhoto = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, photo); ctx.input.enabled = true; photo.start() }
@@ -89,8 +90,10 @@ const sys: System = {
     const root = document.getElementById('ui')!; if (ctx.params.get('ui') === '0') { off = true; return }
     map = new MapClient(); nav = new Nav(ctx.roads, () => { const l = nav.line(); map.send({ t: 'route', id: 1, pts: l, at: 0 }, l ? [l.buffer] : undefined); full.routed() })
     hud = new Hud(nav, map, () => openMap(ctx)); hud.engineOf = () => engineOf(ctx); hud.drop = () => { if (game.goal) act.stop(); else if (nav.dest) { go(ctx, null); hud.toast('Directions stopped') } }; hud.day = day = new Day(ctx); menu = new Menu(ctx, () => hold(ctx, false, null)); menu.travel = d => { const s = STARTS[d]; void travel(ctx, { x: toX(s.lon), z: toZ(s.lat), name: '', r: 14 }) }; full = new FullMap(ctx, map, nav, () => hold(ctx, false, null)); photo = new Photo(ctx, () => hold(ctx, false, null)); veil = h('div.veil')
-    menu.day = day; menu.map = () => openMap(ctx); menu.photo = () => openPhoto(ctx); full.go = d => go(ctx, d); full.travel = p => travel(ctx, p)
+    menu.street = () => hud.street; menu.day = day; menu.map = () => openMap(ctx); menu.photo = () => openPhoto(ctx); full.go = d => go(ctx, d); full.travel = p => travel(ctx, p)
     root.append(hud.root, photo.root, menu.root, full.root, veil)
+    // The picture beside the menu is drawn when something in the menu may have changed it, and otherwise hardly ever.
+    for (const what of ['input', 'click', 'keyup'] as const) menu.root.addEventListener(what, () => { if (ctx.rest) ctx.rest.till = performance.now() + (what === 'input' ? 250 : 900) })
     bar = new TopBar(() => layer() === menu ? menu.close() : openMenu(ctx), menu, (on, l) => hold(ctx, on, l)); root.append(bar.root, bar.page.root)
     if (MIYAPUR) {
       const [{Postcards}, {Cricket}] = await Promise.all([
@@ -113,7 +116,10 @@ const sys: System = {
     ctx.bus.on('chat', e => hud.chat(e, ctx)); ctx.bus.on('toast', e => hud.toast(e.text, e.sub)); ctx.bus.on('place', e => { if (!game.ready) { const p = file?.places.find(q => q.id === e.id || q.name === e.name); hud.arrive(p?.name ?? e.name, p?.te ?? '') } })
     for (const [b, v] of Object.entries(prefs.vol)) audio.volume(b as any, v)
     if (!ctx.params.has('q')) ctx.quality.auto = prefs.adapt
-    const file = mergeMaps((await ctx.assets.each<MapFile>('assets/ui/map.json')).filter(f => f !== null)), own = file.places; if (!SECTION) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!SECTION) later = () => names(ctx, file, own)
+    const file = mergeMaps((await ctx.assets.each<MapFile>('assets/ui/map.json')).filter(f => f !== null))
+    // Names as people use them (tools/areas/names.mjs): quarters, junctions, second names of roads. Miyapur has its own metres and its own names.
+    if (!SECTION) { file.areas.push(...local.quarters.map(q => ({ ...q, from: .42 }))); file.places.push(...local.junctions.map(q => ({ ...q, id: 'x-' + q.name.toLowerCase().replace(/\W+/g, '-'), r: 45, kind: 'junction', minor: 1 }))); Object.assign(file.streets, { ...local.streets, ...file.streets }); file.also = local.also }
+    const own = file.places; if (!SECTION) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!SECTION) later = () => names(ctx, file, own)
     map.data(pack(ctx.roads), file, LAND.map(a => ({ url: ctx.assets.url(areaPath(a, 'assets/ui/footprints.bin')), x: a.shift[0], z: a.shift[1] })))
   },
   update(_dt, ctx) {

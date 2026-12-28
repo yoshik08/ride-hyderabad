@@ -34,7 +34,7 @@ interface Say { text: string; roman: string; mean: string; /** who speaks, if it
 export class Hud {
   root: HTMLElement; mini: HTMLButtonElement; canvas = h<HTMLCanvasElement>('canvas'); size = 168; device: Device = 'keys'; place = ''; street = ''
   private street_: Txt; private te: Txt; private area: Txt; private speed: Txt; private unit: Txt; private time: Txt; private gear: Txt; private engine: Flag; private rev: HTMLElement; private revN = -1
-  /** gives up the job, the time trial or the way to a place: set by index.ts */ drop: () => void = () => {}; private dropKey: HTMLElement; private dropBtn: HTMLButtonElement; private dropName = ''; private goal: HTMLElement; private goalOn: Flag; private goalIcon: HTMLElement; private goalText: Txt; private goalSub: Txt; private meters: HTMLElement; private icon = ''
+  /** gives up the job, the time trial or the way to a place: set by index.ts */ drop: () => void = () => {}; private dropKey: HTMLElement; private dropBtn: HTMLButtonElement; private dropName = ''; private goal: HTMLElement; private goalOn: Flag; private goalIcon: HTMLElement; private goalText: Txt; private goalSub: Txt; private goalBig: Txt; private meters: HTMLElement; private icon = ''
   private say: HTMLElement; private sayOn: Flag; private said: Say | null = null; private prompt: HTMLElement; private hint: HTMLElement; private hintOn: Flag; private hintKey = ''; private plate: HTMLElement; private plateOn: Flag; private plateTill = 0; private plateNext = 0; private sign: Sign | null = null; private queue: Sign[] = []; private shown = new Map<string, number>()
   private idle: Flag; private still = 0; private slow = 0; private quick = 0; private px = 1e9; private pz = 0; private ph = 0; private pv = -1; private settle = 0; private file: MapFile | null = null; private meterEls: { box: HTMLElement; label: Txt; val: Txt; bar: HTMLElement; tone: string; w: number }[] = []; private live: HTMLElement
   private nav: Nav; private map: MapClient; engineOf: () => Engine | null = () => null; day: Day | null = null
@@ -46,8 +46,8 @@ export class Hud {
     this.nav = nav; this.map = map
     const t = (sel: string, props?: Record<string, any>) => { const e = h(sel, props); return e }
     this.mini = h<HTMLButtonElement>('button.mini', { type: 'button', 'aria-label': 'Open the map', onclick: openMap }, this.canvas)
-    const st = t('span'), te = t('span.te', { lang: 'te' }), ar = t('p.area'), gt = t('b'), gs = t('span'); this.goalIcon = t('span.turn'); this.meters = t('div.meters'); this.dropKey = h('kbd'); this.dropBtn = h<HTMLButtonElement>('button.drop', { type: 'button', 'data-do': 'drop', onclick: () => this.drop() }, h('span', 'Give up'), this.dropKey); this.goal = h('div.goal', this.goalIcon, h('div', gt, gs, this.meters), this.dropBtn); this.goalOn = new Flag(this.goal, 'on'); this.goalText = new Txt(gt); this.goalSub = new Txt(gs)
-    const here = h('section.here', { 'aria-label': 'Where you are' }, this.mini, h('div.where', this.goal, h('p.street', st, te), ar)); this.street_ = new Txt(st); this.te = new Txt(te); this.area = new Txt(ar)
+    const st = t('span'), te = t('span.te', { lang: 'te' }), ar = t('p.area'), gt = t('b.what'), gs = t('span.rest'), gb = t('b.far'); this.goalIcon = t('span.turn'); this.meters = t('div.meters'); this.dropKey = h('kbd'); this.dropBtn = h<HTMLButtonElement>('button.drop', { type: 'button', 'data-do': 'drop', onclick: () => this.drop() }, h('span', 'Give up'), this.dropKey); this.goal = h('div.goal', h('div.stone', this.goalIcon, h('div.face', gb, gt, gs, this.meters)), this.dropBtn); this.goalBig = new Txt(gb); this.goalOn = new Flag(this.goal, 'on'); this.goalText = new Txt(gt); this.goalSub = new Txt(gs)
+    const here = h('section.here', { 'aria-label': 'Where you are' }, h('div.where', h('p.street', st, te), ar), h('div.low', this.mini, this.goal)); this.street_ = new Txt(st); this.te = new Txt(te); this.area = new Txt(ar)
     const sp = t('b'), un = t('span'), ge = t('b'), ts = t('span'), td = t('span.dir'), tm = this.clock = h('p.clock', this.arcs[0].el, ts, td); this.rev = t('span.rev', { 'aria-hidden': 'true' }); for (let i = 0; i < 12; i++) this.rev.append(h('i')); const eng = h('div.engine', this.rev, ge)
     const ride = h('section.ride', { 'aria-label': 'Speed' }, eng, h('p.speed', sp, un), tm); this.speed = new Txt(sp); this.unit = new Txt(un); this.gear = new Txt(ge); this.time = new Txt(ts); this.dir = new Txt(td); this.engine = new Flag(eng, 'on')
     this.say = h('div.say', { role: 'log', 'aria-label': 'What people say' }); this.sayOn = new Flag(this.say, 'on'); this.prompt = h('div.prompt'); this.hint = h('div.hint'); this.hintOn = new Flag(this.hint, 'on'); this.plate = h('div.plate'); this.plateOn = new Flag(this.plate, 'on'); const mn = t('h2'), mt = t('p.te', { lang: 'te' }), mh = t('p.hour'); this.mom = h('div.moment', this.big.el, h('div', mt, mn, mh)); this.momOn = new Flag(this.mom, 'on'); this.momName = new Txt(mn); this.momTe = new Txt(mt); this.momTime = new Txt(mh); this.live = h('p.sr', { role: 'status' })
@@ -58,7 +58,7 @@ export class Hud {
   resize(touch: boolean) { const s = Math.min(innerWidth, innerHeight), n = touch ? innerWidth <= 760 || innerHeight <= 680 ? 80 /* --map in phone.css */ : Math.round(Math.max(92, Math.min(120, s * .27))) : Math.round(Math.max(128, Math.min(184, s * .2))); this.size = n; this.canvas.style.width = this.canvas.style.height = n + 'px'; this.px = 1e9 }
   /** Brings a faded display back. */
   wake() { this.still = 0; this.idle.set(false) }
-  setDevice(d: Device) { if (d === 'touch' && !this.low) { this.low = new ResizeObserver(() => { const e = this.street_.el.closest('.where')!; e.closest<HTMLElement>('#ui')?.style.setProperty('--card-low', Math.round(e.getBoundingClientRect().bottom) + 'px') }); this.low.observe(this.street_.el.closest('.where')!) } if (d === 'touch') { this.plate.after(this.hint); this.street_.el.parentElement!.parentElement!.append(this.clock) } if (d === this.device) return; this.device = d; this.hintKey = '?'; this.layout() }
+  setDevice(d: Device) { if (d === 'touch' && !this.low) { this.low = new ResizeObserver(() => { const e = this.street_.el.closest('.where')!; e.closest<HTMLElement>('#ui')?.style.setProperty('--card-low', Math.round(Math.max(e.getBoundingClientRect().bottom, this.goal.getBoundingClientRect().bottom)) + 'px') }); this.low.observe(this.street_.el.closest('.where')!); this.low.observe(this.goal) } if (d === 'touch') { this.plate.after(this.hint); this.street_.el.parentElement!.parentElement!.append(this.clock) } if (d === this.device) return; this.device = d; this.hintKey = '?'; this.layout() }
 
   // ---- things that come and go
   chat(e: { x: number; y: number; z: number; text: string; roman?: string; mean?: string; who?: string }, ctx: Ctx) {
@@ -149,13 +149,13 @@ export class Hud {
     const said = ['time', 'camera', 'vehicle', 'foot'].find(k => this.hintKey.startsWith(k)); if (said && Math.abs(p.speed) > 1 && (this.hinted += .25) > (said === 'time' ? 16 : 9)) { this.hinted = 0; this.learn(said) } // said once, for some seconds of riding, and never again
   }
   /** The metres to the area name whose pull is strongest. guess: localities here have no official border; this is the nearest known middle. */
-  areaAt(x: number, z: number): Area | null { let b: Area | null = null, bd = 1e9; for (const a of this.file?.areas ?? []) { const d = Math.hypot(a.x - x, a.z - z) - a.pull; if (d < bd) { bd = d; b = a } } return b }
+  areaAt(x: number, z: number): Area | null { let b: Area | null = null, bd = 320; for (const a of this.file?.areas ?? []) if (a.from) { const d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; b = a } } if (b) return b; bd = 1e9 /* the quarter if one is near, else the area */; for (const a of this.file?.areas ?? []) { if (a.from) continue; const d = Math.hypot(a.x - x, a.z - z) - a.pull; if (d < bd) { bd = d; b = a } } return b }
   /** The place to name the spot by. A minor one has to be really close to win over one that everybody knows. */
   nearestPlace(x: number, z: number, max: number): Place | null { let b: Place | null = null, bd = max; for (const a of this.file?.places ?? []) { const d = Math.hypot(a.x - x, a.z - z) - a.r * .6 + (a.minor ? 60 : 0); if (d < bd) { bd = d; b = a } } return b }
   private where(ctx: Ctx) {
     const p = ctx.player, on = ctx.roads.edges.length ? ctx.roads.nearest(p.x, p.z, 32, p.y, e => !!e.name) : null, raw = on ? ctx.roads.edges[on.edge].name : ''; const a = this.areaAt(p.x, p.z), pl = this.nearestPlace(p.x, p.z, 190), name = raw ? pretty(raw) : a?.name ?? ''
     this.street = name; if (this.street_.set(name)) { const e = this.street_.el.parentElement!; e.classList.remove('new'); void e.offsetWidth; e.classList.add('new') } this.te.set((raw ? this.file?.streets[raw] : a?.te) ?? '')
-    const parts = raw && a && !pl?.name.includes(a.name) ? [a.name] : []; if (pl && pl.name !== a?.name) parts.push(`${parts.length ? 'near' : 'Near'} ${pl.name}`); this.area.set(parts.join(', '))
+    const other = raw && this.file?.also?.[name], parts = other ? [`also ${other}`] : []; if (raw && a && !pl?.name.includes(a.name)) parts.push(a.name); if (pl && pl.name !== a?.name) parts.push(`${pl.kind === 'junction' && Math.hypot(pl.x - p.x, pl.z - p.z) < 60 ? 'at' : 'near'} ${pl.name}`); const t = parts.join(', '); this.area.set(t && t[0].toUpperCase() + t.slice(1))
     if (!game.ready && pl && pl.r && Math.hypot(pl.x - p.x, pl.z - p.z) < pl.r && this.place !== pl.id) { this.place = pl.id; ctx.bus.emit('place', { id: pl.id, name: pl.name }) } else if (!pl) this.place = ''
   }
   private goals() {
@@ -164,7 +164,7 @@ export class Hud {
     let icon: string = 'on'
     if (g) {
       let title=g.task||g.title
-      let distance=g.routeN ? dist(g.left,mi) : 'Finding the way'
+      let distance=g.routeN ? '' : 'Finding the way', far=g.routeN ? dist(g.left,mi) : ''
       if(g.icon) icon=g.icon
       // Reuse the map's turn arrows in the goal itself. Restore the
       // delivery instructions for the last few metres and photo stops.
@@ -172,21 +172,22 @@ export class Hud {
       if(turn && !g.offRoute && g.left-turn.left<108 && g.left>18) {
         const near=g.left-turn.left
         icon=turn.dir
-        title='Turn '+turn.dir+(near<14?' now':' in '+dist(near,mi).replace(' ','\u00a0'))
-        if(g.id==='science-fair')distance+=' to MDAV'
+        title='Turn '+turn.dir
+        distance=dist(g.left,mi)+(g.id==='science-fair' ? ' to MDAV' : ' to go')
+        far=near<14?'Now':dist(near,mi)
       }
-      this.goalText.set(title)
+      this.goalText.set(title); this.goalBig.set(far)
       const bits=[distance,g.time>=0 ? mmss(g.time)+' left' : g.kind==='trial'?mmss(g.clock):'',g.steps>1?'stop '+g.step+' of '+g.steps:'']
       this.goalSub.set(bits.filter(Boolean).join(', '))
       this.goal.classList.toggle('late',g.time>=0 && g.time<20)
     }
     else if (n.dest) {
-      if (t && n.toTurn < 260) { icon = t.dir; this.goalText.set(n.toTurn < 25 ? `Turn ${t.dir}${t.road ? ' onto ' + t.road : ''}` : `${dist(n.toTurn, mi)}, ${t.dir}${t.road ? ' onto ' + t.road : ''}`) } else this.goalText.set(n.dest.name)
-      this.goalSub.set(n.lost ? 'No road leads there from here' : !n.route ? 'Finding the way' : icon === 'on' ? dist(n.left, mi) : `${n.dest.name}, ${dist(n.left, mi)}`); this.goal.classList.remove('late')
+      if (t && n.toTurn < 260) { icon = t.dir; this.goalBig.set(n.toTurn < 14 ? 'Now' : dist(n.toTurn, mi)); this.goalText.set(`Turn ${t.dir}${t.road ? ' onto ' + t.road : ''}`) } else { this.goalBig.set(n.route ? dist(n.left, mi) : ''); this.goalText.set(n.dest.name) }
+      this.goalSub.set(n.lost ? 'No road leads there from here' : !n.route ? 'Finding the way' : icon === 'on' ? '' : `${n.dest.name}, ${dist(n.left, mi)}`); this.goal.classList.remove('late')
     }
-    if (icon !== this.icon) { this.icon = icon; this.goalIcon.replaceChildren(icon in ARROW ? svg(ARROW[icon as keyof typeof ARROW]) : sign(icon, 28, '#16181c')) }
+    if (icon !== this.icon) { this.icon = icon; this.goalIcon.replaceChildren(icon in ARROW ? svg(ARROW[icon as keyof typeof ARROW]) : sign(icon, 30, '#000')) }
     const m = g?.meters ?? []; while (this.meterEls.length < m.length) { const l = h('span'), v = h('span'), bar = h('i'), box = h('div.meter', h('p', l, v), h('div', bar)); this.meters.append(box); this.meterEls.push({ box, label: new Txt(l), val: new Txt(v), bar, tone: '', w: -1 }) }
-    this.meterEls.forEach((e, k) => { const q = m[k]; if (e.box.hidden === !!q) e.box.hidden = !q; if (!q) return; e.label.set(q.label); e.val.set(q.text); const w = Math.round(q.value * 100); if (w !== e.w) { e.w = w; e.bar.style.width = w + '%' } if (q.tone !== e.tone) { e.tone = q.tone; e.bar.className = q.tone } })
+    this.meterEls.forEach((e, k) => { const q = m[k]; if (e.box.hidden === !!q) e.box.hidden = !q; if (!q) return; e.label.set(q.label); e.val.set(q.text); const w = Math.round(q.value * 100); if (w !== e.w) { e.w = w; e.bar.style.transform = `scaleX(${w / 100})` } if (q.tone !== e.tone) { e.tone = q.tone; e.bar.className = q.tone } })
   }
 }
 

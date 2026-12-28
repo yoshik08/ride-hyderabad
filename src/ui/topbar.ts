@@ -3,6 +3,7 @@
 import { h, svg } from './dom'
 import { ACTIONS, keyName, keyOf, layer, setLayer, type Action, type Layer } from './keys'
 import { oneThumb, prefs } from './prefs'
+import { keyboard } from './keyboard'
 
 const SIGN = {
   pause: '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>', play: '<svg viewBox="0 0 24 24"><path class="full" d="M9 6.2v11.6l9-5.8z"/></svg>',
@@ -52,9 +53,9 @@ export class Shortcuts implements Layer {
   close() { if (!this.open) return; this.open = false; this.root.close(); if (this.under) setLayer(this.under); else this.hold(false, null); this.under = null; this.said() }
   key(code: string, e: KeyboardEvent) { if (code === 'Escape' || code === keyOf('pause') || code === 'F1' || e.key === '?') { this.close(); return true } }
   private keys() {
-    const s = sheet(), cap = (k: string) => h('kbd', { 'aria-label': k }, ARROW[k] ?? k), ids = (r: Row) => ({ 'data-action': r.ids.join(' ') })
-    return [h('div.first', ...s.first.map(r => h('div', ids(r), h('p.caps', ...r.keys.map(cap)), h('b', r.name), h('p', r.also.length ? `or ${r.also.map(k => ARROW[k] ?? k).join(' ')}` : ' '), h('p', `Gamepad: ${r.pad}`)))),
-      ...s.groups.map(g => h('section', h('h2', h('span', g.name), h('span', 'Key'), h('span', 'Gamepad')), h('dl', ...g.rows.map(r => h('div', ids(r), h('dt', r.name), h('dd', ...[...r.keys, ...r.also].map(cap)), h('dd.pad', r.pad))))))]
+    const s = sheet(), cap = (k: string) => h('kbd', { 'aria-label': k }, ARROW[k] ?? k), rows = [{ name: 'Ride', rows: s.first }, ...s.groups]
+    return [keyboard(), h('p.mouse', h('span', h('i.look'), 'Move the mouse to look round'), h('span', h('i.hit'), 'Left button hits, on foot'), h('span', h('kbd', 'Esc'), 'gives the cursor back and pauses')),
+      h('details.all', h('summary', 'Everything as a list, with the gamepad'), h('div.lists', ...rows.map(g => h('section', h('h2', g.name), h('dl', ...g.rows.map(r => h('div', { 'data-action': r.ids.join(' ') }, h('dt', r.name), h('dd', ...[...r.keys, ...r.also].map(cap)), h('dd.pad', r.pad))))))))]
   }
   /** The buttons are read off the glass itself, so the page cannot name one that is not there. */
   private fingers() {

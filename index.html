@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1a1d21">
+<meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,25 +17,26 @@
 /* The type's own ascent and descent leave its letters high in the line; these put the capitals in the middle. */
 @font-face { font-family: Anek; src: url(/assets/ui/anek-latin.woff2) format("woff2"); font-weight: 400 700; font-stretch: 75% 125%; font-display: swap; ascent-override: 102%; descent-override: 38%; line-gap-override: 0%; }
 @font-face { font-family: "Anek Te"; src: url(/assets/ui/anek-telugu.woff2) format("woff2"); font-weight: 400 700; font-display: swap; ascent-override: 102%; descent-override: 38%; line-gap-override: 0%; unicode-range: U+0C00-0C7F, U+200C-200D, U+25CC, U+0964-0965; }
-html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #1a1d21; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: #000; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 /* The opening: the real city, small. The script below draws it in a worker with its own WebGL, so it keeps moving while the game compiles. */
-#cover { position: fixed; inset: 0; z-index: 10; overflow: hidden; color: #f4f5f7; font: 500 15px/1.45 Anek, "Anek Te", system-ui, sans-serif; background: #1a1d21; transition: opacity .35s linear; }
+#cover { position: fixed; inset: 0; z-index: 10; overflow: hidden; color: #f4f5f7; font: 500 15px/1.45 Anek, "Anek Te", system-ui, sans-serif; background: #000; transition: opacity .35s linear; }
 #cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s linear; }
 #cover canvas.on { opacity: 1; }
-#cover .shade { position: absolute; inset: 0; background: radial-gradient(120% 105% at 0% 100%, rgba(16, 18, 22, .86) 0%, rgba(16, 18, 22, .62) 30%, rgba(16, 18, 22, 0) 62%); transition: opacity .25s; }
-#cover .words { position: absolute; left: max(clamp(24px, 4vw, 64px), env(safe-area-inset-left) + 20px); bottom: calc(clamp(28px, 5.5vh, 56px) + env(safe-area-inset-bottom)); width: min(23rem, calc(100vw - 48px)); transition: opacity .2s; }
-#cover h1 { margin: 0; font-weight: 600; font-size: clamp(1.7rem, 2.3vw, 2.15rem); line-height: 1.15; letter-spacing: -.01em; }
-#cover .help { margin: .35rem 0 0; color: rgba(244, 245, 247, .68); }
-#cover .load { display: flex; justify-content: space-between; gap: 1rem; margin: 1.5rem 0 .55rem; font-feature-settings: "tnum"; }
-#cover-pct { color: rgba(244, 245, 247, .68); }
-#cover .line { height: 2px; margin: 0; overflow: hidden; border-radius: 1px; background: rgba(244, 245, 247, .2); }
-#cover .line i { display: block; height: 100%; background: #f2b84b; transform: translateX(-100%); transition: transform .28s cubic-bezier(.2, .7, .3, 1); }
+#cover .shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .9), rgba(0, 0, 0, .58) 26%, rgba(0, 0, 0, 0) 56%); transition: opacity .25s; }
+#cover .words { position: absolute; left: max(clamp(22px, 3.4vw, 60px), env(safe-area-inset-left) + 16px); right: max(clamp(22px, 3.4vw, 60px), env(safe-area-inset-right) + 16px); bottom: calc(clamp(30px, 5vh, 52px) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 32px; transition: opacity .2s; }
+#cover .te { margin: 0; font-size: clamp(1.1rem, 1.7vw, 1.6rem); line-height: 1.5; }
+#cover h1 { margin: 0; font-weight: 600; font-stretch: 122%; font-size: clamp(2.3rem, 5vw, 5rem); line-height: .98; letter-spacing: -.035em; }
+#cover .help { grid-column: 1 / -1; min-height: 2em; margin: 1.1rem 0 1.2rem; font-size: 1.06rem; line-height: 1.9; font-weight: 500; } #cover .help.next { animation: tip .5s cubic-bezier(.2, .9, .25, 1); } @keyframes tip { from { opacity: 0; transform: translateY(8px); } }
+#cover kbd { display: inline-grid; place-items: center; min-width: 1.75em; height: 1.75em; padding: 0 .48em .06em; box-sizing: border-box; font: 650 .9em/1 Anek, sans-serif; color: #000; background: #fff; border-radius: 6px; box-shadow: inset 0 -2px 0 #bdbdc2; }
+#cover-pct { font-weight: 600; font-stretch: 118%; font-size: clamp(2.3rem, 5vw, 5rem); line-height: .8; letter-spacing: -.05em; font-feature-settings: "tnum"; }
+#cover .load { grid-column: 1 / -1; order: 3; margin-top: .7rem; color: rgba(255, 255, 255, .72); }
+#cover .line { grid-column: 1 / -1; order: 2; height: 6px; margin: 0; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .24); }
+#cover .line i { display: block; height: 100%; background: #ffc20e; border-radius: 3px; transform: translateX(-100%); transition: transform .28s cubic-bezier(.2, .7, .3, 1); }
 #cover.failed .line, #cover.failed .help, #cover.failed #cover-pct { visibility: hidden; }
 #cover.gone { opacity: 0; pointer-events: none; }
 #cover.gone .shade, #cover.gone .words { opacity: 0; }
-@media (max-aspect-ratio: 1/1) { #cover .shade { background: linear-gradient(0deg, rgba(16, 18, 22, .88) 12%, rgba(16, 18, 22, .5) 30%, rgba(16, 18, 22, 0) 48%); } }
 @media (prefers-reduced-motion: reduce) { #cover .line i { transition: none; } }
 </style>
 </head>
@@ -46,10 +47,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   <canvas aria-hidden="true"></canvas>
   <div class="shade"></div>
   <div class="words">
-    <h1>Ride Hyderabad</h1>
+    <div><p class="te" lang="te">హైదరాబాద్</p><h1>Ride Hyderabad</h1></div>
+    <span id="cover-pct" aria-hidden="true">0%</span>
     <p class="help"></p>
-    <div class="load"><span id="cover-text">Loading</span><span id="cover-pct" aria-hidden="true">0%</span></div>
     <p class="line" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></p>
+    <div class="load"><span id="cover-text">Loading</span></div>
   </div>
 </div>
 <script>
@@ -57,13 +59,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 (() => {
   const $ = (q, e = document) => e.querySelector(q), cover = $('#cover'), text = $('#cover-text'), pct = $('#cover-pct'), kerb = $('.line', cover), bar = $('i', kerb), map = $('canvas', cover)
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches
-  $('.help', cover).textContent = touch ? (Math.min(innerWidth, innerHeight) < 600 ? 'Hold a thumb anywhere to ride. Slide to steer, pull down to brake.' : 'Left thumb steers. Right thumb rides and brakes.') : 'W to ride, A and D to steer, S to brake. M opens the map.'
+// One thing at a time that is good to know. The first one is what everybody needs; the keys are drawn as keys.
+  const help = $('.help', cover), tips = touch ? (Math.min(innerWidth, innerHeight) < 600 ? ['Hold a thumb anywhere to ride. Slide to steer, pull down to brake.', 'A quick tap honks. In Hyderabad that is a greeting.', 'A second finger looks round.'] : ['Left thumb steers. Right thumb rides and brakes.', 'Tap the sun to change the time of day.', 'Tap the small map to choose where to go.'])
+    : ['[W] rides, [A] and [D] steer, [S] brakes. The mouse looks round.', '[H] honks. In Hyderabad that is a greeting.', '[R] puts you back on the road, wherever you got stuck.', '[T] takes you to the next moment of the day.', '[Space] is the handbrake. Hold it into a bend.', '[M] opens the map. Click any road to be shown the way.']
+  let tip = 0; const tell = () => { help.replaceChildren(...tips[tip].split(/(\[\w+\])/).filter(Boolean).map(p => { if (p[0] !== '[') return p; const k = document.createElement('kbd'); k.textContent = p.slice(1, -1); return k })); if (tip) { help.classList.remove('next'); void help.offsetWidth; help.classList.add('next') } }; tell()
+  const turn = setInterval(() => { if (cover.classList.contains('gone')) return clearInterval(turn); tip = (tip + 1) % tips.length; tell() }, 5200)
   // Where the ride begins: ?ll=lat,lon,heading or the same start as src/core/main.ts.
   const params = new URLSearchParams(location.search), AREAS = { miyapur: ['Miyapur', 'మియాపూర్', 17.495, 78.362, '17.493718,78.367953,265'], gachibowli: ['Gachibowli', 'గచ్చిబౌలి', 17.4425, 78.35, '17.450407,78.347192,130'], kondapur: ['Kondapur', 'కొండాపూర్', 17.468071926844253, 78.383, '17.462424,78.366985,3'], hafeezpet: ['Hafeezpet', 'హఫీజ్‌పేట్', 17.481951277695448, 78.37576917862388, '17.482301,78.369227,276'], erragadda: ['Erragadda', 'ఎర్రగడ్డ', 17.449566125709328, 78.4215643806726, '17.454769,78.434437,336'] } // as src/districts/
   const key = params.get('district'), here = Object.hasOwn(AREAS, key ?? '') ? AREAS[key] : null
   if (here) {
     document.title = 'Ride Hyderabad · ' + here[0]
-    $('h1', cover).textContent = here[0] + ' · ' + here[1]
+    $('h1', cover).textContent = here[0]; $('.te', cover).textContent = here[1]
   }
   let again; try { again = JSON.parse(sessionStorage.getItem(here ? 'hyd.again.' + key : 'hyd.again') || '{}').ll } catch {} // after a loss (src/core/rescue.ts) it goes on where it was
   const launch = params.get('ll') || again || (here ? here[4] : '17.4357,78.382439,126')

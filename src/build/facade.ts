@@ -4,7 +4,7 @@
 import { aoOn } from '../core/ao.ts'
 import { lampLight } from '../props/lightgrid.ts'
 import { DataTexture, DataUtils, DoubleSide, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, MeshStandardNodeMaterial, NearestFilter, NoColorSpace, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector4, type Material, type Texture } from 'three/webgpu'
-import { Fn, If, abs, attribute, bool, cameraPosition, clamp, cross, dFdx, dFdy, dot, float, floor, fract, frontFacing, fwidth, int, ivec2, log2, max, min, mix, modelScale, modelWorldMatrix, normalLocal, normalWorldGeometry, normalize, positionLocal, positionWorld, property, reflect, screenCoordinate, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uint, uniform, varying, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, If, abs, attribute, bool, cameraPosition, clamp, cross, dFdx, dFdy, dot, float, floor, fract, frontFacing, fwidth, int, ivec2, log2, max, min, mix, modelScale, modelWorldMatrix, normalLocal, normalWorldGeometry, normalize, positionLocal, positionWorld, property, reflect, screenCoordinate, select, sign, sin, smoothstep, step, texture, textureLoad, transformNormalToView, uint, uniform, varying, vec2, vec3, vec4, renderGroup } from 'three/tsl'
 import type { Ctx } from '../core/types.ts'
 import { BAL_K, BLANK_K, PAT, WX, WZ, RECESS, VENT_K } from './plan.ts'
 import { MODE } from './skin.ts'
@@ -51,8 +51,8 @@ export class CellFade {
 const cellHashN: any = (Fn as any)(([sd, i, k]: any[]) => { const h = sd.mul(uint(0x9E3779B1)).bitXor(i.add(int(1)).toUint().mul(uint(0x85EBCA6B))).bitXor(k.add(int(1)).toUint().mul(uint(0xC2B2AE35))).toVar(); h.assign(h.bitXor(h.shiftRight(uint(15))).mul(uint(0x2C1B3C6D))); h.assign(h.bitXor(h.shiftRight(uint(12))).mul(uint(0x297A2D39))); return h.bitXor(h.shiftRight(uint(15))) }).setLayout({ name: 'cellHashN', type: 'uint', inputs: [{ name: 'sd', type: 'uint' }, { name: 'i', type: 'int' }, { name: 'k', type: 'int' }] })
 export function makeMaterials(ctx: Ctx, fade: CellFade, signs: Texture) {
   /** Every board samples through this one node; index.ts gives it the finished atlas. It must exist before the shaders are first built. */
-  const signNode: any = texture(signs), /** full height of the lettering, texels */ signH: any = uniform(2048), /** 1 when the camera is high enough to look into roofs */ high: any = uniform(0)
-  const u = ctx.env.u as any, tab = table(), noise = noiseTex(), lit = uniform(new Vector4(0.6, 0.6, 1, 0.8))
+  const signNode: any = texture(signs), /** full height of the lettering, texels */ signH: any = (uniform(2048) as any).setGroup(renderGroup), /** 1 when the camera is high enough to look into roofs */ high: any = (uniform(0) as any).setGroup(renderGroup)
+  const u = ctx.env.u as any, tab = table(), noise = noiseTex(), lit = (uniform(new Vector4(0.6, 0.6, 1, 0.8)) as any).setGroup(renderGroup)
   const c2: any = attribute<'vec2'>('cell2', 'vec2'), code = c2.y.mul(65535).add(0.5).toUint()
   const weight = (off = false) => { const id = code.bitAnd(uint(8191)), t: any = textureLoad(fade.tex, ivec2(id.mod(uint(WX)).toInt(), id.div(uint(WX)).toInt())), l = code.shiftRight(uint(13)); void off; return select(l.equal(uint(0)), t.x, select(l.equal(uint(1)), t.y, select(l.equal(uint(2)), t.z, t.w))) as any }
   const inv = code.shiftRight(uint(13)).equal(uint(0)).or(code.shiftRight(uint(13)).equal(uint(3)))

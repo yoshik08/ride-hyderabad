@@ -3,7 +3,7 @@ import { pass, uniform, vec4 } from 'three/tsl'
 import type { Ctx } from './types'
 import { CityShadow, shadowSpec } from './shadows.ts'
 import { Ao } from './ao.ts'
-import { keepShaders, sendOnce } from './upload.ts'
+import { keepShaders, restStill, sendOnce } from './upload.ts'
 import { around } from './around.ts'
 import { develop, film } from '../sky/tone.ts'
 import { Glow } from '../sky/glow.ts'
@@ -36,6 +36,8 @@ export class Engine {
     if (this.backend === 'webgpu' && !cut.includes('lean')) this.lean(); if (ctx.quality.device) this.shed()
     if (!keepShaders(r)) console.warn('[engine] this three.js keeps its shaders another way: look at src/core/upload.ts')
     if (ctx.params.get('once') !== '0') sendOnce((r as any)._attributes) // ?once=0 is three.js' own way, for measuring
+    // ?rest=1, a trial: half a millisecond less on the main thread. Off, because of four places compared (tests/ui-same.mjs) two once differed by 1.5 and 3 % and another time not at all.
+    if (ctx.params.get('rest') === '1' && !restStill(r)) console.warn('[engine] this three.js looks after its objects another way: see src/core/upload.ts')
     try { this.timer = this.backend === 'webgpu' ? new (GPUTimer as any)(r) : null } catch { this.timer = null }
     this.resize(ctx.quality.p.pixelRatio * ctx.quality.scale)
   }

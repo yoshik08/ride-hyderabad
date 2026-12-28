@@ -13,7 +13,7 @@ import type { Dest, Nav } from './nav'
 import { tier } from './places'
 import { prefs } from './prefs'
 
-const KIND: Record<string, string> = { school: 'School', bus: 'Bus stop', arch: 'Arch', bridge: 'Bridge', lake: 'Lake', mall: 'Mall', office: 'Offices', hotel: 'Hotel', culture: 'Arts', homes: 'Homes', park: 'Park', temple: 'Temple', metro: 'Metro', food: 'Food and coffee', junction: 'Junction', point: 'Point on the map', seen: 'Place' }
+const KIND: Record<string, string> = { school: 'School', bus: 'Bus stop', arch: 'Arch', bridge: 'Bridge', lake: 'Lake', mall: 'Mall', office: 'Offices', hotel: 'Hotel', culture: 'Arts', homes: 'Homes', park: 'Park', temple: 'Temple', metro: 'Metro', food: 'Food and coffee', junction: 'Junction', point: 'Point on the map', quarter: 'Quarter', seen: 'Place' }
 /** The game's name for a place that is already on our map: its id there, our id here. */
 const SAME: Record<string, string> = { sattva: 'knowledge-city', inorbit: 'inorbit', bridge: 'cable-bridge', lake: 'durgam-cheruvu', itc: 'itc-kohenur', thub: 't-hub', tworks: 't-works', raidurg: 'metro-raidurg', ikea: 'ikea', mindspace: 'mindspace', towers: 'cyber-towers', gateway: 'cyber-gateway', 'hitec-metro': 'metro-hitec', shilparamam: 'shilparamam', shilpakala: 'shilpakala-vedika', timmidi: 'timmidkunta', sarath: 'sarat-city', police: 'commissionerate', biopark: 'biodiversity-park', 'dc-metro': 'metro-durgam', 'madhapur-metro': 'metro-madhapur', art: 'art-gallery', qualcomm: 'commerzone', vpark: 'tech-park' }
 export class FullMap implements Layer {
@@ -31,6 +31,7 @@ export class FullMap implements Layer {
   setFile(f: MapFile) { this.file = f; if (this.open) { this.fill(); this.draw() } }
   /** our places, and the ones the game knows that are not already there */
   private all(): Place[] { const own = this.file.places, more = game.pins.filter(p => p.kind === 'place' && !own.some(o => o.id === (SAME[p.id] ?? p.id))).map(p => ({ id: 'g-' + p.id, name: p.name, te: game.places.find(s => s.id === p.id)?.te, x: p.x, z: p.z, r: 40, kind: 'seen' })); return [...own, ...more] }
+  /** the quarters, for somebody who looks for one by name */ private quarters(): Place[] { return this.file.areas.filter(a => !a.hide).map(a => ({ id: 'q-' + a.name + a.x, name: a.name, te: a.te, x: a.x, z: a.z, r: 60, kind: 'quarter' })) }
   show(id?: string) {
     if (this.open) return; this.open = true; const p = this.ctx.player; if (!this.given) { this.given = true; this.map.full(this.canvas) }
     this.root.showModal(); this.s = Math.max(this.fit(), innerWidth > 760 ? .27 : .2); this.x = p.x; this.z = p.z; if (this.nav.dest) this.span(p.x, p.z, this.nav.dest.x, this.nav.dest.z); this.q.value = ''; this.pick = null; this.fill(); this.chosen(); this.draw(); if (matchMedia('(pointer: fine)').matches) this.stage.focus?.()
@@ -82,7 +83,7 @@ export class FullMap implements Layer {
   /** Redraws the card once the way is found. */ routed() { if (this.open) this.chosen() }
   private fill() {
     const q = this.q.value.trim().toLowerCase(), me = this.ctx.player, first = (p: Place) => q && p.name.toLowerCase().startsWith(q) ? 0 : 1
-    const all = this.all().filter(p => !q || p.name.toLowerCase().includes(q) || (p.te ?? '').includes(q) || p.keywords?.includes(q) || (KIND[p.kind] ?? '').toLowerCase().includes(q)).map(p => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => first(a.p) - first(b.p) || a.d - b.d)
+    const all = [...this.all(), ...q ? this.quarters() : []].filter(p => !q || p.name.toLowerCase().includes(q) || (p.te ?? '').includes(q) || p.keywords?.includes(q) || (KIND[p.kind] ?? '').toLowerCase().includes(q)).map(p => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => first(a.p) - first(b.p) || a.d - b.d)
     const row = ({ p, d }: { p: Place; d: number }) => h('li', h('button', { type: 'button', 'data-place': p.id, 'aria-pressed': String(this.pick?.id === p.id), onclick: () => this.choose(p) }, h('b', p.name), h('em', dist(d, prefs.units === 'mi')))), known = all.filter(a => tier(a.p) === 1), more = all.filter(a => tier(a.p) > 1)
     // Two groups, each from near to far; what somebody looked for comes in one.
     this.list.replaceChildren(...(!all.length ? [h('li.none', `Nothing here is called “${this.q.value.trim()}”. Click any road on the map to go there.`)] : q ? all.map(row) : [h('li.head', 'Well known'), ...known.map(row), h('li.head', 'More places'), ...more.map(row)]))
