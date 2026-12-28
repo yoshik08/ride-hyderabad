@@ -1,0 +1,136 @@
+{
+ "name": "Kondapur",
+ "about": "What only this area knows, for pipeline/area_bake.py. Metres round the middle of the area.",
+ "turns": [],
+ "labels": [
+  [
+   "Kondapur",
+   "కొండాపూర్",
+   -1900,
+   28
+  ],
+  [
+   "Kothaguda",
+   "కొత్తగూడ",
+   -1500,
+   628
+  ],
+  [
+   "HITEX",
+   "",
+   -900,
+   -232
+  ],
+  [
+   "Khanamet",
+   "",
+   -420,
+   148
+  ],
+  [
+   "Izzathnagar",
+   "",
+   -560,
+   328
+  ],
+  [
+   "KPHB Colony",
+   "",
+   900,
+   -752
+  ],
+  [
+   "Allapur",
+   "",
+   1650,
+   428
+  ]
+ ],
+ "streets": {
+  "Hitex Road": "హైటెక్స్ రోడ్డు",
+  "Gachibowli–Miyapur Road": "గచ్చిబౌలి - మియాపూర్ రోడ్డు"
+ },
+ "boards": [
+  [
+   "కొండాపూర్",
+   "Kondapur"
+  ],
+  [
+   "కేపీహెచ్‌బీ కాలనీ",
+   "KPHB Colony"
+  ],
+  [
+   "గచ్చిబౌలి - మియాపూర్ రోడ్డు",
+   "Gachibowli – Miyapur Road"
+  ],
+  [
+   "హైటెక్ సిటీ - కొండాపూర్ మెయిన్ రోడ్డు",
+   "HITEC City – Kondapur Main Road"
+  ],
+  [
+   "హైటెక్ సిటీ - కూకట్‌పల్లి మెయిన్ రోడ్డు",
+   "HITEC City – Kukatpally Main Road"
+  ],
+  [
+   "హైటెక్స్ రోడ్డు",
+   "Hitex Road"
+  ],
+  [
+   "వైట్‌ఫీల్డ్స్ రోడ్డు",
+   "Whitefields Road"
+  ],
+  [
+   "అల్లాపూర్ రోడ్డు",
+   "Allapur Road"
+  ],
+  [
+   "మసీదు బండ రోడ్డు",
+   "Masjid Banda Road"
+  ]
+ ],
+ "boardOf": [
+  [
+   "Miyapur",
+   2
+  ],
+  [
+   "Kondapur Main",
+   3
+  ],
+  [
+   "Kukatpally",
+   4
+  ],
+  [
+   "Hitex",
+   5
+  ],
+  [
+   "Whitefield",
+   6
+  ],
+  [
+   "llapur",
+   7
+  ],
+  [
+   "Masjid Banda",
+   8
+  ],
+  [
+   "KPHB",
+   1
+  ],
+  [
+   "Phase",
+   1
+  ]
+ ],
+ "boardSmall": 0,
+ "boardElse": 0,
+ "works": [],
+ "noTrees": {
+  "lines": [],
+  "points": []
+ }
+}

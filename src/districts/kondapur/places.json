@@ -1,0 +1,156 @@
+[
+ {
+  "id": "hitex-halls",
+  "name": "HITEX Exhibition Halls",
+  "te": "",
+  "kind": "culture",
+  "x": -951,
+  "z": -321,
+  "r": 130,
+  "src": "w1385069790",
+  "fact": "Exhibition halls in a row on their own ring of roads. The lanes inside are wider than most streets outside."
+ },
+ {
+  "id": "hicc",
+  "name": "Hyderabad International Convention Centre",
+  "te": "",
+  "kind": "culture",
+  "x": -1002,
+  "z": -521,
+  "r": 95,
+  "src": "w95971680",
+  "fact": "The convention hall stands wall to wall with a hotel, so nobody has to go out into the sun between two speeches."
+ },
+ {
+  "id": "novotel",
+  "name": "Novotel, Convention Centre",
+  "te": "",
+  "kind": "landmark",
+  "x": -1101,
+  "z": -496,
+  "r": 70,
+  "src": "w95972653",
+  "fact": "The hotel looks out over a small lake and a golf course."
+ },
+ {
+  "id": "hitec-rail",
+  "name": "HITEC City railway station",
+  "te": "",
+  "kind": "metro",
+  "x": 253,
+  "z": -193,
+  "r": 60,
+  "src": "n1425916857",
+  "fact": "A station of the ordinary railway, not of the metro. The road to Kukatpally crosses the tracks beside it."
+ },
+ {
+  "id": "bus-depot",
+  "name": "Kondapur Bus Depot",
+  "te": "",
+  "kind": "bus",
+  "x": -2008,
+  "z": 293,
+  "r": 70,
+  "src": "w115108010",
+  "fact": "Where the city buses of this side sleep, next to a small lake."
+ },
+ {
+  "id": "kims",
+  "name": "KIMS Hospital, Kondapur",
+  "te": "",
+  "kind": "health",
+  "x": -1620,
+  "z": 213,
+  "r": 40,
+  "src": "n4679716389",
+  "fact": "One of a row of hospitals on the road from Kothaguda to Miyapur."
+ },
+ {
+  "id": "yashoda",
+  "name": "Yashoda Hospitals",
+  "te": "",
+  "kind": "health",
+  "x": 125,
+  "z": 642,
+  "r": 60,
+  "src": "n11770993380",
+  "fact": "The large hospital on the way from Cyber Towers to Kukatpally."
+ },
+ {
+  "id": "annamayya",
+  "name": "Annamayya Concert Bhavan",
+  "te": "",
+  "kind": "culture",
+  "x": -722,
+  "z": 819,
+  "r": 40,
+  "src": "w90337179",
+  "fact": "Named after Annamacharya, a poet of the fifteenth century whose Telugu songs are still sung."
+ },
+ {
+  "id": "mullakathuva",
+  "name": "Mullakathuva Cheruvu",
+  "te": "",
+  "kind": "lake",
+  "x": 529,
+  "z": 94,
+  "r": 110,
+  "src": "w29050686",
+  "fact": "Cheruvu is Telugu for a lake that people have made to keep the rain."
+ },
+ {
+  "id": "saibaba-kondapur",
+  "name": "Kondapur Saibaba Temple",
+  "te": "",
+  "kind": "temple",
+  "x": -1922,
+  "z": 591,
+  "r": 35,
+  "src": "n6949241811",
+  "fact": "It lies in the lanes behind the main road. Thursday is the day of Sai Baba."
+ },
+ {
+  "id": "vidya-mandir",
+  "name": "Maharishi Vidya Mandir School",
+  "te": "మహర్షి విద్యా మందిర్",
+  "kind": "school",
+  "x": -1369,
+  "z": -182,
+  "r": 70,
+  "src": "w186643394",
+  "fact": "A school with its own large ground, between Kondapur and the exhibition halls."
+ },
+ {
+  "id": "icon-studios",
+  "name": "The Icon Studios",
+  "te": "",
+  "kind": "culture",
+  "x": 1399,
+  "z": 571,
+  "r": 40,
+  "src": "w1200050887",
+  "fact": "A studio in the lanes towards Allapur. Somebody in here is always waiting for the light."
+ },
+ {
+  "id": "pranava",
+  "name": "Pranava Business Park",
+  "te": "",
+  "kind": "landmark",
+  "x": -1616,
+  "z": 746,
+  "r": 50,
+  "src": "w1409503944",
+  "fact": "Offices at the Kothaguda junction, where a flyover and an underpass cross."
+ },
+ {
+  "id": "butterfly-park",
+  "name": "Butterfly Theme Park",
+  "te": "",
+  "kind": "park",
+  "x": 1237,
+  "z": -853,
+  "r": 60,
+  "src": "w1419428231",
+  "fact": "A park in Kukatpally Housing Board Colony that was made for butterflies."
+ }
+]

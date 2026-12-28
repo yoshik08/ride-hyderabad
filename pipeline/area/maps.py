@@ -32,7 +32,7 @@ def maps():
             b = ring.bounds
             if geo.TX0 - 20 < b[0] and b[2] < geo.TX1 + 20 and geo.TZ0 - 20 < b[1] and b[3] < geo.TZ1 + 20: parks.append(flat(ring))
     text(HERE/'map.json', dict(places=places, areas=[dict(name=n, te=t, x=x, z=z, pull=0) for n, t, x, z in A['labels']],
-                               water=[flat(w['poly'].exterior) for w in level['water']], parks=parks, metro=[], streets=A['streets']))
+                               water=[flat(q.exterior) for w in level['water'] for q in getattr(w['poly'], 'geoms', [w['poly']])], parks=parks, metro=[], streets=A['streets']))
     outlines = [b['p'] for b in json.loads((WORLD/'buildings/all.json').read_text(encoding='utf8')) if 2 < len(b['p']) < 256]
     buf = bytearray(struct.pack('<H', len(outlines)))
     for p in outlines: buf += struct.pack('<B', len(p)) + np.round(np.asarray(p)*8).astype('<i2').tobytes()

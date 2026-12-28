@@ -14,7 +14,7 @@ const livePublic = (): Plugin => ({
     const root = join(server.config.root, 'public')
     server.middlewares.use((req, res, next) => {
       let path = ''; try { path = decodeURIComponent((req.url ?? '').split('?')[0]) } catch { return next() }
-      if (!/^\/(world|miyapur|gachibowli|assets)\//.test(path)) return next()
+      if (!/^\/(world|miyapur|gachibowli|kondapur|assets)\//.test(path)) return next()
       const file = normalize(join(root, path)); if (!file.startsWith(root + sep)) { res.statusCode = 403; return res.end() }
       stat(file).then(s => {
         if (!s.isFile()) throw new Error('not a file')

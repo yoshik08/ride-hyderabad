@@ -1,12 +1,13 @@
 // Which part of Hyderabad this page holds. The city is a list of areas that lie side by side in one coordinate system (that of HITEC City) and on one grid of tiles; each has its files in a folder of its
 // own (docs/ONE-CITY.md). Named workers see the same areas as the page, even though their module URL has a different query string.
 import gachibowli from './gachibowli.json' with { type: 'json' }
+import kondapur from './kondapur.json' with { type: 'json' }
 import miyapur from './miyapur.json' with { type: 'json' }
 /** Where a ride begins. '' is HITEC City. */
-export type District = '' | 'miyapur' | 'gachibowli'
+export type District = '' | 'miyapur' | 'gachibowli' | 'kondapur'
 export interface Box { x0: number; x1: number; z0: number; z1: number }
 export interface Area {
-  id: 'hitec' | 'gachibowli' | 'miyapur'; district: District; name: string; te: string
+  id: 'hitec' | 'gachibowli' | 'kondapur' | 'miyapur'; district: District; name: string; te: string
   /** folder under public/, '' for HITEC City with its files in world/ and assets/ */ root: string
   /** where one can ride, world metres */ bounds: Box
   /** first and last tile it brings, both ways: i0, i1, j0, j1 */ tiles: readonly [number, number, number, number]
@@ -16,13 +17,15 @@ const HITEC: Area = { id: 'hitec', district: '', name: 'HITEC City', te: 'హై
 const [GX, GZ] = gachibowli.shift, seam = gachibowli.seam.x
 // From the seam westwards; the seam itself is no border: tools/areas/join.mjs drew the strip up to it.
 const WEST: Area = { id: 'gachibowli', district: 'gachibowli', name: 'Gachibowli', te: 'గచ్చిబౌలి', root: 'gachibowli/', bounds: { x0: GX + gachibowli.bounds.x0, x1: seam, z0: GZ + gachibowli.bounds.z0, z1: GZ + gachibowli.bounds.z1 }, tiles: [-19, -10, -7, 3], shift: [GX, GZ] }
-// Not joined yet: Kondapur lies between. It is still a world of its own, round its own middle.
+// From HITEC City's northern edge on, as wide as HITEC City; tools/areas/join-north.mjs.
+const [KX, KZ] = kondapur.shift, KOND: Area = { id: 'kondapur', district: 'kondapur', name: 'Kondapur', te: 'కొండాపూర్', root: 'kondapur/', bounds: { x0: KX + kondapur.bounds.x0, x1: KX + kondapur.bounds.x1, z0: KZ + kondapur.bounds.z0, z1: kondapur.seam.z }, tiles: [-9, 8, -17, -11], shift: [KX, KZ] }
+// Not joined yet: Hafeezpet lies between. It is still a world of its own, round its own middle.
 const NORTH: Area = { id: 'miyapur', district: 'miyapur', name: 'Miyapur', te: 'మియాపూర్', root: 'miyapur/', bounds: miyapur.bounds, tiles: [-7, 6, -4, 3], shift: [0, 0] }
-export const AREAS: readonly Area[] = [HITEC, WEST, NORTH]
+export const AREAS: readonly Area[] = [HITEC, WEST, KOND, NORTH]
 export const DISTRICTS: readonly { id: District; name: string; te: string }[] = AREAS.map(a => ({ id: a.district, name: a.name, te: a.te }))
 export function districtOf(search: string): District { const d = new URLSearchParams(search).get('district'); return DISTRICTS.find(q => q.id === d)?.id ?? '' }
 /** The areas a page holds: what lies together with its start. `only`: HITEC City alone, for measuring what its neighbours cost (?areas=hitec). */
-export const together = (d: District, only = false): readonly Area[] => d === 'miyapur' ? [NORTH] : only ? [HITEC] : [HITEC, WEST]
+export const together = (d: District, only = false): readonly Area[] => d === 'miyapur' ? [NORTH] : only ? [HITEC] : [HITEC, WEST, KOND]
 /** Keep deliberate rendering choices and temporary saves when changing
  * maps. A location, camera pose or job belongs to the old map. */
 export function linkTo(id: District, search: string) {
@@ -35,11 +38,11 @@ export function linkTo(id: District, search: string) {
   return to.size ? './?' + to : './'
 }
 const page = typeof document !== 'undefined', worker = page || typeof self === 'undefined' ? '' : self.name ?? ''
-export const DISTRICT: District = page ? districtOf(location.search) : worker.startsWith('hyd:miyapur') ? 'miyapur' : worker.startsWith('hyd:gachibowli') ? 'gachibowli' /* tests */ : ''
+export const DISTRICT: District = page ? districtOf(location.search) : worker.startsWith('hyd:miyapur') ? 'miyapur' : worker.startsWith('hyd:gachibowli') ? 'gachibowli' /* tests */ : worker.startsWith('hyd:kondapur') ? 'kondapur' : ''
 /** The areas this page (or worker) holds; the first one is the one whose ways of loading the others follow. */
 export const LAND: readonly Area[] = together(DISTRICT, page ? new URLSearchParams(location.search).get('areas') === 'hitec' : worker.startsWith('hyd:hitec'))
 export const here = (id: Area['id']) => LAND.some(a => a.id === id)
-export const MIYAPUR = here('miyapur'), GACHIBOWLI = here('gachibowli'), HITEC_CITY = here('hitec')
+export const MIYAPUR = here('miyapur'), GACHIBOWLI = here('gachibowli'), KONDAPUR = here('kondapur'), HITEC_CITY = here('hitec')
 /** A page without HITEC City: what is known only about that area is left out. */
 export const SECTION = !HITEC_CITY
 /** Middle of an area: add it to the metres in which its handmade things are written. */
@@ -66,5 +69,7 @@ export const STARTS: Record<District, { lat: number; lon: number; heading: numbe
   miyapur: { lat: 17.493718, lon: 78.367953, heading: 265 },
   // Old Bombay Road by the stadium, riding south-east into Gachibowli
   gachibowli: { lat: 17.450407, lon: 78.347192, heading: 130 },
+  // The road to Miyapur at the Kothaguda junction, riding north into Kondapur
+  kondapur: { lat: 17.4634, lon: 78.3666, heading: 5 },
 }
 export const start = STARTS[DISTRICT]

@@ -1,5 +1,5 @@
 // Puts Gachibowli beside HITEC City: one coordinate system, one tile grid, one road network, no step at the seam.   node tools/areas/join.mjs
-//   in   data/areas/gachibowli   the area as pipeline/gachibowli_bake.py leaves it, in its own metres
+//   in   data/areas/gachibowli   the area as pipeline/area_bake.py leaves it, in its own metres
 //        data/areas/hitec        what this tool changes at the west rim of public/world, as it was before (made at the first run)
 //   out  public/gachibowli       the same files in the metres and on the tiles of HITEC City
 //        public/world            only what lies west of the seam (x < -2230): ten and a half tiles of ground, and the houses, trees and lamps there, which now come from Gachibowli
@@ -7,14 +7,14 @@
 // Heights differ by -1.0 to +1.6 m: Gachibowli is bent to HITEC City's height at the seam, and the bend dies away over `blend` metres. HITEC City itself is not bent.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import sharp from 'sharp'
-import { fan, Grid, half, json, meshBytes, own, propsBytes, read, readMesh, readProps, TILE, tiled, write, writeJson } from './formats.mjs'
+import { fan, Grid, half, json, meshBytes, own, propsBytes, read, readMesh, readProps, seamAt, TILE, tiled, write, writeJson } from './formats.mjs'
 import { packPlants, unpackPlants } from '../../src/veg/pack.ts'
 import { PROP0, PROPS } from '../../src/core/kinds.ts'
-import { SURFACES } from '../../src/core/surfaces.ts'
 import { meanColour } from '../../src/ground/looks.ts'
-const ROOT = new URL('../../', import.meta.url).pathname; process.chdir(ROOT)
+process.chdir(fileURLToPath(new URL('../../', import.meta.url)))
 const about = json('src/districts/gachibowli.json'), IN = 'data/areas/gachibowli', OUT = 'public/gachibowli', HW = 'public/world', KEEP = 'data/areas/hitec'
 const [SX, SZ] = about.shift, X = about.seam.x, L = about.seam.blend, B = about.bounds, note = (...a) => console.log(...a)
 /** Ground of the horizon round the area, 128 m apart, joined to its own ground at the rim (far_bake.py): for the part of its outermost tiles that the bake does not reach. */
@@ -49,14 +49,7 @@ note('heights', nx, 'x', nz, 'bend', Math.min(...bend).toFixed(2), 'to', Math.ma
 
 // ---- ground, paint and surfaces, cut anew into the tiles of the city
 const moved = t => t.map(v => { const x = v[0] + SX, z = v[2] + SZ; return [x, v[1] + lift(x, z), z, ...v.slice(3)] })
-/** A short wall down from every edge that lies on the seam: where a kerb of one side meets the road of the other nobody looks under the ground. */
-const lips = tris => tris.flatMap(t => [0, 1, 2].flatMap(k => { const a = t[k], b = t[(k + 1) % 3]; if (Math.abs(a[0] - X) > .003 || Math.abs(b[0] - X) > .003 || Math.abs(a[2] - b[2]) < .01) return []; const side = v => { const c = v.slice(); c[5] = t[(k + 2) % 3][0] > X ? -127 : 127; c[6] = 0; return c }, low = v => { const c = side(v); c[1] -= .45; return c }; return [[side(a), side(b), low(b)], [side(a), low(b), low(a)]] }))
-/** Both sides end on exactly the same line at the seam: at the height of HITEC City's ground there, plus what the surface stands above it, with a corner at every metre and wherever the other side has one (`marks`). Otherwise a hairline shows. */
-const RAISE = new Map(SURFACES.map(s => [s.id, s.raise])), onSeam = v => Math.abs(v[0] - X) < .003, welded = (tris, marks) => tris.flatMap(t => {
-  const k = [0, 1, 2].find(k => onSeam(t[k]) && onSeam(t[(k + 1) % 3]) && Math.abs(t[k][2] - t[(k + 1) % 3][2]) > .01); if (k === undefined) return [t]
-  const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], lo = Math.min(a[2], b[2]), hi = Math.max(a[2], b[2]), cuts = marks.filter(z => z > lo + 1e-4 && z < hi - 1e-4).map(z => { const f = (z - a[2]) / (b[2] - a[2]), v = a.map((q, i) => i === 3 || i === 8 ? q : q + (b[i] - q) * f); v[0] = X; v[2] = z; return [f, v] }).sort((p, q) => p[0] - q[0]).map(q => q[1]), line = [a, ...cuts, b]
-  return line.slice(1).map((v, i) => [line[i], v, c])
-}).map(t => t.map(v => { if (!onSeam(v)) return v; const y = H.at(X, v[2]) + (RAISE.get(v[3]) ?? 0); if (Math.abs(v[1] - y) > .07) return v; const c = v.slice(); c[1] = y; return c }))
+const { lips, welded, snap, marksOf } = seamAt(0, X, (x, z) => H.at(x, z))
 for (const kind of ['ground', 'paint']) {
   const all = []; for (let i = -5; i <= 4; i++) for (let j = -5; j <= 4; j++) for (const t of readMesh(`${IN}/world/${kind}/t_${i}_${j}.bin`, i, j)) { const p = half(moved(t), 0, X, -1); if (p.length > 2) all.push(...fan(p)) }
   if (kind === 'ground') { // open ground between the end of the bake and the end of its tiles, on squares of 16 m
@@ -69,8 +62,8 @@ for (const kind of ['ground', 'paint']) {
     if (i < -9) { write(`${OUT}/world/${kind}/t_${k}.bin`, meshBytes(l, i, j), true); n++; continue }
     const f = `${kind}/t_${k}.bin`, old = existsSync(`${HW}/${f}`) || existsSync(`${KEEP}/${f}.gz`) ? readMesh(before(f), i, j) : [], stay = []
     for (const t of old) for (const p of [half(t, 0, X, 1), half(half(t, 0, X, -1), 2, T.z0, -1), half(half(t, 0, X, -1), 2, T.z1, 1)]) if (p.length > 2) stay.push(...fan(p))
-    const fine = z => j * TILE + Math.round((z - j * TILE) / TILE * 65535) / 65535 * TILE /* the steps in which the file keeps places: both sides have to round alike */, snap = t => t.map(v => { if (!onSeam(v)) return v; const c = v.slice(); c[0] = X; c[2] = fine(v[2]); return c }); if (kind === 'ground') { for (const q of [stay, l]) q.forEach((t, k) => { q[k] = snap(t) }) }
-    const marks = [...new Set([...[...stay, ...l].flat().filter(onSeam).map(v => v[2]), ...Array.from({ length: 257 }, (_, k) => fine(j * TILE + k))])], A = kind === 'ground' ? welded(stay, marks) : stay, C = kind === 'ground' ? welded(l, marks) : l, both = [...A, ...C]; if (kind === 'ground') both.push(...lips(A), ...lips(C)); write(`${HW}/${f}`, meshBytes(both, i, j), true)
+    if (kind === 'ground') for (const q of [stay, l]) q.forEach((t, k) => { q[k] = snap(t, j) })
+    const marks = marksOf([stay, l], j), A = kind === 'ground' ? welded(stay, marks) : stay, C = kind === 'ground' ? welded(l, marks) : l, both = [...A, ...C]; if (kind === 'ground') both.push(...lips(A), ...lips(C)); write(`${HW}/${f}`, meshBytes(both, i, j), true)
   }
   if (kind === 'paint') for (let i = Math.floor(T.x0 / TILE); i < -9; i++) for (let j = Math.floor(T.z0 / TILE); j <= Math.floor(T.z1 / TILE); j++) if (!tiles.has(i + '_' + j)) write(`${OUT}/world/paint/t_${i}_${j}.bin`, meshBytes([], i, j), true) // no lines there; the file says so, instead of an error
   note(kind, n, 'tiles,', all.length, 'triangles')
@@ -242,3 +235,4 @@ copyFileSync(IN + '/city-intro.bin', OUT + '/city-intro.bin')
 const files = (dir, at = '') => readdirSync(dir + at, { withFileTypes: true }).flatMap(f => f.isDirectory() ? files(dir, at + '/' + f.name) : [at + '/' + f.name]), entry = p => [statSync(p).size, createHash('sha1').update(readFileSync(p)).digest('hex').slice(0, 12)]
 { const m = json(HW + '/manifest.json'), some = Object.values(m.files)[0]; note('manifest entry', JSON.stringify(some)); for (const f of files(HW + '/')) { const k = f.replace(/^\//, ''); if (m.files[k] && m.files[k][0] !== statSync(`${HW}/${k}`).size || /^(ground|paint|surf)\/t_-9_/.test(k) || /decks|roads\.json|all\.json|plants_all|props\.bin/.test(k)) if (m.files[k]) m.files[k] = entry(`${HW}/${k}`) } writeFileSync(HW + '/manifest.json', JSON.stringify(m)) }
 writeJson(OUT + '/world/manifest.json', { files: Object.fromEntries(files(OUT + '/world').map(f => f.replace(/^\//, '')).filter(f => f !== 'manifest.json').sort().map(f => [f, entry(`${OUT}/world/${f}`)])) })
+await import('./join-north.mjs')

@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
+import { SURFACES } from '../../src/core/surfaces.ts'
 export const TILE = 256
 export const read = p => { const b = readFileSync(p); return b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b }
 export const own = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)
@@ -64,4 +65,21 @@ export function propsBytes(rows) {
   const by = new Map(); for (const r of rows) { const i = Math.floor(r[1] / TILE), j = Math.floor(r[3] / TILE), k = i + '_' + j, l = by.get(k); if (l) l[2].push(r); else by.set(k, [i, j, [r]]) }
   const T = [...by.values()], n = rows.length, out = Buffer.alloc(12 + T.length * 8 + n * 20); out.write('PRP1', 0, 'latin1'); out.writeUInt32LE(n, 4); out.writeUInt32LE(T.length, 8); let o = 12; for (const [i, j, l] of T) { out.writeInt16LE(i, o); out.writeInt16LE(j, o + 2); out.writeUInt32LE(l.length, o + 4); o += 8 }
   const c = k => o + n * 4 + n * 2 * k; let q = 0; for (const [i, j, l] of T) for (const r of l) { out.writeFloatLE(r[7], o + q * 4); out.writeUInt16LE(r[0], c(0) + q * 2); out.writeUInt16LE(Math.round((r[1] / TILE - i) * 65535), c(1) + q * 2); out.writeUInt16LE(Math.round((r[3] / TILE - j) * 65535), c(2) + q * 2); out.writeInt16LE(Math.round(r[2] * 100), c(3) + q * 2); [4, 5, 6].forEach(k => out.writeUInt16LE(r[k], c(k) + q * 2)); out.writeInt16LE(r[8], c(7) + q * 2); q++ } return out
+}
+/** Tools for ground that is cut along a seam: the line where coordinate `axis` (0 x, 2 z) is `at`. `height`: the ground there, which both sides take over. */
+export function seamAt(axis, at, height) {
+  const o = 2 - axis, on = v => Math.abs(v[axis] - at) < .003, RAISE = new Map(SURFACES.map(s => [s.id, s.raise]))
+  /** the steps in which a tile keeps places along the seam: both sides have to round alike. `j`: number of the tile along the seam */ const fine = (z, j) => j * TILE + Math.round((z - j * TILE) / TILE * 65535) / 65535 * TILE
+  return {
+    snap: (t, j) => t.map(v => { if (!on(v)) return v; const c = v.slice(); c[axis] = at; c[o] = fine(v[o], j); return c }),
+    /** Corners along the seam: a metre apart and wherever one of the sides has one. */ marksOf: (sides, j) => [...new Set([...sides.flat().flat().filter(on).map(v => v[o]), ...Array.from({ length: 257 }, (_, k) => fine(j * TILE + k, j))])],
+    /** Both sides end on exactly the same line: at the height of the ground there, plus what the surface stands above it, with a corner at every mark. Otherwise a hairline shows. */
+    welded: (tris, marks) => tris.flatMap(t => {
+      const k = [0, 1, 2].find(k => on(t[k]) && on(t[(k + 1) % 3]) && Math.abs(t[k][o] - t[(k + 1) % 3][o]) > .01); if (k === undefined) return [t]
+      const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], lo = Math.min(a[o], b[o]), hi = Math.max(a[o], b[o]), cuts = marks.filter(z => z > lo + 1e-4 && z < hi - 1e-4).map(z => { const f = (z - a[o]) / (b[o] - a[o]), v = a.map((q, i) => i === 3 || i === 8 ? q : q + (b[i] - q) * f); v[axis] = at; v[o] = z; return [f, v] }).sort((p, q) => p[0] - q[0]).map(q => q[1]), line = [a, ...cuts, b]
+      return line.slice(1).map((v, i) => [line[i], v, c])
+    }).map(t => t.map(v => { if (!on(v)) return v; const y = height(...(axis ? [v[0], at] : [at, v[2]])) + (RAISE.get(v[3]) ?? 0); if (Math.abs(v[1] - y) > .07) return v; const c = v.slice(); c[1] = y; return c })),
+    /** A short wall down from every edge that lies on the seam: where a kerb of one side meets the road of the other nobody looks under the ground. */
+    lips: tris => tris.flatMap(t => [0, 1, 2].flatMap(k => { const a = t[k], b = t[(k + 1) % 3]; if (!on(a) || !on(b) || Math.abs(a[o] - b[o]) < .01) return []; const side = v => { const c = v.slice(); c[5] = c[6] = 0; c[axis ? 6 : 5] = t[(k + 2) % 3][axis] > at ? -127 : 127; return c }, low = v => { const c = side(v); c[1] -= .45; return c }; return [[side(a), side(b), low(b)], [side(a), low(b), low(a)]] })),
+  }
 }
