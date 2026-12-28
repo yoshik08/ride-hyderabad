@@ -36,4 +36,4 @@ node tools/areas/join.mjs                                    # into public/, wit
 
 ## Checks
 
-`tests/seam-north.test.ts` rides over the seam on 52 streets with every vehicle, `tests/kondapur-game.test.ts` checks that every place and errand can be reached and left again.
+`tests/seam-kondapur.test.ts` rides over the seam on 52 streets with every vehicle, `tests/north-game.test.ts` checks that every place and errand can be reached and left again.

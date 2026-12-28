@@ -336,3 +336,15 @@ Times between the callbacks of the browser.
 Inside HITEC City, one after the other: whole city 90 pictures a second, `areas=hitec` 91, before the join (c11e337) 87. Graphics memory of the machine 2,347 MB with the whole city, 2,041 with HITEC City alone, of 4,096; the engine counts 959 and 872 MB.
 
 - **Open:** the long picture by the mall. It comes on the first pass only; `areas=hitec` and the old version have one of 39 ms there. The main thread is idle, no special upload just before it.
+
+## 29 December 2026, night: over the seam between Kondapur and Hafeezpet, same machine and test, four areas loaded
+
+| ride | pictures a second | p99 | longest | at the seam: pictures a second, longest |
+|---|---|---|---|---|
+| road to Miyapur, north, first pass (two starts) | 119, 118 | 16.6 | 56, 44 | 123, 28 and 121, 17 |
+| the same again without loading anew | 111, 110 | 16.7 | 22, 28 | 112, 22 and 112, 28 |
+| link road, north | 99 | 16.7 | 28 | 101, 22 |
+| inside Hafeezpet | 91 | 16.8 | 22 | |
+| inside HITEC City | 95 | 16.7 | 45 | |
+
+"ready" 18.5 to 20.0 s; with two areas it was 17.9. 21 crossings of the western and of the northern seam leave nothing behind: 533 to 534 MB and 538 to 537 MB of memory in the page (after 6 and after 21, `GPU=1`).

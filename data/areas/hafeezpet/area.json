@@ -1,0 +1,96 @@
+{
+ "name": "Hafeezpet",
+ "about": "What only this area knows, for pipeline/area_bake.py. Metres round the middle of the area.",
+ "turns": [],
+ "labels": [
+  [
+   "Hafeezpet",
+   "హఫీజ్‌పేట్",
+   -1350,
+   40
+  ],
+  [
+   "Vasantha City",
+   "",
+   -156,
+   374
+  ],
+  [
+   "Malaysian Township",
+   "",
+   1395,
+   250
+  ],
+  [
+   "KPHB Colony",
+   "కేపీహెచ్‌బీ కాలనీ",
+   1300,
+   -250
+  ],
+  [
+   "Prajay Megapolis",
+   "",
+   519,
+   60
+  ]
+ ],
+ "streets": {
+  "Gachibowli - Miyapur Highway": "గచ్చిబౌలి - మియాపూర్ రోడ్డు",
+  "Hafeezpet Flyover": "హఫీజ్‌పేట్ ఫ్లైఓవర్"
+ },
+ "boards": [
+  [
+   "హఫీజ్‌పేట్",
+   "Hafeezpet"
+  ],
+  [
+   "కేపీహెచ్‌బీ కాలనీ",
+   "KPHB Colony"
+  ],
+  [
+   "గచ్చిబౌలి - మియాపూర్ రోడ్డు",
+   "Gachibowli–Miyapur Road"
+  ],
+  [
+   "హఫీజ్‌పేట్ - హైటెక్ లింక్ రోడ్డు",
+   "Hafeezpet–HITEC Link Road"
+  ],
+  [
+   "హైటెక్ సిటీ - కూకట్‌పల్లి మెయిన్ రోడ్డు",
+   "HITEC City–Kukatpally Main Road"
+  ]
+ ],
+ "boardOf": [
+  [
+   "Miyapur",
+   2
+  ],
+  [
+   "Flyover",
+   2
+  ],
+  [
+   "Link Road",
+   3
+  ],
+  [
+   "Kukatpally",
+   4
+  ],
+  [
+   "KPHB",
+   1
+  ],
+  [
+   "Phase",
+   1
+  ]
+ ],
+ "boardSmall": 0,
+ "boardElse": 0,
+ "works": [],
+ "noTrees": {
+  "lines": [],
+  "points": []
+ }
+}

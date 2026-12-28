@@ -59,7 +59,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches
   $('.help', cover).textContent = touch ? (Math.min(innerWidth, innerHeight) < 600 ? 'Hold a thumb anywhere to ride. Slide to steer, pull down to brake.' : 'Left thumb steers. Right thumb rides and brakes.') : 'W to ride, A and D to steer, S to brake. M opens the map.'
   // Where the ride begins: ?ll=lat,lon,heading or the same start as src/core/main.ts.
-  const params = new URLSearchParams(location.search), AREAS = { miyapur: ['Miyapur', 'మియాపూర్', 17.495, 78.362, '17.493718,78.367953,265'], gachibowli: ['Gachibowli', 'గచ్చిబౌలి', 17.4425, 78.35, '17.450407,78.347192,130'], kondapur: ['Kondapur', 'కొండాపూర్', 17.468071926844253, 78.383, '17.4634,78.3666,5'] } // as src/districts/
+  const params = new URLSearchParams(location.search), AREAS = { miyapur: ['Miyapur', 'మియాపూర్', 17.495, 78.362, '17.493718,78.367953,265'], gachibowli: ['Gachibowli', 'గచ్చిబౌలి', 17.4425, 78.35, '17.450407,78.347192,130'], kondapur: ['Kondapur', 'కొండాపూర్', 17.468071926844253, 78.383, '17.4634,78.3666,5'], hafeezpet: ['Hafeezpet', 'హఫీజ్‌పేట్', 17.481951277695448, 78.37576917862388, '17.482333,78.369231,276'] } // as src/districts/
   const key = params.get('district'), here = Object.hasOwn(AREAS, key ?? '') ? AREAS[key] : null
   if (here) {
     document.title = 'Ride Hyderabad · ' + here[0]

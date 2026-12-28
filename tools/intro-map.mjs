@@ -2,7 +2,7 @@
 // Real footprints, heights, roads and water, rounded to half a metre. All numbers are zigzag varints, points are steps from the one before; index.html reads it.
 import fs from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-const local = process.argv.find(a => /^--(miyapur|gachibowli|kondapur)$/.test(a))?.slice(2) ?? ''
+const local = process.argv.find(a => /^--(miyapur|gachibowli|kondapur|hafeezpet)$/.test(a))?.slice(2) ?? ''
 // an area of the joined city lies in data/areas, in its own metres
 const own = local && fs.existsSync(new URL(`../data/areas/${local}/area.json`, import.meta.url)) ? `../data/areas/${local}/` : `../public/${local}/`, unzip = b => b[0] === 0x1f && b[1] === 0x8b ? gunzipSync(b) : b
 const W = new URL(local ? own + 'world/' : '../public/world/', import.meta.url), J = f => JSON.parse(fs.readFileSync(new URL(f, W), 'utf8'))

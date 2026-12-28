@@ -9,15 +9,15 @@ import { HITEC_CITY } from '../districts/active.ts'
 import { PLANTS } from './kinds.ts'
 
 /** metres a texel */ export const STEP = 2
-/** as wide as the city, rounded up so that both the map and the coarser stack have whole texels */ const X0 = BOUNDS.x1 - Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 4) * 4
-export const MAP = { x0: X0, z0: BOUNDS.z0, w: (BOUNDS.x1 - X0) / STEP, h: (BOUNDS.z1 - BOUNDS.z0) / STEP }
+/** as wide and as high as the city, rounded up so that both the map and the coarser stack have whole texels */ const X0 = BOUNDS.x1 - Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 4) * 4, Z0 = BOUNDS.z1 - Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 4) * 4
+export const MAP = { x0: X0, z0: Z0, w: (BOUNDS.x1 - X0) / STEP, h: (BOUNDS.z1 - Z0) / STEP }
 /** Byte codes. r: metres to the nearest wall, negative inside. g and b: height above sea level less 560 m. a: number of the look. */
 export const DIST = { lo: -8, per: 8 }, HIGH = { lo: -18, per: 4 / 3 }
 /** Cells of the coarse map of the highest roof, for leaving early. */ export const COARSE = 64
 /** The stack for long strides: layer k holds the metres to the nearest house whose roof lies higher than rung k (layer 0: any house), a little less than the
  * truth so a stride never lands behind a wall. A ray that climbs over low houses only has to mind the towers. Rungs lie closer together low down, where most roofs are:
  * 24, 32, 42, 55, 71, 91, 116 m above the zero of the heights (the street lies between 0 and 50). */
-export const STACK = { step: 4, w: MAP.w / 2, h: Math.ceil(MAP.h / 2), n: 8, per: 2, base: 24, grow: 0.0325 }
+export const STACK = { step: 4, w: MAP.w / 2, h: MAP.h / 2, n: 8, per: 2, base: 24, grow: 0.0325 }
 export const rung = (k: number) => k < 1 ? HIGH.lo : STACK.base + (2 ** ((k - 1) / 3) - 1) / STACK.grow
 export const LOOKS = 256
 export interface House { id: string; p: [number, number][]; holes?: [number, number][][]; y: number; h: number; lv: number; use: string; style: StyleId; seed: number; col: number }

@@ -35,9 +35,9 @@ npm run dev        # then open http://127.0.0.1:5199
 
 To just play, use `npm run play` instead of the last line: it builds the game when something has changed, which takes less than a minute, and prints the address to open, http://127.0.0.1:5190.
 
-HITEC City, Gachibowli and Kondapur are one city: ride west along Old Bombay Road, DLF Road or over the Gachibowli flyover into Gachibowli, or north on the Gachibowli-Miyapur Road or Hitex Road into Kothaguda and [Kondapur](docs/KONDAPUR.md). **Pause → Ride → Travel to …** takes you to either at once, and to Miyapur, which is still a map of its own. There is one save for all of them. [One city](docs/ONE-CITY.md) says how the areas are joined and how to add one. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests; [Gachibowli](docs/GACHIBOWLI.md) says what is real there and how it is made.
+HITEC City, Gachibowli, Kondapur and Hafeezpet are one city: ride west along Old Bombay Road, DLF Road or over the Gachibowli flyover into Gachibowli, or north on the Gachibowli-Miyapur Road or Hitex Road into Kothaguda, [Kondapur](docs/KONDAPUR.md) and on to [Hafeezpet](docs/HAFEEZPET.md). **Pause → Ride → Travel to …** takes you to any of them at once, and to Miyapur, which is still a map of its own. There is one save for all of them. [One city](docs/ONE-CITY.md) says how the areas are joined and how to add one. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests; [Gachibowli](docs/GACHIBOWLI.md) says what is real there and how it is made.
 
-All areas (`public/world`, `public/gachibowli`, `public/kondapur` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
+All areas (`public/world`, `public/gachibowli`, `public/kondapur`, `public/hafeezpet` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
 
 | Command | What it does |
 |---|---|

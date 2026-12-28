@@ -5,7 +5,7 @@ k = sys.argv[1]; t0 = time.time()
 c = duckdb.connect(); c.execute("SET memory_limit='1200MB'; SET threads=6; INSTALL httpfs; LOAD httpfs; INSTALL spatial; LOAD spatial; SET s3_region='us-west-2';")
 w, s, e, n = 78.362, 17.416, 78.404, 17.460
 raw = 'data/raw'
-district = 'miyapur' if '--miyapur' in sys.argv else os.environ.get('HYD_DISTRICT', '')
+district = next((a[2:] for a in sys.argv if a.startswith('--')), os.environ.get('HYD_DISTRICT', ''))
 if district:
     s, w, n, e = json.load(open(f'src/districts/{district}.json'))['fetch']
     raw += '/' + district

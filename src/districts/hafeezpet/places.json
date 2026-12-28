@@ -1,0 +1,134 @@
+[
+ {
+  "id": "hafeezpet-rail",
+  "name": "Hafeezpet railway station",
+  "te": "హఫీజ్‌పేట్ రైల్వే స్టేషన్",
+  "kind": "metro",
+  "x": -1356,
+  "z": -93,
+  "r": 50,
+  "src": "w474553086",
+  "fact": "The local trains of the MMTS stop here, beside the flyover that carries the road to Miyapur over the tracks."
+ },
+ {
+  "id": "nexus-mall",
+  "name": "Nexus Hyderabad Mall",
+  "te": "",
+  "kind": "landmark",
+  "x": 1395,
+  "z": -234,
+  "r": 110,
+  "src": "w311388388",
+  "fact": "The big mall of KPHB, with a cinema inside. Many people still call it the Forum."
+ },
+ {
+  "id": "nsl-mall",
+  "name": "NSL Mall",
+  "te": "",
+  "kind": "landmark",
+  "x": 1899,
+  "z": -149,
+  "r": 80,
+  "src": "w251805220",
+  "fact": "A second mall, only five hundred metres from the first one."
+ },
+ {
+  "id": "rajiv-circle",
+  "name": "Rajiv Gandhi Circle",
+  "te": "",
+  "kind": "landmark",
+  "x": 1513,
+  "z": -264,
+  "r": 35,
+  "src": "w361868488",
+  "fact": "A small green island where the roads of KPHB Colony meet."
+ },
+ {
+  "id": "huda-park",
+  "name": "HUDA Park",
+  "te": "",
+  "kind": "park",
+  "x": 1830,
+  "z": 107,
+  "r": 90,
+  "src": "w340892765",
+  "fact": "A park between the houses of KPHB Colony."
+ },
+ {
+  "id": "krishna-temple",
+  "name": "Lord Krishna temple",
+  "te": "",
+  "kind": "temple",
+  "x": 1243,
+  "z": 392,
+  "r": 90,
+  "src": "w667116148",
+  "fact": "A temple with large grounds, west of Malaysian Township."
+ },
+ {
+  "id": "malaysian-township",
+  "name": "Malaysian Township",
+  "te": "",
+  "kind": "landmark",
+  "x": 1695,
+  "z": 289,
+  "r": 240,
+  "src": "w129532495",
+  "fact": "A large colony of flats. The flyover on the main road bears its name."
+ },
+ {
+  "id": "panchabhakshya",
+  "name": "Panchabhakshya",
+  "te": "పంచభక్ష్య",
+  "kind": "food",
+  "x": 1900,
+  "z": 73,
+  "r": 25,
+  "src": "w901041083",
+  "fact": "A restaurant named after the five kinds of dishes that make a full Telugu meal."
+ },
+ {
+  "id": "hive",
+  "name": "The Hive Drive In",
+  "te": "",
+  "kind": "food",
+  "x": 555,
+  "z": -228,
+  "r": 30,
+  "src": "w416986626",
+  "fact": "A drive-in restaurant: stop, eat, ride on."
+ },
+ {
+  "id": "icon-hospital",
+  "name": "Icon Hospital",
+  "te": "",
+  "kind": "health",
+  "x": 1504,
+  "z": -373,
+  "r": 30,
+  "src": "n6504261883",
+  "fact": "One of six hospitals within three hundred metres."
+ },
+ {
+  "id": "gayatri-school",
+  "name": "Gayatri High School",
+  "te": "",
+  "kind": "school",
+  "x": 669,
+  "z": -269,
+  "r": 30,
+  "src": "n7178587088",
+  "fact": "A school in the lanes west of the colony."
+ },
+ {
+  "id": "vasantha-city",
+  "name": "Vasantha City",
+  "te": "",
+  "kind": "landmark",
+  "x": -156,
+  "z": 374,
+  "r": 200,
+  "src": "w626199590",
+  "fact": "A whole small town of flats on the road from Hafeezpet to HITEC City."
+ }
+]
