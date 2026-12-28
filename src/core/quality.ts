@@ -36,7 +36,7 @@ export class Quality {
   static guess(phone: boolean, cores: number): 0 | 1 | 2 | 3 { return phone ? 0 : cores >= 8 ? 2 : 1 }
   /** Called with the smoothed frame time; returns true when the scale changed. */
   tune(ms: number, target = 13.5) {
-    if (!this.auto) return false; if (this.device) return this.hand(ms, 1.25); if (ms < 14) this.sixty = false; if (this.sixty) return this.hand(ms, 1)
+    if (!this.auto) return false; if (this.device) return this.hand(ms, 1.25); if (!this.looked && this.seen.length) return false /* the screen is not known yet: hold still */; if (this.beat && this.beat < 10) return this.quick(ms); if (ms < 14) this.sixty = false; if (this.sixty) return this.hand(ms, 1)
     if (ms > target * 1.12) { this.slow++; this.fast = 0 } else if (ms < target * 0.72) { this.fast++; this.slow = 0 } else { this.slow = this.fast = 0 }
     // A screen of 60 a second shows 16.7 ms whatever the scale: when two steps down change nothing, that is the screen and not the load. Back to where it began, and from then on the rule for such screens.
     if (this.slow > 45 && ms > 15.9 && ms < 17.6) { if (!this.held++) this.from = this.scale; if (this.held > 2 || this.scale <= 0.6) { this.sixty = true; this.held = this.slow = 0; const up = this.from !== this.scale; this.scale = this.from; return up } } else if (this.slow > 45) this.held = 0
@@ -44,6 +44,32 @@ export class Quality {
     if (this.fast > 240 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.05); this.fast = 0; return true }
     return false
   }
+  /**
+   * The time between two beats of the screen, learnt from the raw times between pictures: the slowest of the usual rates of which nine in ten of them are whole multiples. 0 until found; it
+   * only gets shorter, because a machine that stays at three beats of a fast screen looks like a slow screen. A wrong guess of 60 a second is today's rule, so nothing is lost by it.
+   */
+  see(raw: number) {
+    const s = this.seen; s.push(raw); if (s.length < 240) return
+    for (const hz of [60, 75, 90, 120, 144, 165, 180, 240]) { const b = 1000 / hz; let n = 0; for (const t of s) if (t > b * 0.7 && Math.abs(t - Math.round(t / b) * b) < 0.7) n++; if (n >= s.length * 0.9) { if (!this.beat || b < this.beat) this.beat = b; break } }
+    s.length = 0; this.looked = true
+  } beat = 0; private seen: number[] = []; private looked = false
+  /**
+   * A computer with a screen faster than 100 a second: aim for the first whole number of beats of 11 ms or more (90 a second at 180), and give way early, in two long steps down to the screen's
+   * own pixels, each of which makes every picture buffer anew. More pixels than the screen has are all that is given up for a pace above 60; below native only by the old rule, past 16.7 ms.
+   * A step up is tried after a calm stretch, and waits twice as long each time it proved too much. Steps that gain nothing (the processor is the limit) are taken back for a long while.
+   */
+  private quick(ms: number) {
+    const beat = this.beat, aim = Math.ceil(11 / beat - 0.05) * beat, floor = Math.max(0.6, Math.min(1, (globalThis.devicePixelRatio || 1) / this.p.pixelRatio)); if (this.rest > 0) this.rest--
+    if (ms > aim * 1.12) { this.slow++; this.fast = 0 } else { this.slow = 0; if (ms < aim * 1.06) this.fast++; else this.fast = 0 }
+    const long = ms > 17.6
+    if (this.slow > 45 && (long ? this.scale > 0.6 : this.scale > floor && !this.rest)) {
+      if (this.scale === 1) this.before = ms
+      this.scale = long && this.scale <= floor ? Math.max(0.6, this.scale - 0.08) : Math.max(floor, this.scale - 0.17); this.slow = 0; if (this.rose) this.wait = Math.min(this.wait * 2, 9600); this.rose = false; return true
+    }
+    if (this.slow > 90 && !long && this.scale <= floor && this.scale < 1 && ms > this.before * 0.93) { this.scale = 1; this.slow = 0; this.rest = 5400; return true }
+    if (this.fast > this.wait && this.scale < 1) { this.scale = Math.min(1, this.scale < floor ? Math.min(floor, this.scale + 0.08) : this.scale + 0.17); this.fast = 0; this.rose = true; return true }
+    return false
+  } private rest = 0; private before = 0
   /**
    * On a phone or tablet: down after a third of a second, up after ten seconds without a long picture, up to a quarter more than the start. Its screen shows 60 a second at most, so 16.7 ms is
    * the best there is and counts as fast (`tune` above waits for 9.7 ms and would only ever go down there). Each time going up was too much, the next try waits twice as long.

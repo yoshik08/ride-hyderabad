@@ -90,7 +90,7 @@ async function boot() {
   let looks: (() => Promise<void>) | null = null // called right after a picture was drawn: a moment later the canvas is empty for whoever reads it
   const loop = (now: number) => {
     requestAnimationFrame(loop); if (stepping) { last = now; return } if (cap && now - last < 1000 / (stream.busy ? Math.max(cap, 60) : cap) - 0.5) return; const ms = now - last; last = now; const c0 = performance.now(); frame(Math.min(ms, 100) / 1000); if (looks) { const f = looks; looks = null; void f() } engine.cpuMs = engine.cpuMs * 0.95 + (performance.now() - c0) * 0.05
-    if (ms < 250) { smoothMs = smoothMs * 0.92 + ms * 0.08; if (quality.tune(smoothMs)) { engine.resize(quality.p.pixelRatio * quality.scale); if (quality.eased) { quality.eased = false; ctx.bus.emit('quality', { level: quality.level }) } } } times[tn++ & 4095] = ms
+    if (ms < 250) { smoothMs = smoothMs * 0.92 + ms * 0.08; quality.see(ms); if (quality.tune(smoothMs)) { engine.resize(quality.p.pixelRatio * quality.scale); if (quality.eased) { quality.eased = false; ctx.bus.emit('quality', { level: quality.level }) } } } times[tn++ & 4095] = ms
   }
   addEventListener('resize', () => engine.resize(quality.p.pixelRatio * quality.scale))
   // Everything that may come into view later is made now: first side by side for the multisampled target of the scene pass (the plain renderer.compileAsync
