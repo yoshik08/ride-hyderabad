@@ -1,5 +1,5 @@
 // Puts the placed things into the world as tiles come and go, and gives them their life: collision, opening hours, shutters, booms, lamps, knocks.
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
 import { PROPS, PROP0 } from '../core/kinds'
 import { MOVER } from '../core/movers'
 import type { Ctx, TileKey } from '../core/types'
@@ -140,7 +140,7 @@ export class Town {
   /** Lamps: a clock that runs up within a minute at dusk and down at dawn, and the map of their light on the ground. */
   /** Lamps of the landmarks (see landmark-lamps.ts), fetched at the first dusk. */
   lots: Lot[] | null = null
-  private landmarks() { this.lots = []; void landmarkLamps(MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/lamps.ts') : import.meta.glob('../landmarks/*/lamps.ts'), this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
+  private landmarks() { this.lots = []; void landmarkLamps(GACHIBOWLI ? import.meta.glob('../districts/gachibowli/landmarks/*/lamps.ts') : MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/lamps.ts') : import.meta.glob('../landmarks/*/lamps.ts'), this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
   private light(dt: number) {
     const { ctx } = this, e = ctx.env, L = this.lampAt, p = ctx.player, was = dusk.value as number, jump = Math.abs(e.hour - L.hour) > 0.02; L.hour = e.hour
     if (e.night > 0.3) L.on = true; else if (e.night < 0.25) L.on = false

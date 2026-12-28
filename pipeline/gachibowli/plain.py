@@ -1,6 +1,7 @@
 """The stages of the main city know single places of HITEC City: photographed kerbs, measured pits, the cable bridge. None of
 that lies in Gachibowli, and most of it is written in metres from another origin. Here each of these places is switched off, so
 that the stages run on what the map alone says. One line each: what is replaced, and by what."""
+from pathlib import Path
 import numpy as np
 from shapely import Polygon, box
 
@@ -42,6 +43,7 @@ def buildings():
     B.landmark_ids = lambda: {}               # the facts files say which building a model stands in for; here the dossier does
     lib.outlines = lambda R, bs, log: []      # traced by hand from the height raster, in the other district
     B.main()
+    for f in Path(B.OUT).glob('t_*.json'): f.unlink()          # the game reads all.json
 
 
 def heights():

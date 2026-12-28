@@ -2,12 +2,12 @@
 // Where people gather: gates, bus stops, metro stations, parks, and a 64 m grid of how many places to eat, shop and work there are.
 // Reads data/raw (OSM, ODbL; Overture places, CDLA-Permissive-2.0) and writes src/people/places.json. Run: node src/people/bake/places.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
-const local = process.env.HYD_DISTRICT === 'miyapur'
-const region = local ? JSON.parse(readFileSync(new URL('../../districts/miyapur.json', import.meta.url), 'utf8')) : null
+const local = process.env.HYD_DISTRICT || ''
+const region = local ? JSON.parse(readFileSync(new URL(`../../districts/${local}.json`, import.meta.url), 'utf8')) : null
 const { x0, z0, x1, z1 } = region?.bounds ?? { x0:-2230, x1:2230, z0:-2435, z1:2435 }
 const LAT0 = region?.lat ?? 17.438, LON0 = region?.lon ?? 78.383, MX = 106212, MZ = 110668, X = lon => (lon - LON0) * MX, Z = lat => -(lat - LAT0) * MZ, r1 = v => Math.round(v * 10) / 10
 const inside = (x, z) => x > x0 && x < x1 && z > z0 && z < z1
-const raw = f => readFileSync(new URL('../../../data/raw/' + (local ? 'miyapur/' : '') + f, import.meta.url), 'utf8')
+const raw = f => readFileSync(new URL('../../../data/raw/' + (local ? local + '/' : '') + f, import.meta.url), 'utf8')
 const nodes = JSON.parse(raw('osm_nodes.json')); const N = (nodes.elements ?? nodes).filter(n => n.tags && inside(X(n.lon), Z(n.lat)))
 const land = JSON.parse(raw('osm_land.json')); const LAND = (land.elements ?? land).filter(e => e.geometry?.length > 2).map(e => ({ t: e.tags ?? {}, p: e.geometry.map(q => [X(q.lon), Z(q.lat)]) }))
 const pip = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c }
@@ -30,5 +30,5 @@ const it = IT.map(l => { const x = l.p.reduce((s, q) => s + q[0], 0) / l.p.lengt
 const lake = LAND.filter(l => l.t.natural === 'water').sort((a, b) => b.p.length - a.p.length).map(l => ({ n: l.t.name ?? '', p: l.p })).filter(l => l.p.some(q => inside(...q)) && l.p.reduce((s, q, i) => s + Math.hypot(q[0] - l.p[(i + 1) % l.p.length][0], q[1] - l.p[(i + 1) % l.p.length][1]), 0) > 400)
 const shore = []; for (const l of lake) { let d = 1e9, last = l.p[0]; for (const q of l.p) { d += Math.hypot(q[0] - last[0], q[1] - last[1]); last = q; if (d > 25) { shore.push([r1(q[0]), r1(q[1])]); d = 0 } } }
 const out = { from: 'OpenStreetMap contributors (ODbL 1.0); Overture Maps places (CDLA-Permissive-2.0). Made by src/people/bake/places.mjs', cell: C, grid, gates, bus, metro, parks, it, shore }
-writeFileSync(new URL(local ? '../../../public/miyapur/crowd.json' : '../places.json', import.meta.url), JSON.stringify(out))
+writeFileSync(new URL(local ? `../../../public/${local}/crowd.json` : '../places.json', import.meta.url), JSON.stringify(out))
 console.log('grid', grid.length, 'gates', gates.length, 'IT gates', gates.filter(g => g[2]).length, 'bus', bus.length, 'metro', metro.map(m => m.join(' ')).join('; '), 'parks', parks.length, 'it', it.map(i => i[3] + ' ' + i[2]).join(', '), 'shore', shore.length, 'lakes', lake.map(l => l.n))

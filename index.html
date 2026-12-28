@@ -59,16 +59,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches
   $('.help', cover).textContent = touch ? (Math.min(innerWidth, innerHeight) < 600 ? 'Hold a thumb anywhere to ride. Slide to steer, pull down to brake.' : 'Left thumb steers. Right thumb rides and brakes.') : 'W to ride, A and D to steer, S to brake. M opens the map.'
   // Where the ride begins: ?ll=lat,lon,heading or the same start as src/core/main.ts.
-  const params = new URLSearchParams(location.search), miyapur = params.get('district') === 'miyapur'
-  if (miyapur) {
-    document.title = 'Ride Hyderabad · Miyapur'
-    $('h1', cover).textContent = 'Miyapur · మియాపూర్'
+  const params = new URLSearchParams(location.search), AREAS = { miyapur: ['Miyapur', 'మియాపూర్', 17.495, 78.362, '17.493718,78.367953,265'], gachibowli: ['Gachibowli', 'గచ్చిబౌలి', 17.4425, 78.35, '17.450389,78.347175,130'] } // as src/districts/
+  const key = params.get('district'), here = Object.hasOwn(AREAS, key ?? '') ? AREAS[key] : null
+  if (here) {
+    document.title = 'Ride Hyderabad · ' + here[0]
+    $('h1', cover).textContent = here[0] + ' · ' + here[1]
   }
-  let again; try { again = JSON.parse(sessionStorage.getItem(miyapur ? 'hyd.again.miyapur' : 'hyd.again') || '{}').ll } catch {} // after a loss (src/core/rescue.ts) it goes on where it was
-  const launch = !miyapur
-    ? params.get('ll') || again || '17.4357,78.382439,126'
-    : params.get('ll') || again || '17.493718,78.367953,265'
-  const q = launch.split(',').map(Number), at = { x: (q[1] - (miyapur ? 78.362 : 78.383)) * 106212, z: -(q[0] - (miyapur ? 17.495 : 17.438)) * 110668, h: q[2] || 0 }
+  let again; try { again = JSON.parse(sessionStorage.getItem(here ? 'hyd.again.' + key : 'hyd.again') || '{}').ll } catch {} // after a loss (src/core/rescue.ts) it goes on where it was
+  const launch = params.get('ll') || again || (here ? here[4] : '17.4357,78.382439,126')
+  const q = launch.split(',').map(Number), at = { x: (q[1] - (here ? here[3] : 78.383)) * 106212, z: -(q[0] - (here ? here[2] : 17.438)) * 110668, h: q[2] || 0 }
   const view = () => ({ w: innerWidth, h: innerHeight, d: Math.min(devicePixelRatio || 1, touch ? 1.25 : 1.5) })
 
   function painter(post) {
@@ -129,7 +128,7 @@ if (roof) c = mix(c, vec3(.80, .79, .765), .7); float sun = max(dot(n, normalize
     }
   }
   // Every frame says where its camera stands (heading, pitch, metres from the start, field of view): the game's camera takes over from there.
-  const first = m => { if (typeof m !== 'string') window.__intro = m; else if (m === 'drawn') { performance.mark('cover-drawn'); map.classList.add('on') } else if (m !== 'end') console.warn(m) }, url = new URL(miyapur ? './miyapur/city-intro.bin' : './assets/ui/city-intro.bin', document.baseURI).href
+  const first = m => { if (typeof m !== 'string') window.__intro = m; else if (m === 'drawn') { performance.mark('cover-drawn'); map.classList.add('on') } else if (m !== 'end') console.warn(m) }, url = new URL(here ? `./${key}/city-intro.bin` : './assets/ui/city-intro.bin', document.baseURI).href
   let send
   try {
     const src = URL.createObjectURL(new Blob([`const f=(${painter})(m=>{postMessage(m);if(m==='end')close()});onmessage=e=>f(e.data)`], { type: 'text/javascript' })), w = new Worker(src), c = map.transferControlToOffscreen()

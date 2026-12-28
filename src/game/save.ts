@@ -1,8 +1,8 @@
 // What is remembered between visits: on this computer only, never sent anywhere. Reading never fails: bad data gives defaults, field by field.
 import { BOUNDS } from '../core/geo.ts'
 import type { Vehicle } from './route.ts'
-import { MIYAPUR } from '../districts/active.ts'
-export const KEY = MIYAPUR ? 'hyd3d.ride.miyapur' : 'hyd3d.ride'
+import { keyEnd } from '../districts/active.ts'
+export const KEY = 'hyd3d.ride' + keyEnd
 export interface Best { t: number; splits: number[]; ghost: string }
 export interface Save {
   v: 1; vehicle: Vehicle; at: { x: number; y: number; z: number; heading: number } | null; hour: number

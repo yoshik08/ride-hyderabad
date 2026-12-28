@@ -26,8 +26,8 @@ export interface Landmark {
   /** anything Mesher cannot do (own meshes); returned group is shown while near */ extra?(ctx: Ctx, y: number): Promise<Group> | Group
 }
 export type Part = (m: Mesher, ctx: Ctx, y: number) => void
-import { MIYAPUR } from '../districts/active.ts'
-const found = MIYAPUR ? import.meta.glob<{ default: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default: Landmark; /** several places from one folder, each loaded for itself, instead of the default */ each?: Landmark[] }>('./*/index.ts')
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
+const found = GACHIBOWLI ? import.meta.glob<{ default: Landmark; each?: Landmark[] }>('../districts/gachibowli/landmarks/*/index.ts') : MIYAPUR ? import.meta.glob<{ default: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default: Landmark; /** several places from one folder, each loaded for itself, instead of the default */ each?: Landmark[] }>('./*/index.ts')
 interface Live { l: Landmark; /** near(), then its parts; the same for close */ pieces: Part[]; more: Part[]; y: number; far: Group; near: Group | null; close: Group | null; level: number; busy: boolean; ms: number; tris: [number, number, number]; /** plan.ts */ cells: number[] }
 const all: Live[] = []
 const group = (ctx: Ctx, l: Landmark, y: number, f: (m: Mesher) => void, name: string, shadow: number) => { const m = new Mesher(); f(m); return grouped(ctx, l, y, m, name, shadow) }

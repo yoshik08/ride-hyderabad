@@ -1,6 +1,6 @@
 // The crowd's view of the city: surfaces, heights, walls and what kind of place it is. Adapts ctx to SimWorld.
 import type { Ctx } from '../core/types'
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
 import { PLACE, PLACES } from './day.ts'
 import type { NetEdge } from './net.ts'
 import type { SimWorld } from './sim.ts'
@@ -11,6 +11,8 @@ export const PULL: { x: number; z: number; r: number; place: number; w: number; 
   { x:-916, z:-45, r:72, place:PLACE.MALL, w:.68, name:'Cine Town' },
   { x:-239, z:-51, r:52, place:PLACE.MALL, w:.55, name:'Sai Ranga' },
   { x:605, z:124, r:65, place:PLACE.LAKE, w:.35, name:'Matrusri Nagar park' },
+] : GACHIBOWLI ? [ // guess: how strongly each pulls
+  { x: 575, z: -672, r: 95, place: PLACE.MALL, w: 0.8, name: 'DLF food carts' }, { x: 560, z: -45, r: 80, place: PLACE.MALL, w: 0.7, name: 'Shops at Gachibowli' }, { x: 985, z: 118, r: 110, place: PLACE.MALL, w: 0.7, name: 'Restaurants at Indira Nagar' }, { x: 567, z: -206, r: 60, place: PLACE.MALL, w: 0.4, name: 'Star hypermarket' },
 ] : [
   { x: 390, z: 410, r: 110, place: PLACE.MALL, w: 1, name: 'Inorbit Mall' }, { x: -800, z: -105, r: 150, place: PLACE.MALL, w: 0.7, name: 'IKEA' }, { x: 420, z: -742, r: 60, place: PLACE.MALL, w: 0.5, name: 'Prestige Mall' },
   { x: -508, z: -1490, r: 170, place: PLACE.LAKE, w: 0.8, name: 'Shilparamam' },

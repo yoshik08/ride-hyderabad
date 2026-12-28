@@ -9,7 +9,7 @@ import { loadWorld, BOUNDS, file, toLat, toLon, toX, toZ } from './miyapur-world
 import type { Ctx } from '../src/core/types.ts'
 import type { Landmark } from '../src/landmarks/index.ts'
 
-const { isMiyapur, otherDistrict, districtPath, workerName, start } = await import('../src/districts/active.ts')
+const { districtOf, linkTo, districtPath, workerName, start } = await import('../src/districts/active.ts')
 const { read, write, KEY } = await import('../src/game/save.ts')
 const { Bike, EV, MODE } = await import('../src/bike/physics.ts')
 const { OnFoot } = await import('../src/bike/onfoot.ts')
@@ -30,8 +30,8 @@ const atlas = Atlas.of(roads, router)
 const json = (name:string) => JSON.parse(readFileSync(file(name),'utf8'))
 
 test('Miyapur · the named worker, rider, map and ambient grid use one district', () => {
-  assert.ok(isMiyapur('?hour=8&district=miyapur'))
-  for (const s of ['', '?district=miyapur2', '?to=miyapur']) assert.ok(!isMiyapur(s))
+  assert.equal(districtOf('?hour=8&district=miyapur'), 'miyapur'); assert.equal(districtOf('?district=gachibowli'), 'gachibowli')
+  for (const s of ['', '?district=miyapur2', '?to=miyapur']) assert.equal(districtOf(s), '')
   assert.equal(workerName('ground'),'hyd:miyapur')
   assert.ok(readFileSync(new URL('../index.html',import.meta.url),'utf8').includes([start.lat,start.lon,start.heading].join(',')))
   assert.equal(districtPath('world/roads.json'),'miyapur/world/roads.json')
@@ -43,11 +43,11 @@ test('Miyapur · the named worker, rider, map and ambient grid use one district'
 })
 
 test('Switching scenes preserves a no-save ride and GPU fallback without moving the spawn', () => {
-  assert.equal(otherDistrict(''), './?district=miyapur')
-  assert.equal(otherDistrict('?district=miyapur'), './')
-  const there = otherDistrict('?nosave&gl=1&lean=2&q=0&ll=17.44,78.38&view=free&hour=1')
+  assert.equal(linkTo('miyapur', ''), './?district=miyapur')
+  assert.equal(linkTo('', '?district=miyapur'), './')
+  const there = linkTo('miyapur', '?nosave&gl=1&lean=2&q=0&ll=17.44,78.38&view=free&hour=1')
   assert.equal(there, './?district=miyapur&nosave=&gl=1&lean=2&q=0')
-  assert.equal(otherDistrict(there.slice(2)), './?nosave=&gl=1&lean=2&q=0')
+  assert.equal(linkTo('', there.slice(2)), './?nosave=&gl=1&lean=2&q=0')
 })
 
 test('Miyapur · shipped terrain covers the ride area, all files match the bake', () => {

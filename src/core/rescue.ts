@@ -13,8 +13,8 @@ export function next(was: Note | null, lean: Lean, alive: number, hidden: boolea
   const n = was && now - was.at < 6e5 ? was.n : 0, same = hidden && alive > 20; if (n >= 3 || n >= 1 && lean === 2 && !same) return null
   return { n: n + 1, lean: same ? lean : Math.min(2, lean + 1) as Lean, at: now }
 }
-import { MIYAPUR } from '../districts/active.ts'
-const NOTE = MIYAPUR ? 'hyd.again.miyapur' : 'hyd.again', LOADING = MIYAPUR ? 'hyd.loading.miyapur' : 'hyd.loading', KEEP = 'hyd.lean', DAYS = 864e5 /* one day: a single hiccup must not leave a good machine with the light picture */
+import { keyEnd } from '../districts/active.ts'
+const NOTE = 'hyd.again' + keyEnd, LOADING = 'hyd.loading' + keyEnd, KEEP = 'hyd.lean', DAYS = 864e5 /* one day: a single hiccup must not leave a good machine with the light picture */
 const get = <T>(s: () => Storage, k: string): T | null => { try { return JSON.parse(s().getItem(k) ?? 'null') } catch { return null } }, put = (s: () => Storage, k: string, v: unknown) => { try { v === null ? s().removeItem(k) : s().setItem(k, JSON.stringify(v)) } catch { /* private window */ } }
 const loc = () => localStorage
 /** Phones: iOS ends a page that takes too much memory without a word and loads it again, sooner or later in the ride as well, and may forget what a tab had stored. So there the notes lie where they outlast

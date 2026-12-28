@@ -2,7 +2,8 @@
 // For large sites the point is a corner of the outline next to a public road; `n` numbers after the element are that node.
 // Every fact has its source and the quoted sentence in docs/research/places.md. Nothing here may be a guess.
 import { toX, toZ, toLat, toLon } from '../core/geo.ts'
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, SECTION } from '../districts/active.ts'
+import gachibowli from '../districts/gachibowli/places.json' with { type: 'json' }
 import colony from '../districts/miyapur/places.json' with { type: 'json' }
 
 export type PlaceKind = 'landmark' | 'junction' | 'lake' | 'station' | 'chai' | 'culture' | 'learning' | 'health' | 'park' | 'food'
@@ -83,9 +84,9 @@ const ROWS: Row[] = [
   ['jubilee', 'Road No. 36, Jubilee Hills', 'జూబ్లీ హిల్స్', 'junction', 17.4358148, 78.4012659, 'w309354679', 'Jubilee Hills was first imagined in 1963. Its first resident moved in in 1967.'],
   ['braou', 'Dr B.R. Ambedkar Open University', '', 'learning', 17.4307821, 78.3969837, 'w277808163 n7955921746', 'The first open university in India, founded on 26 August 1982.'],
 ]
-const types: Record<string,PlaceKind> = { school:'learning', metro:'station', junction:'junction', lake:'lake', park:'park', temple:'culture', food:'food', culture:'culture', bus:'landmark' }
-export const PLACES: readonly Place[] = MIYAPUR
-  ? colony.map(({id,name,te,src,x,z,kind,fact}) => ({ id,name,te,x,z,fact,osm:src,lat:toLat(z),lon:toLon(x),kind:types[kind] ?? 'landmark',deck:false }))
+const types: Record<string,PlaceKind> = { school:'learning', metro:'station', junction:'junction', lake:'lake', park:'park', temple:'culture', food:'food', culture:'culture', health:'health', bus:'landmark' }
+export const PLACES: readonly Place[] = SECTION
+  ? (GACHIBOWLI ? gachibowli : colony).map(({id,name,te,src,x,z,kind,fact}) => ({ id,name,te,x,z,fact,osm:src,lat:toLat(z),lon:toLon(x),kind:types[kind] ?? 'landmark',deck:false }))
   : ROWS.map(([id, name, te, kind, lat, lon, osm, fact, deck]) => ({ id, name, te, kind, lat, lon, osm, fact, deck: !!deck, x: toX(lon), z: toZ(lat) }))
 const byId = new Map(PLACES.map(p => [p.id, p]))
 export const place = (id: string) => { const p = byId.get(id); if (!p) throw new Error('no place ' + id); return p }

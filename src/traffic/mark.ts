@@ -1,5 +1,5 @@
 // Puts places on the links: bus stops, speed breakers, stretches under a flyover, campuses, the cable bridge. Pure.
-import { MIYAPUR } from '../districts/active.ts'
+import { SECTION } from '../districts/active.ts'
 import type { RoadEdge, RoadGraph } from '../core/roads.ts'
 import { BUS_STOPS } from './places.ts'
 import type { TrafficSim } from './sim.ts'
@@ -8,7 +8,7 @@ import { AREA } from './types.ts'
 interface DeckLike { kind: string; pts: readonly (readonly number[])[]; w: number; edge?: number; edges?: number[] }
 const add = (m: Map<number, number[]>, k: number, v: number) => { const l = m.get(k); if (l) l.push(v); else m.set(k, [v]) }
 /** guess: rings round the centres of the IT parks (places.md); roads inside them carry the campus mix. */
-const CAMPUS: readonly [number, number, number][] = MIYAPUR ? [] : [[-78, -245, 420], [-179, 713, 230], [-200, -1560, 160]]
+const CAMPUS: readonly [number, number, number][] = SECTION ? [] : [[-78, -245, 420], [-179, 713, 230], [-200, -1560, 160]]
 /** `places`: bus stops as the street furniture has them (world/scatter/props_places.json); without them the table in places.ts. */
 export interface StopPlace { x: number; z: number; h: number; y?: number; edge: number; s: number; dir: number }
 /** A boom at an office gate; `both`: one arm across the whole lane. */

@@ -13,7 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 RAW, WORLD, OUT = f'{ROOT}/data/raw', f'{ROOT}/public/world', f'{ROOT}/src/ground/far'; os.makedirs(OUT, exist_ok=True)
 LAT0, LON0, MX, MZ, Y0 = 17.4380, 78.3830, 106212.0, 110668.0, 560.0
 R, TX, TZ = 8192, 2304, 2560                                  # ring half size; the tiles cover +-TX, +-TZ
-if os.environ.get('HYD_DISTRICT') == 'miyapur':
+if os.environ.get('HYD_DISTRICT'):
     sys.path.insert(0, f'{ROOT}/pipeline')
     from geo import LAT0, LON0, RAW, WORLD, TX1, TZ1
     TX, TZ = int(TX1), int(TZ1)
@@ -30,7 +30,7 @@ def noise(n, cells, seed, octaves=4):
 def heightgrid():
     m = json.load(open(f'{WORLD}/height.json')); return m, np.fromfile(f'{WORLD}/height.bin', '<i2').reshape(m['nz'], m['nx']) / 100.
 def overview():
-    pal = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"import('{ROOT}/src/ground/looks.ts').then(m => console.log(JSON.stringify(Array.from({{length: 32}}, (_, i) => m.meanColour(i)))))"])); P = np.array(pal, np.float32)
+    pal = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"import('./src/ground/looks.ts').then(m => console.log(JSON.stringify(Array.from({{length: 32}}, (_, i) => m.meanColour(i)))))"], cwd=ROOT)); P = np.array(pal, np.float32)
     ti, tj = range(-TX//256, TX//256), range(-TZ//256, TZ//256); W, H = len(ti) * 128, len(tj) * 128; img = np.zeros((H, W, 3), np.float32) + P[15]
     for a, i in enumerate(ti):
         for b, j in enumerate(tj):
@@ -42,7 +42,7 @@ def overview():
     Image.fromarray((srgb(img) * 255).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/overview.webp', quality=78, method=6); print('overview', W, H, os.path.getsize(f'{OUT}/overview.webp') // 1024, 'kB')
 def ground():
     """Bare ground of the ring on a 128 m lattice, joined to the play area's own heights at its rim."""
-    if os.environ.get('HYD_DISTRICT') == 'miyapur':
+    if os.environ.get('HYD_DISTRICT'):
         with Image.open(f'{RAW}/cop30.tif') as im:
             d = dict(z=np.asarray(im), lat0=18., lon0=78., dlat=-1/3600, dlon=1/3600)
     else:

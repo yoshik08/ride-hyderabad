@@ -1,5 +1,5 @@
 // Small honours with Hyderabadi humour. Pure: `earned` looks at numbers only.
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
 import { JOBS, RULES } from './jobs.ts'
 import { PLACES } from './places.ts'
 import type { Save } from './save.ts'
@@ -40,6 +40,14 @@ const BASE: readonly AwardDef[] = [
   { id: 'trials', name: 'Four roads, one hurry', text: 'A time on every course. The ghosts talk about you.', test: s => gold(s) >= TRIALS.length },
   { id: 'rich', name: 'Biryani for the whole lane', text: 'Five thousand rupees earned. Everybody has already heard.', test: s => s.rupees >= 5000 },
 ]
+const WEST: AwardDef[] = [
+  { id: 'placesAll', name: 'Mayor of Gachibowli', text: `All ${PLACES.length} places. There is no such post, but if there were.`, test: s => s.places.length >= PLACES.length },
+  { id: 'fit', name: 'Sports quota', text: 'The stadium, the pools and the badminton academy, all found. All without running.', test: s => ['stadium', 'aquatics', 'gopichand'].every(id => s.places.includes(id)) },
+  { id: 'dist100', name: 'Outer Ring legs', text: 'A hundred kilometres, all of them inside Gachibowli.', test: s => s.metres >= 100000 },
+  { id: 'signal', name: 'Patience is also a gear', text: 'You stood still for a whole minute. In Gachibowli. Voluntarily.', test: (_, r) => r.still >= 60 && r.metres > 300 },
+  { id: 'trials', name: 'Three roads, one hurry', text: 'A time on every course. The ghosts talk about you.', test: s => gold(s) >= TRIALS.length },
+  { id: 'all-jobs', name: 'Everybody knows your name', text: 'Every errand in Gachibowli, from the first tiffin to the last bajji.', test: s => JOBS.every(j => s.jobs[j.id]?.n > 0) },
+]
 const LOCAL: AwardDef[] = [
   { id:'rings', name:'A little space', text:'You brought Saturn and its rings to the MDAV science fair.', test:s=>!!s.jobs['science-fair']?.n },
   { id:'batch', name:'Class reunion', text:'A school photo, a bus lane and a group chat that’s awake again.', test:s=>!!s.jobs['dav-reunion']?.n },
@@ -52,6 +60,7 @@ const LOCAL: AwardDef[] = [
 ]
 export const AWARDS: readonly AwardDef[] = MIYAPUR
   ? [...LOCAL,...BASE.filter(a=>!['places30','placesAll','dist100','sunrise','signal'].includes(a.id))]
+  : GACHIBOWLI ? [...WEST, ...BASE.filter(a => !['every', 'places30', 'placesAll', 'dist100', 'sunrise', 'signal', 'trials'].includes(a.id))]
   : BASE
 /** First new honour, or null. */
 export function earned(s: Save, r: Ride): AwardDef | null { for (const a of AWARDS) if (!s.awards.includes(a.id) && a.test(s, r)) return a; return null }

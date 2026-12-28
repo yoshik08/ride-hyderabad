@@ -1,7 +1,8 @@
 // Light from street lamps, stall bulbs and signs as one small map of the ground round the rider. Any material may sample it:
 //   import { lampLight } from '../props/lightgrid';  emissive = emissive + albedo * lampLight(positionWorld, normalWorld, env.u.night)
 // One texture read, no lights, no draws. props fills it; until then it is black and costs one read of a 1x1 map.
-import { MIYAPUR } from '../districts/active.ts'
+import { start } from '../districts/active.ts'
+import { toX, toZ } from '../core/geo.ts'
 import { DataTexture, LinearFilter, RGBAFormat, UnsignedByteType, NoColorSpace, Vector4 } from 'three/webgpu'
 import { Fn, max, smoothstep, texture, uniform, vec2 } from 'three/tsl'
 export const GRID = { n: 256, /** metres a cell */ step: 2 }
@@ -17,7 +18,7 @@ export const moment = (x: number, z: number) => { const v = Math.floor(x) * 0.75
  * guess: which ones. All lamps of a 110 m square share a circuit; none is dark within 150 m of the start, and the crossed-arm lamps of Knowledge City Road all burn, as in the photos.
  */
 export const darkRun = (kind: string, x: number, z: number) => {
-  if ((kind !== 'lamp_twin' && kind !== 'lamp_single' && kind !== 'lamp_lane') || (MIYAPUR ? (x - 632) ** 2 + (z - 142) ** 2 : (x + 59.6) ** 2 + (z - 254.5) ** 2) < 22500) return false
+  if ((kind !== 'lamp_twin' && kind !== 'lamp_single' && kind !== 'lamp_lane') || (x - toX(start.lon)) ** 2 + (z - toZ(start.lat)) ** 2 < 22500) return false
   const v = Math.sin(Math.floor(x / 110) * 127.1 + Math.floor(z / 110) * 311.7) * 43758.5453; return v - Math.floor(v) < 0.25
 }
 /** What was painted last, for tests: lamps in the map, how often it was painted, its bytes and its place and strength. */

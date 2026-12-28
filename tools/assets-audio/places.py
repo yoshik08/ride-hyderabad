@@ -9,12 +9,12 @@ LAT0, LON0, MX, MZ = 17.438, 78.383, 106212.0, 110668.0
 X0, Z0, X1, Z1, C, Q = -2304, -2560, 2304, 2560, 32, 8      # grid edge, cell, fine raster
 raw_dir, output = Path('data/raw'), Path('public/assets/audio')
 limit_x, limit_z = 2230, 2435
-if os.getenv('HYD_DISTRICT') == 'miyapur':
-    region = json.loads(Path('src/districts/miyapur.json').read_text())
+if district := os.getenv('HYD_DISTRICT'):
+    region = json.loads(Path(f'src/districts/{district}.json').read_text())
     LAT0, LON0 = region['lat'], region['lon']
     limit_x, limit_z = region['bounds']['x1'], region['bounds']['z1']
-    X0, Z0, X1, Z1 = -1792, -1024, 1792, 1024
-    raw_dir, output = raw_dir/'miyapur', Path('public/miyapur/audio')
+    X1, Z1 = (-(-v // 256) * 256 for v in (limit_x, limit_z)); X0, Z0 = -X1, -Z1      # whole tiles
+    raw_dir, output = raw_dir/district, Path(f'public/{district}/audio')
     output.mkdir(parents=True, exist_ok=True)
 W, H = (X1 - X0) // Q, (Z1 - Z0) // Q
 xz = lambda la, lo: ((lo - LON0) * MX, -(la - LAT0) * MZ)

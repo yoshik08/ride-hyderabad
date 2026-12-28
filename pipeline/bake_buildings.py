@@ -711,8 +711,9 @@ def write(rows):
         if not os.path.exists(f) or open(f, encoding='utf8').read() != text:
             with open(f + '.tmp', 'w', encoding='utf8') as w: w.write(text)
             os.replace(f + '.tmp', f)
+    keep_files = {os.path.basename(f) for f in names}
     for f in glob.glob(f'{OUT}/t_*.json'):
-        if f not in names: os.remove(f)
+        if os.path.basename(f) not in keep_files: os.remove(f)          # by name: on Windows glob writes the path with other strokes
     log('tiles', len(tiles))
     # The game reads all.json when it is there, so it must be packed anew with every bake.
     if os.path.realpath(geo.WORLD) == os.path.realpath(f'{geo.ROOT}/public/world'):

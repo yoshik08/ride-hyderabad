@@ -123,8 +123,8 @@ function setLetters(l: Letters) {
 }
 let started = false, rushEnd = 0
 /** What landmarks take over, and the landmarks themselves (claims.ts). */
-import { MIYAPUR } from '../districts/active.ts'
-const IDS = () => MIYAPUR ? {} : import.meta.glob<{ ids?: readonly string[] }>('../landmarks/*/ids.ts'), MODELS = () => MIYAPUR ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../landmarks/*/index.ts')
+import { GACHIBOWLI, MIYAPUR, SECTION } from '../districts/active.ts'
+const IDS = () => SECTION ? {} : import.meta.glob<{ ids?: readonly string[] }>('../landmarks/*/ids.ts'), MODELS = () => GACHIBOWLI ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/gachibowli/landmarks/*/index.ts') : MIYAPUR ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../landmarks/*/index.ts')
 const gen = new Map<string, number>()
 const sys: System = {
   name: 'build', first: true,

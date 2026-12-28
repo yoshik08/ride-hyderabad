@@ -7,7 +7,7 @@ import { act, game } from '../game/store'
 import { audio } from '../audio/api'
 import { foot } from '../bike/api'
 import { Day } from './day'
-import { MIYAPUR } from '../districts/active.ts'
+import { DISTRICT, DISTRICTS, MIYAPUR, SECTION } from '../districts/active.ts'
 import { FullMap } from './fullmap'
 import { dropPoint } from './map/arrival'
 import { Hud, Touch, type Engine } from './hud'
@@ -112,12 +112,12 @@ const sys: System = {
     ctx.bus.on('chat', e => hud.chat(e, ctx)); ctx.bus.on('toast', e => hud.toast(e.text, e.sub)); ctx.bus.on('place', e => { if (!game.ready) { const p = file?.places.find(q => q.id === e.id || q.name === e.name); hud.arrive(p?.name ?? e.name, p?.te ?? '') } })
     for (const [b, v] of Object.entries(prefs.vol)) audio.volume(b as any, v)
     if (!ctx.params.has('q')) ctx.quality.auto = prefs.adapt
-    const file = await ctx.assets.json<MapFile>('assets/ui/map.json'), own = file.places; if (!MIYAPUR) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!MIYAPUR) later = () => names(ctx, file, own)
+    const file = await ctx.assets.json<MapFile>('assets/ui/map.json'), own = file.places; if (!SECTION) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!SECTION) later = () => names(ctx, file, own)
     map.data(pack(ctx.roads), file, ctx.assets.url('assets/ui/footprints.bin'))
   },
   update(_dt, ctx) {
     if (off) return; const now = performance.now() / 1000, dt = Math.min(.1, now - last); last = now
-    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = MIYAPUR ? 'Ride Hyderabad · Miyapur' : 'Ride Hyderabad' }
+    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = SECTION ? 'Ride Hyderabad · ' + DISTRICTS.find(d => d.id === DISTRICT)!.name : 'Ride Hyderabad' }
     if (began) bar.update(now, ctx.player)
     if (!MIYAPUR && began && !told && ctx.quality.device && document.getElementById('ui')!.style.opacity !== '0') { told = true; hud.larger() }
     if (pads) pad(ctx, dt)

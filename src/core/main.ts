@@ -25,8 +25,7 @@ import type { Ctx, System } from './types'
 
 import { start, MIYAPUR } from '../districts/active.ts'
 
-const START = { lat: 17.4357, lon: 78.382439, heading: 126 }
-const home = MIYAPUR ? start : START
+const home = start
 const FIXED = 1 / 120
 const params = new URLSearchParams(location.search), num = (k: string, d: number) => { const v = parseFloat(params.get(k) ?? ''); return Number.isFinite(v) ? v : d }
 const cover = document.getElementById('cover')!, coverText = document.getElementById('cover-text')!

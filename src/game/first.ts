@@ -1,23 +1,25 @@
 // The first ride: the goal and the way there from the first second; the keys are shown beside it one after the other and never hold anything up, from Knowledge City past Inorbit to the middle of the cable bridge, while the sun goes golden. Pure.
-import { MIYAPUR, start } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR, start } from '../districts/active.ts'
 import { schoolLessons, schoolProgress } from '../districts/miyapur/lesson.ts'
 import type { First } from './store.ts'
 import { toX, toZ } from '../core/geo.ts'
 /** Where it begins: Inorbit Mall Road in front of Sattva Knowledge City, its towers on the right, Inorbit and the lake ahead (the user's wish; the same point as START in core/main.ts). */
 export const BEGIN = start
 /** Mid-water on the carriageway that leaves the Inorbit side (OSM way 852586032). */
-export const END = MIYAPUR ? { x:621.9, z:-56.6, deck:false } : { x: toX(78.38994), z: toZ(17.43177), deck: true }
+export const END = MIYAPUR ? { x:621.9, z:-56.6, deck:false } : GACHIBOWLI ? { x: 575, z: -687, deck: false } : { x: toX(78.38994), z: toZ(17.43177), deck: true }
 /** Golden hour: the sun stands about 5 degrees high in core/env.ts. */
 export const GOLD = 17.4
 export const DESTINATION = MIYAPUR
   ? { id:'community', icon:'book', name:'MRWA Community Center', task:'Stop at the book exchange' }
+  : GACHIBOWLI ? { id: 'dlf', icon: 'flag', name: 'DLF Cyber City', task: 'To the food carts at DLF' }
   : { id:'bridge', icon:'bridge', name:'Cable bridge', task:'To the cable bridge' }
 export type Lesson = { teach: First['teach']; text: string; sub: string; /** seconds after which it lets one go on anyway */ long: number }
+export const GOALTEXT = GACHIBOWLI ? 'DLF' : 'the cable bridge'
 export const LESSONS: Lesson[] = MIYAPUR ? schoolLessons : [
-  { teach: 'go', text: 'Ride to the cable bridge', sub: 'Follow the line on the road. The mouse looks round.', long: 8 },
+  { teach: 'go', text: 'Ride to ' + GOALTEXT, sub: 'Follow the line on the road. The mouse looks round.', long: 8 },
   { teach: 'steer', text: 'Steer', sub: 'Space is the handbrake. Hold it into a bend.', long: 6 },
   { teach: 'brake', text: 'Brake. Press it again to back up', sub: 'Keep to the left. Everybody does, mostly.', long: 5 },
-  { teach: 'ride', text: 'On to the cable bridge', sub: 'F gets you off the bike whenever you like. Esc pauses.', long: 1e9 },
+  { teach: 'ride', text: 'On to ' + GOALTEXT, sub: 'F gets you off the bike whenever you like. Esc pauses.', long: 1e9 },
 ]
 export interface Hands { throttle: number; brake: number; steer: number; horn: boolean }
 export class FirstRide {

@@ -2,7 +2,7 @@
 // picture of the whole area seen from above. (2) A ring of plain ground out to 8 km. (3) The skyline: real buildings as plain boxes.
 // All three are baked by bake/far_bake.py; sources are listed there.
 import { unpackBin } from '../core/unpack.ts'
-import { MIYAPUR } from '../districts/active.ts'
+import { SECTION } from '../districts/active.ts'
 import { early } from '../core/early'
 import { BoxGeometry, BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardNodeMaterial, NearestFilter, RedFormat, SRGBColorSpace, Sphere, Texture, Vector3 } from 'three/webgpu'
 import { attribute, float, floor, Fn, fract, int, ivec2, max, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl'
@@ -33,7 +33,7 @@ export class FarGround {
   constructor(ctx: Ctx, mats: GroundMats) { this.ctx = ctx; this.mats = mats }
   cover(i: number, j: number, on: boolean) { const a = i - I0, b = j - J0; if (a >= 0 && b >= 0 && a < NI && b < NJ) this.covered[b * NI + a] = on ? 1 : 0 }
   async init() {
-    const g = this.ctx.ground, hand = !!this.ctx.quality.small; if (!g.nx) return; const local = (p: string, fallback: string) => MIYAPUR ? this.ctx.assets.url('world/far/' + p) : fallback
+    const g = this.ctx.ground, hand = !!this.ctx.quality.small; if (!g.nx) return; const local = (p: string, fallback: string) => SECTION ? this.ctx.assets.url('world/far/' + p) : fallback
     const [over, ring, rb, bb] = await Promise.all([
       picture(local(hand ? 'overview.s.webp' : 'overview.webp', hand ? overviewSmall : overviewUrl)),
       picture(local(hand ? 'ring.s.webp' : 'ring.webp', hand ? ringSmall : ringUrl)),

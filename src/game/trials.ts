@@ -1,11 +1,12 @@
 // Time trials on real roads, with a ghost of the best run. Pure.
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI_TRIALS } from '../districts/gachibowli/routes.ts'
 import { MIYAPUR_TRIALS } from '../districts/miyapur/routes.ts'
 import { headingDir, toX, toZ } from '../core/geo.ts'
 import { Follow, join, type Route, type Spot, type Vehicle } from './route.ts'
 
 export interface TrialDef { id: string; name: string; about: string; /** points the route must pass, from OSM */ via: [lat: number, lon: number, deck?: 1][] }
-export const TRIALS: readonly TrialDef[] = MIYAPUR ? MIYAPUR_TRIALS : [
+export const TRIALS: readonly TrialDef[] = GACHIBOWLI ? GACHIBOWLI_TRIALS : MIYAPUR ? MIYAPUR_TRIALS : [
   { id: 'sprint', name: 'Bridge sprint', about: 'From Inorbit down to the lake, over the cable bridge and off at Road No. 45.', via: [[17.43319, 78.38566], [17.43177, 78.38994, 1], [17.4351401, 78.3948058]] },
   { id: 'flyover', name: 'HITEC flyover loop', about: 'Past Cyber Towers over the flyover, round, and back over it.', via: [[17.4481, 78.378618], [17.4531431, 78.3826067, 1], [17.4528622, 78.3823916, 1], [17.44619, 78.37756]] },
   { id: 'circuit', name: 'Knowledge City circuit', about: 'Round the glass: T-Hub, Knowledge City, Inorbit Mall Road, T-Works and home.', via: [[17.43297, 78.37934], [17.43183, 78.38164], [17.43528, 78.37774], [17.43297, 78.37934]] },

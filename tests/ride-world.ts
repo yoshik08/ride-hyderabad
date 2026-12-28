@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { gunzipSync } from 'node:zlib'
-import { MIYAPUR, worldRoot } from '../src/districts/active.ts'
+import { DISTRICT, MIYAPUR, SECTION, worldRoot } from '../src/districts/active.ts'
 import { toLat, toLon } from '../src/core/geo.ts'
 import { Ground } from '../src/core/ground.ts'
 import { RoadGraph } from '../src/core/roads.ts'
@@ -53,7 +53,7 @@ export async function loadWorld(opt: { solids?: boolean; wet?: number } = {}): P
   { const { buildDecks } = await src('ground/deck.ts'), under = roads.edges.map(e => ({ pts: e.pts, w: e.w, cls: e.cls, surf: e.surf ?? 1, oneway: e.oneway, flat: !e.bridge && !e.tunnel && !(e.layer > 0), a: e.a, b: e.b })).filter(e => e.flat && e.cls !== 'foot'), d = buildDecks(decks, under, (x: number, z: number) => ground.base(x, z)), w = d.walls, p = d.posts
     solids.as('deck wall'); for (let k = 0; k < w.length; k += 6) solids.addWall(w[k], w[k + 1], w[k + 2], w[k + 3], w[k + 4], w[k + 5]); solids.as('deck pier'); for (let k = 0; k < p.length; k += 5) solids.addCircle(p[k], p[k + 1], p[k + 2], p[k + 3], p[k + 4]); count('decks') }
   // ---- what the landmarks take over: asked as the game asks (src/build/claims.ts, src/towers/claims.ts), so a missing, broken or half-built landmark leaves the walls of the plain building
-  const lmDir = MIYAPUR ? 'districts/miyapur/landmarks/' : 'landmarks/'
+  const lmDir = SECTION ? `districts/${DISTRICT}/landmarks/` : 'landmarks/'
   const LM = new URL('../src/' + lmDir, import.meta.url), files = (f: string) => Object.fromEntries(readdirSync(LM).filter(id => existsSync(new URL(`${id}/${f}`, LM))).map(id => [`../landmarks/${id}/${f}`, () => src(lmDir + `${id}/${f}`)])), say = (...a: unknown[]) => notes.push(a.join(' '))
   const rng = (v: number) => { let a = v || 1; const n = () => (a = Math.imul(a, 48271) >>> 0) / 4294967296; return { next: n, range: (x: number, y: number) => x + (y - x) * n(), int: (k: number) => Math.floor(n() * k), pick: (l: any[]) => l[Math.floor(n() * l.length)], chance: (q: number) => n() < q, weighted: () => 0 } }
   const { Mesher } = await src('core/mesh.ts'), asked: any = { ground, roads, solids, env: { hour: 16, night: 0 }, quality: { level: 2, p: {} }, params: new URLSearchParams(), rng }, far = (l: any) => { const [x, z] = l.at, y = ground.base(x, z), m = new Mesher(); l.far(m, asked, y); return { built: m.out(), x, y, z } }

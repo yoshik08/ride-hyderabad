@@ -5,7 +5,7 @@ import { noses } from './wounds'
 import { Vector3 } from 'three/webgpu'
 import type { Ctx, System } from '../core/types'
 import { MOVER } from '../core/movers'
-import { MIYAPUR } from '../districts/active.ts'
+import { SECTION, worldRoot } from '../districts/active.ts'
 import cityData from './places.json'
 import { beds, cityWorld, type PlaceData } from './world'
 import { ACT, Crowd, CLIP, CLIPS, GEAR, MAXP, SAY, SELLS, ST, VEH, type Rider } from './sim'
@@ -156,7 +156,7 @@ const sys: System = {
   name: 'people', after: ['ground', 'props', 'traffic', 'bike'],
   async init(ctx) {
     test = ctx.params.get('people') ?? ''
-    const placeData = MIYAPUR ? await ctx.assets.json<PlaceData>('miyapur/crowd.json') : cityData as unknown as PlaceData
+    const placeData = SECTION ? await ctx.assets.json<PlaceData>(worldRoot + 'crowd.json') : cityData as unknown as PlaceData
     // the plants are read while the systems start, so the first frame knows the flower beds, and the crowd that stands there at the start stays
     beds.at = await import('../veg/shrubs').then(m => m.shrubAt, () => null)
     { const g = await thePack(ctx); P = g.pack; things = g.things } table = clipTable(P); pivot = pivots(P); nose = noses(P)

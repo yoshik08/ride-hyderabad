@@ -1,5 +1,6 @@
 // Twelve small surprises beside real roads. The spot is an OpenStreetMap point (n node, or an outline node of a place); the thing itself is made up.
-import { MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI, MIYAPUR } from '../districts/active.ts'
+import { GACHIBOWLI_SECRETS } from '../districts/gachibowli/routes.ts'
 import { MIYAPUR_SECRETS } from '../districts/miyapur/routes.ts'
 import { toX, toZ } from '../core/geo.ts'
 export interface SecretDef { id: string; name: string; hint: string; found: string; lat: number; lon: number; osm: string; /** metres from the road's edge */ off: number; deck?: boolean; x: number; z: number }
@@ -17,4 +18,4 @@ const R: [id: string, name: string, hint: string, found: string, lat: number, lo
   ['diya', 'A clay lamp that is still lit', 'Near the temple of Mahankali in Madhapur the evening leaves one light on.', 'No wind has found it yet. Leave it burning.', 17.440869, 78.388612, 'n7025820927', 1.2],
   ['chappal', 'One left chappal', 'Every bus stop keeps one. This one is at Khajaguda X Roads, and it has been there longer than the signal.', 'The right one is in Warangal, probably dancing.', 17.422995, 78.381276, 'n2166591638', 1.4],
 ]
-export const SECRETS: readonly SecretDef[] = MIYAPUR ? MIYAPUR_SECRETS : R.map(([id, name, hint, found, lat, lon, osm, off, deck]) => ({ id, name, hint, found, lat, lon, osm, off, deck: !!deck, x: toX(lon), z: toZ(lat) }))
+export const SECRETS: readonly SecretDef[] = GACHIBOWLI ? GACHIBOWLI_SECRETS : MIYAPUR ? MIYAPUR_SECRETS : R.map(([id, name, hint, found, lat, lon, osm, off, deck]) => ({ id, name, hint, found, lat, lon, osm, off, deck: !!deck, x: toX(lon), z: toZ(lat) }))
