@@ -72,9 +72,9 @@ export const STARTS: Record<District, { lat: number; lon: number; heading: numbe
   miyapur: { lat: 17.493718, lon: 78.367953, heading: 265 },
   // Old Bombay Road by the stadium, riding south-east into Gachibowli
   gachibowli: { lat: 17.450407, lon: 78.347192, heading: 130 },
-  // The road to Miyapur at the Kothaguda junction, riding north into Kondapur
-  kondapur: { lat: 17.4634, lon: 78.3666, heading: 5 },
+  // The road to Miyapur at Kothaguda, riding north through Kondapur
+  kondapur: { lat: 17.462424, lon: 78.366985, heading: 3 },
   // The link road from HITEC City, riding west to Hafeezpet
-  hafeezpet: { lat: 17.482333, lon: 78.369231, heading: 276 },
+  hafeezpet: { lat: 17.482301, lon: 78.369227, heading: 276 },
 }
 export const start = STARTS[DISTRICT]

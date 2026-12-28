@@ -1,4 +1,4 @@
-You continue work on this game. HITEC City and Gachibowli are already joined into one city, tested and pushed. Go on from there as if there had been no break. Work on the branch `claude/intelligent-goodall-xyqhu1`.
+You continue work on this game. HITEC City, Gachibowli, Kondapur and Hafeezpet are already joined into one city, tested and pushed. Go on from there as if there had been no break. Work on the branch `claude/intelligent-goodall-xyqhu1`.
 
 ## Read first
 
@@ -7,46 +7,44 @@ You continue work on this game. HITEC City and Gachibowli are already joined int
 
 The owner is not a programmer. Write to them in simple words, and say plainly what you could not check.
 
-## Where things stand (28 December 2026)
+## Where things stand (29 December 2026)
 
 | Step of the brief | State |
 | --- | --- |
-| 1 One coordinate system and tile grid | done for HITEC City and Gachibowli. Miyapur still has its own |
-| 2 Areas as a list, loaded by distance | **half**: a list of areas, each with its own files, and a missing neighbour does not end the ride. But all areas of a page are loaded at the start; they do not come and go. Gachibowli costs 3 MB and about 32 MB of memory that way |
+| 1 One coordinate system and tile grid | done for HITEC City, Gachibowli, Kondapur and Hafeezpet. Miyapur still has its own |
+| 2 Areas as a list, loaded by distance | **half**: all areas of a page are loaded at the start; they do not come and go |
 | 3 The 65 m strip | done |
-| 4 One game on top | done for these two; one save for all three; "Travel to" in the menu. Miyapur opens as a page of its own |
-| 5 Kondapur, Kothaguda, Hafeezpet, then Miyapur | not begun |
+| 4 One game on top | done for the four; one save for all; Miyapur opens as a page of its own |
+| 5 Kondapur with Kothaguda, Hafeezpet, then Miyapur | the first two done, Miyapur not begun |
 | 6 New areas | not begun |
 
-Never checked, because the cloud machine had no graphics chip: **real frame rates, stutter at the seam, and WebGPU at all.** Everything was looked at with `?gl=1`.
+Measured on the owner's RTX 3050 with WebGPU: both new seams and the western one are as smooth as the inside of an area (`docs/research/perf-log.md`). The map servers can be reached from that computer.
 
 ## What to do now, in this order
 
-1. **Run the checks** (below) and repair what fails.
-2. **Measure on a real graphics chip, if this computer has one.** The owner's PC has an RTX 3050 at 180 Hz; before the join it had about 100 fps and a longest frame of 24 to 30 ms while riding. Measure `seam-west` and `seam-east` against `start` and `stadium`, and against the same with `--extra areas=hitec` where that makes sense. Ride over the seam yourself with WebGPU (no `?gl=1`), take pictures, and look for a stop, a flash or a line at x = -2230. If the seam is worse than the inside of an area, that comes before everything else.
-3. **Test the map servers**: the four Overpass addresses in `tools/fetch-osm.mjs`. In the cloud all four were blocked; Overture and Copernicus (S3) and Google Storage could be reached. If Overpass is blocked again, tell the owner at once. `tools/areas/overture.py` reads Overture without it, roads with their crossings included, and may be enough to bake a new area.
-4. **Teach `tools/areas/join.mjs` other seams.** It knows one: north-south, the new area in the west. See "Adding an area" in `docs/ONE-CITY.md`.
-5. **Kondapur, Kothaguda and Hafeezpet**, touching HITEC City in the north, one finished area at a time, and then Miyapur on the same coordinates. Miyapur's handmade things keep their own metres and are moved by `shift` like Gachibowli's (`src/landmarks/shift.ts`). Its postcards, cricket and school lesson must go on working.
-6. **Let areas come and go during the ride** before the page gets too heavy, after four or five areas at the latest. A suggestion: keep roads, places, jobs and the map of the whole city in memory, for navigation needs them anyway, and let buildings, plants, landmarks, furniture and decks come and go.
+1. **Let areas come and go during the ride.** Four are loaded now, and that was the limit of the brief. Keep roads, heights, places, errands and the map of the whole city; let buildings, plants, landmarks, furniture and decks come and go. Measure before and after with `tests/seam-smooth.mjs` and `tests/seam-cross.mjs --memory`.
+2. **The map for reflections** (`src/core/citymap.ts`) is 3474 x 3868 and may not pass 4096. With Miyapur it would be about 4900 high: it has to follow the rider, or become coarser far away.
+3. **The sheet of street names** (`src/props/atlas-layout.ts`) is full at 112 names.
+4. **Miyapur** on the common coordinates. Its middle lies at about (-2230.5, -6308), not whole tiles from HITEC City's, so its tiles have to be cut anew as `join.mjs` does for Gachibowli. It touches Hafeezpet at z = -5300. `MIYAPUR` in the code means "this page is Miyapur"; every use has to be looked at. Its postcards, cricket and school lesson must go on working.
+5. Then new areas, one finished area at a time.
 
 ## Checks
 
 ```sh
 npm ci
 npm run types
-node --test tests/seam.test.ts tests/save-gather.test.ts      # the seam: about a minute
-npm test                                                      # everything
-npm run dev                                                   # in a second window, for the next lines
-node tests/seam-cross.mjs --cost
-node tests/seam-cross.mjs --memory
-npm run perf -- --route start,stadium,seam-west,seam-east --rides 3
+npm test                                                      # everything; quicker in three or four groups side by side, but bike-cost.test.ts alone
+npm run build
+node tools/serve-dist.mjs dist -- node tests/seam-smooth.mjs  # real Chrome window, real graphics chip, nothing else running
+GPU=1 node tools/serve-dist.mjs dist -- node tests/seam-cross.mjs --memory --north
+FLAGS="?district=hafeezpet" node tools/serve-dist.mjs dist -- node tests/first-minute.mjs   # for every start
 ```
 
-On Windows set `CHROME` to the browser that Playwright installed before `seam-cross.mjs`; its default path is that of the cloud machine. `seam-cross.mjs` draws with the processor on purpose: it counts, it does not time. `tests/first-minute.mjs` fails six of its lines on a machine without a graphics chip, in the old version just the same; on a real one all must pass.
+On Windows set `HYD_CHANNEL=chrome` and `CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe"`, for Python `PYTHONUTF8=1`. `tests/first-minute.mjs` rides blind: from the start in HITEC City it may run into two people who cross the street 18 m ahead.
 
 ## Worth knowing
 
-- `node tools/areas/join.mjs` makes `public/gachibowli` and the seam in `public/world` anew, always from `data/areas`. Never edit its results by hand. Do not cut its output off with `head`: that stops it half way.
+- `node tools/areas/join.mjs` makes `public/gachibowli`, `public/kondapur`, `public/hafeezpet` and the seams in `public/world` anew, always from `data/areas`. Never edit its results by hand. Do not cut its output off with `head`: that stops it half way.
 - `tools/areas/seam_houses.py` needs a file from `tools/areas/overture.py` (the call for it stands at its top) and a folder for the height raster. Its result is in git, so it is needed only if the strip changes. Run `join.mjs` before and after it.
 - Any mesh that goes for good goes through `letGo()` in `src/core/upload.ts`. Without it everything that was ever near stays in memory.
 - Places in 16-bit numbers reach only 3 to 4 km from the middle. Ghosts of the time trials and the outlines on the map already broke on that and are repaired; look for others when the city grows.
