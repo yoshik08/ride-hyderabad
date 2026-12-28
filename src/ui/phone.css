@@ -48,7 +48,7 @@
 #ui.one .touch .taps .tap.on-bat { display: none !important; } /* a tap swings */
 #ui.one .tap { position: relative; } #ui.one .touch.open .tap::before { content: attr(data-name); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 3px 9px 4px; border-radius: 8px; background: var(--panel-strong); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: nowrap; } #ui.one .touch.open .tap.more::before { display: none; }
 /* the street tells its news and goes, as on a desktop: the clock with it */
-#ui.one .where:has(.street.new):not(:has(.goal.on, .meter:not([hidden]))) { animation: told 9s forwards; }
+#ui.one .where:has(.street.new):not(:has(.goal.on, .meter:not([hidden]))) { animation: told .72s 8.28s forwards; }
 #ui.one .mid { bottom: max(16px, env(safe-area-inset-bottom)); width: min(calc(100vw - 136px), 340px); } #ui.one:has(.touch.open) :is(.mid, .top) { visibility: hidden; }
 #ui.one .top .say { grid-area: 1 / 1; text-align: center; } #ui.one .top:has(:is(.plate, .hint, .moment).on) .say { grid-area: 2 / 1; margin-top: 8px; } #ui.one .top .say:not(.on) { display: none; }
 @media (max-height: 480px) {
