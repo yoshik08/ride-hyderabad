@@ -1,6 +1,7 @@
 // System 'build': the generic buildings. Three workers hold the footprints. The whole city is always present as plain walls drawn
 // by the facade shader; 128 m squares near the rider get projecting parts, the nearest 64 m cells get full relief.
 // Buildings that a landmark really stands on (claims.ts) or with a recipe in world/towers.json are left out everywhere (docs/TOWERS.md).
+import { letGo } from '../core/upload.ts'
 import { BufferAttribute, BufferGeometry, DataTexture, Group as Node3, InterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Mesh, RGFormat, Sphere, Vector3, type Material } from 'three/webgpu'
 import { LAYER, type Ctx, type System, type TileKey } from '../core/types.ts'
 import { running } from '../core/engine.ts'
@@ -82,7 +83,7 @@ const sizeOf = (m: Mesh) => { const b = new Set<any>(); for (const a of Object.v
 const groupOf = (cells: number[], tris: number, meshes: Group['meshes']): Group => ({ cells, tris, soft: 0, meshes, bytes: meshes.reduce((n, q) => n + sizeOf(q.m), 0) })
 const setSoft = (g: Group, d: number) => { const was = g.soft > 0; g.soft += d; const now = g.soft > 0; if (was !== now) for (const q of g.meshes) { const own = q.m.geometry.attributes.bA, solid = !own; q.m.material = (now ? solid ? S.mats.partSoft : S.mats.soft : solid ? S.mats.partHard : S.mats.hard) as Material } }
 const eachGroup = (c: number, d: number) => { const b = S.ofBlock[c], n = S.ofNear[c], k = S.ofClose[c]; if (b >= 0) setSoft(S.blocks[b], d); if (n >= 0 && S.near[n].g) setSoft(S.near[n].g!, d); if (k >= 0 && S.close[k].g) setSoft(S.close[k].g!, d) }
-const drop = (ctx: Ctx, g: Group) => { for (const q of g.meshes) { ctx.scene.remove(q.m); q.m.geometry.dispose() } }
+const drop = (ctx: Ctx, g: Group) => { for (const q of g.meshes) { ctx.scene.remove(q.m); letGo(q.m) } }
 
 const ask = (a: Omit<Ask, 'id'>, d: number) => new Promise<Made>(done => { const id = S.id++; S.pend.set(id, done); S.asks.push({ a: { ...a, id }, d }) })
 function pumpAsks() { while (S.asks.length) { let w = -1; for (let i = 0; i < S.busy.length; i++) if (S.busy[i] < 1) { w = i; break } if (w < 0) return; let b = 0; for (let i = 1; i < S.asks.length; i++) if (S.asks[i].d < S.asks[b].d) b = i; const q = S.asks.splice(b, 1)[0]; S.busy[w]++; S.workers[w].postMessage(q.a) } }

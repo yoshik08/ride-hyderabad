@@ -1,3 +1,4 @@
+import { letGo } from '../core/upload'
 import { Group, type Mesh } from 'three/webgpu'
 import { Mesher } from '../core/mesh'
 import { running } from '../core/engine'
@@ -81,7 +82,7 @@ const extra = async (ctx: Ctx, v: Live) => { if (!v.l.extra) return; const g = a
 const FIRST = 60; let owed = false
 /** Those whose `extra` paints a sheet of pictures. */
 const BOARDS = new Set(['inorbit', 'sarath-city', 'tube-bridge'])
-const drop = (ctx: Ctx, g: Group | null) => { if (!g) return; ctx.scene.remove(g); g.traverse(o => (o as Mesh).geometry?.dispose()) }
+const drop = (ctx: Ctx, g: Group | null) => { if (!g) return; ctx.scene.remove(g); letGo(g) }
 const sys: System = {
   name: 'landmarks', first: true,
   async init(ctx) {

@@ -68,7 +68,7 @@ export class FarGround {
     const w = T(varying(xz, 'vFx')), pic = texture(over.t, w.sub(vec2(I0 * TILE, J0 * TILE)).div(vec2(NI * TILE, NJ * TILE))) as any
     const alb = T(pic.rgb.mul(this.mats.drift(vec2(w.x, w.y.negate())))).toVar(); m.colorNode = alb; m.emissiveNode = T(dimLight(alb, NIGHT)).mul(NIGHT).mul(T(this.ctx.env.u.night)); m.roughnessNode = mix(float(0.95), float(0.5), T(this.ctx.env.u.wet))
     this.mesh = new Mesh(geo, m); this.mesh.name = 'ground far'; this.mesh.frustumCulled = false; this.mesh.matrixAutoUpdate = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 410; this.ctx.scene.add(this.mesh)
-    rings.forEach((q, i) => { if (q) { this.ring(q[0].t, new Int16Array(q[1]), metas[i].middle, metas.slice(0, i).map(m => m.middle)); this.skyline(q[2], metas[i].middle, metas.slice(0, i).map(m => m.middle)) } }); this.cull()
+    rings.forEach((q, i) => { if (q) { this.ring(q[0].t, new Int16Array(q[1]), metas[i].middle, metas.slice(0, i).map(m => m.middle)); this.skyline(q[2], metas[i].middle, metas.filter((_, k) => k !== i && rings[k]).map(m => m.middle)) } }); this.cull()
   }
   /** `mid`: the middle of this ring; `before`: the middles of the rings that are drawn already: this one only adds what lies beyond them. */
   private ring(tex: Texture, h: Int16Array, [mx, mz]: [number, number], before: [number, number][]) {
@@ -88,8 +88,8 @@ export class FarGround {
     const mesh = new Mesh(geo, m); mesh.name = 'ground ring'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 420; mesh.frustumCulled = false; this.ctx.scene.add(mesh)
   }
   private skyMat: MeshStandardNodeMaterial | null = null
-  /** Boxes that stand where an area has its real houses, or that an earlier ring has already, are left out. */
-  private skyline(b: ArrayBuffer, [mx, mz]: [number, number], before: [number, number][]) {
+  /** Boxes where an area has its real houses are left out. Every ring is densest round its own middle, so each box is taken from the ring whose middle is nearest. */
+  private skyline(b: ArrayBuffer, [mx, mz]: [number, number], others: [number, number][]) {
     const count = new Int32Array(b, 0, 16), box = new BoxGeometry(1, 1, 1); box.translate(0, 0.5, 0); { // no bottom
       const i = box.index!.array as Uint16Array, keep: number[] = []; for (let k = 0; k < i.length; k += 3) if (!(k >= 18 && k < 24)) keep.push(i[k], i[k + 1], i[k + 2]); box.setIndex(keep) }
     const m = this.skyMat ?? new MeshStandardNodeMaterial(), made = !!this.skyMat; this.skyMat = m; m.name = 'skyline'; m.metalness = 0; const e = this.ctx.env.u as any
@@ -104,7 +104,7 @@ export class FarGround {
     const lit = Fn(() => { const side = step(0.5, T(n.y).abs().oneMinus()), u = mix(L.x, L.z, T(n.x).abs()), cell = floor(vec2(u.div(3.1), L.y.div(3.3))), h = fract(sin(cell.x.mul(127.1).add(cell.y.mul(311.7)).add(tone.mul(255).mul(17.3))).mul(43758.5)), h2 = fract(h.mul(91.7)), fy = fract(L.y.div(3.3)), fx = fract(u.div(3.1)), win = smoothstep(0.28, 0.36, fy).mul(smoothstep(0.78, 0.7, fy)).mul(smoothstep(0.16, 0.26, fx)).mul(smoothstep(0.84, 0.74, fx)); return mix(vec3(1, 0.72, 0.42), vec3(0.8, 0.92, 1), step(0.55, h2)).mul(win).mul(step(h, 0.26)).mul(side).mul(e.night).mul(1.1).add(vec3(1, 0.05, 0.03).mul(smoothstep(1.6, 0, H.sub(L.y))).mul(step(45, H)).mul(e.night).mul(0.5)) })
     if (!made) { m.colorNode = wall(); m.emissiveNode = lit(); m.roughnessNode = float(0.85); m.normalNode = transformNormalToView(normalize(n)) }
     const ib = new Int16Array(b, 64), stride = 7, u8 = new Uint8Array(b, 64); void u8; let at = 0
-    for (const all of count) { const keep: number[] = []; for (let k = 0; k < all; k++) { const q = (at + k) * stride, x = ib[q] + mx, z = ib[q + 1] + mz; if (inside(x, z) || before.some(([a, c]) => Math.max(Math.abs(x - a), Math.abs(z - c)) < R)) continue; keep.push(q) } const nb = keep.length; if (nb) { const g = new InstancedBufferGeometry(); g.index = box.index; g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal')); const f = new Float32Array(nb * 6), cb = new Uint8Array(nb * 4); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = 0
+    for (const all of count) { const keep: number[] = []; for (let k = 0; k < all; k++) { const q = (at + k) * stride, x = ib[q] + mx, z = ib[q + 1] + mz; if (inside(x, z) || others.some(([a, c]) => Math.hypot(x - a, z - c) < Math.hypot(x - mx, z - mz))) continue; keep.push(q) } const nb = keep.length; if (nb) { const g = new InstancedBufferGeometry(); g.index = box.index; g.setAttribute('position', box.getAttribute('position')); g.setAttribute('normal', box.getAttribute('normal')); const f = new Float32Array(nb * 6), cb = new Uint8Array(nb * 4); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y1 = 0
       for (let k = 0; k < nb; k++) { const q = keep[k]; for (let i = 0; i < 6; i++) f[k * 6 + i] = ib[q + i]; f[k * 6] += mx; f[k * 6 + 1] += mz; const c2 = ib[q + 6]; cb[k * 4] = c2 & 255; cb[k * 4 + 1] = (c2 >> 8) & 255; x0 = Math.min(x0, f[k * 6]); x1 = Math.max(x1, f[k * 6]); z0 = Math.min(z0, f[k * 6 + 1]); z1 = Math.max(z1, f[k * 6 + 1]); y1 = Math.max(y1, f[k * 6 + 2] * 0.1 + f[k * 6 + 3] * 0.1) }
       const ib2 = new InstancedInterleavedBuffer(f, 6, 1); g.setAttribute('bp', new InterleavedBufferAttribute(ib2, 3, 0)); g.setAttribute('bs', new InterleavedBufferAttribute(ib2, 3, 3)); g.setAttribute('bc', new InstancedBufferAttribute(cb, 4, true)); g.instanceCount = nb
       g.boundingSphere = new Sphere(new Vector3((x0 + x1) / 2, y1 / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, z1 - z0) / 2 + 120); const mesh = new Mesh(g, m); mesh.name = 'skyline'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 380; this.ctx.scene.add(mesh); this.blocks += nb } at += all }

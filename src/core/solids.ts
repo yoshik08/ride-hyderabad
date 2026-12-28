@@ -7,10 +7,10 @@ export class Solids {
   private d = new Float32Array(10 * 4096); private n = 0; private free: number[] = []
   private grid = new Map<number, number[]>(); private owners = new Map<string, number[]>(); private stamp = new Int32Array(4096); private tick = 0
   readonly near: Near = { n: 0, idx: new Int32Array(512) }
-  private cur: number[] | null = null
-  /** Everything added until end() belongs to `owner` and goes away with remove(owner). */
-  begin(owner: string) { this.cur = this.owners.get(owner) ?? []; this.owners.set(owner, this.cur) }
-  end() { this.cur = null }
+  private cur: number[] | null = null; /** owners whose list is still open while another one's is filled */ private outer: (number[] | null)[] = []
+  /** Everything added until end() belongs to `owner` and goes away with remove(owner). May be nested: until 28 December 2026 the end of an inner list closed the outer one too, and what came after it (all street furniture behind the first gate of a tile) belonged to nobody and stayed for ever. */
+  begin(owner: string) { this.outer.push(this.cur); this.cur = this.owners.get(owner) ?? []; this.owners.set(owner, this.cur) }
+  end() { this.cur = this.outer.pop() ?? null }
   /** Rises with every solid that comes or goes (`count` stays equal when as many come as go). Compare it to know whether anything changed. */
   version = 0
   private put(t: number, ax: number, az: number, bx: number, bz: number, r: number, lo: number, hi: number, kind: number) {

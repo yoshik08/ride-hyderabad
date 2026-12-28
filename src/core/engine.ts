@@ -3,7 +3,7 @@ import { pass, uniform, vec4 } from 'three/tsl'
 import type { Ctx } from './types'
 import { CityShadow, shadowSpec } from './shadows.ts'
 import { Ao } from './ao.ts'
-import { sendOnce } from './upload.ts'
+import { keepShaders, sendOnce } from './upload.ts'
 import { around } from './around.ts'
 import { develop, film } from '../sky/tone.ts'
 import { Glow } from '../sky/glow.ts'
@@ -34,6 +34,7 @@ export class Engine {
     if (ctx.params.get('shade') !== '0') around(this.scene, ctx.env, ctx.params.get('shade'))
     this.scene.matrixWorldAutoUpdate = true; this.build(q.samples, q.bloom && !cut.includes('bloom'))
     if (this.backend === 'webgpu' && !cut.includes('lean')) this.lean(); if (ctx.quality.device) this.shed()
+    if (!keepShaders(r)) console.warn('[engine] this three.js keeps its shaders another way: look at src/core/upload.ts')
     if (ctx.params.get('once') !== '0') sendOnce((r as any)._attributes) // ?once=0 is three.js' own way, for measuring
     try { this.timer = this.backend === 'webgpu' ? new (GPUTimer as any)(r) : null } catch { this.timer = null }
     this.resize(ctx.quality.p.pixelRatio * ctx.quality.scale)

@@ -1,4 +1,5 @@
 // Things the game layer puts in the street: the twelve hidden finds, the ghost of your best run, and the auto that follows you.
+import { letGo } from '../core/upload'
 import { BufferAttribute, BufferGeometry, Color, Euler, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, Quaternion, Vector3, type Material } from 'three/webgpu'
 import { abs, attribute, cameraPosition, dot, normalWorld, normalize, positionWorld, uniform, vec3, vec4 } from 'three/tsl'
 import type { Ctx } from '../core/types'
@@ -28,7 +29,7 @@ export class Find {
   constructor(ctx: Ctx) { this.ctx = ctx; this.group.name = 'game-find'; this.group.visible = false; ctx.scene.add(this.group) }
   /** Things face the rider who comes along the road, a little to one side. */
   show(id: string, x: number, y: number, z: number, heading: number) {
-    if (id !== this.id) { for (const k of this.meshes) { this.group.remove(k); k.geometry.dispose() } const m = new Mesher(); FINDS[id].build(m); this.meshes = this.ctx.mats.meshes(m.out(), 'game-find'); for (const k of this.meshes) this.group.add(k); this.id = id }
+    if (id !== this.id) { for (const k of this.meshes) { this.group.remove(k); letGo(k) } const m = new Mesher(); FINDS[id].build(m); this.meshes = this.ctx.mats.meshes(m.out(), 'game-find'); for (const k of this.meshes) this.group.add(k); this.id = id }
     const g = this.group; g.visible = true; g.position.set(x, y + FINDS[id].lift, z); g.rotation.y = -heading + (id === 'kite' ? 0 : Math.PI - 0.55); g.scale.setScalar(1); g.updateMatrix(); g.matrixAutoUpdate = false; g.updateMatrixWorld(true)
   }
   /** 1 = there, 0 = gone */

@@ -17,7 +17,10 @@ H, x0, z0 = d['h'], float(d['x0']), float(d['z0'])
 xz = lambda g: shapely.transform(g, lambda p: np.stack([(p[:, 0] - geo.LON0) * geo.MX, -(p[:, 1] - geo.LAT0) * geo.MZ], 1))
 import gzip
 load = lambda p: json.loads((gzip.open if open(p, 'rb').read(2) == b'\x1f\x8b' else open)(p, 'rt', encoding='utf8').read())
-near = [b for p in ('public/world/buildings/all.json', 'public/gachibowli/world/buildings/all.json') for b in load(p) if W - 260 < b['p'][0][0] < E + 260 and N < b['p'][0][1] < S and not b['id'].startswith('seam-')]
+SX, SZ = json.load(open('src/districts/gachibowli.json'))['shift']
+def there(b): b['p'] = [[x + SX, z + SZ] for x, z in b['p']]; return b
+# Gachibowli's houses as they were baked, not as join.mjs left them: this may be run again and again.
+near = [b for l in (load('public/world/buildings/all.json'), map(there, load('data/areas/gachibowli/world/buildings/all.json'))) for b in l if W - 260 < b['p'][0][0] < E + 260 and N < b['p'][0][1] < S]
 P = [Polygon(b['p']) for b in near]; C = np.array([[p.centroid.x, p.centroid.y] for p in P]); A = np.array([p.area for p in P]); T = np.array([b['h'] for b in near]); plain = np.array([0. if 'lm' not in b and 'name' not in b else 99. for b in near])    # looks are borrowed from nameless houses only
 roads = unary_union([LineString([(q[0], q[2]) for q in e['pts']]).buffer(e['w'] / 2 + .6) for e in load('public/gachibowli/world/roads.json')['edges'] if not e['bridge'] and any(W - 30 < q[0] < E + 30 for q in e['pts'])]
                     + [LineString([(q[0], q[2]) for q in e['pts']]).buffer(e['w'] / 2 + .6) for e in load('public/world/roads.json')['edges'] if not e['bridge'] and any(q[0] < E + 40 for q in e['pts'])])

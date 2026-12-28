@@ -1,4 +1,5 @@
 // The massings of all places in one mesh per material: 40 places that stand far away are 3 draws instead of 80. A place that comes in detail has its triangles there folded to nothing.
+import { letGo } from '../core/upload'
 import { BufferAttribute, type Group, type InterleavedBufferAttribute, type Mesh } from 'three/webgpu'
 import type { Built } from '../core/mesh'
 import { LAYER, type Ctx } from '../core/types'
@@ -21,7 +22,7 @@ export class Massings {
     const all = lists.map(l => join(l as Parameters<typeof join>[0]))
     for (const k of M.meshes(all, 'landmarks far', true)) { const b = k.userData.bucket as number, a = new BufferAttribute(all[b].index, 1); a.needsUpdate = true; k.geometry.setIndex(a); this.index[b] = a; this.whole[b] = all[b].index.slice() as Uint32Array // no longer version 0: the engine keeps its copy in memory (Engine.lean). Not DynamicDrawUsage: three.js would send all of it again in every pass
       k.layers.enable(LAYER.SHADOW_FAR); k.updateMatrixWorld(true); ctx.scene.add(k); lists[b].forEach((s, i) => this.shares.get(s.g)!.push({ bucket: b, from: all[b].from[i], n: s.b.index.length })) }
-    for (const g of groups) { g.visible = true; if (this.shares.has(g)) { ctx.scene.remove(g); for (const k of g.children as Mesh[]) k.geometry.dispose() } }
+    for (const g of groups) { g.visible = true; if (this.shares.has(g)) { ctx.scene.remove(g); letGo(g) } }
   }
   show(g: Group, on: boolean) {
     if (g.visible === on) return; g.visible = on

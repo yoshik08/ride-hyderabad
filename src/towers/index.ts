@@ -1,5 +1,6 @@
 // System 'towers': about 400 prominent buildings, each from its own recipe (docs/TOWERS.md, docs/research/towers-render.md).
 // Far stand-ins for all of them are always there; near the rider blocks, cells and single towers add detail built in a worker.
+import { letGo } from '../core/upload.ts'
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Sphere, Vector3, type Material } from 'three/webgpu'
 import { attribute, cameraPosition, cameraProjectionMatrix, distance, float, fract, max, positionLocal, smoothstep, step, vec3 } from 'three/tsl'
 import { LAYER, type Ctx, type System, type TileKey } from '../core/types.ts'
@@ -36,7 +37,7 @@ function pour() {
     if (q.k >= 3) { S.queue.shift(); s.state = 2; for (const m of s.g!.children) m.visible = true; for (const f of s.wait) f(); s.wait.length = 0 }
   }
 }
-function clear(s: Slot) { if (s.g) { S.ctx.scene.remove(s.g); for (const m of s.g.children as Mesh[]) m.geometry.dispose(); s.g = null } s.state = 0; s.f = 0; s.bytes = 0; if (s.bi >= 0) S.blocks.v[s.bi] = 0; for (const f of s.wait) f(); s.wait.length = 0 }
+function clear(s: Slot) { if (s.g) { S.ctx.scene.remove(s.g); letGo(s.g); s.g = null } s.state = 0; s.f = 0; s.bytes = 0; if (s.bi >= 0) S.blocks.v[s.bi] = 0; for (const f of s.wait) f(); s.wait.length = 0 }
 /** True while the engine still lacks the pipelines of cross-fades (?few=1): a mesh that fades would not be drawn, so levels change at once. */
 const sudden = () => running.engine?.fades === false
 /** Cross-fades towards the wanted state; meshes use the plain shared material once they are fully there. */

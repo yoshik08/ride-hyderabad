@@ -16,6 +16,8 @@ import { meanColour } from '../../src/ground/looks.ts'
 const ROOT = new URL('../../', import.meta.url).pathname; process.chdir(ROOT)
 const about = json('src/districts/gachibowli.json'), IN = 'data/areas/gachibowli', OUT = 'public/gachibowli', HW = 'public/world', KEEP = 'data/areas/hitec'
 const [SX, SZ] = about.shift, X = about.seam.x, L = about.seam.blend, B = about.bounds, note = (...a) => console.log(...a)
+/** Ground of the horizon round the area, 128 m apart, joined to its own ground at the rim (far_bake.py): for the part of its outermost tiles that the bake does not reach. */
+const ring = new Int16Array(own(read(IN + '/world/far/ring.bin'))), beyond = (x, z) => { const u = Math.min(127.999, Math.max(0, (x - SX + 8192) / 128)), v = Math.min(127.999, Math.max(0, (z - SZ + 8192) / 128)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 129 + i; return ((ring[k] * (1 - a) + ring[k + 1] * a) * (1 - b) + (ring[k + 129] * (1 - a) + ring[k + 130] * a) * b) / 100 }
 const T = { x0: SX - 1280, x1: SX + 1280, z0: SZ - 1280, z1: SZ + 1280 } // what the bake of the area covers
 const SIGNAL = new Set(PROPS.flatMap((n, k) => n.startsWith('signal') ? [PROP0 + k] : []))
 const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t) }
@@ -26,11 +28,12 @@ const before = (f) => { const k = `${KEEP}/${f}.gz`; if (!existsSync(k)) { mkdir
 const west = (x, z) => x < X && z >= T.z0 && z <= T.z1
 
 // ---- heights
-const H = Grid.read(HW), G = Grid.read(IN + '/world'), raw = (x, z) => G.at(x - SX, z - SZ)
-const gx0 = Math.ceil(T.x0 / 4) * 4, gx1 = Math.floor(X / 4) * 4, gz0 = Math.ceil(T.z0 / 4) * 4, gz1 = Math.floor(T.z1 / 4) * 4, nx = (gx1 - gx0) / 4 + 1, nz = (gz1 - gz0) / 4 + 1
+const H = Grid.read(HW), G = Grid.read(IN + '/world'), raw = (x, z) => { const a = Math.min(T.x1, Math.max(T.x0, x)), b = Math.min(T.z1, Math.max(T.z0, z)), g = G.at(a - SX, b - SZ), d = Math.hypot(x - a, z - b); return d ? beyond(x, z) + (g - beyond(a, b)) * Math.exp(-d / 90) : g }
+// Whole tiles west of x = -2304, the bake itself in the strip.
+const FX = Math.floor(T.x0 / TILE) * TILE, FZ0 = Math.floor(T.z0 / TILE) * TILE, FZ1 = Math.ceil(T.z1 / TILE) * TILE, gx0 = FX, gx1 = Math.floor(X / 4) * 4, gz0 = FZ0, gz1 = FZ1, nx = (gx1 - gx0) / 4 + 1, nz = (gz1 - gz0) / 4 + 1
 const W = Math.round(L / 4), bend = new Float64Array(W * nz) // column 0 is the seam itself (x = gx1), then westwards
 { // As a stretched skin: held at the seam and, in the strip, at the two ends where HITEC City's own rim goes on; let go L metres to the west.
-  const held = new Uint8Array(W * nz); for (let j = 0; j < nz; j++) for (let c = 0; c < W; c++) { const x = gx1 - c * 4, z = gz0 + j * 4; if (c <= 1 || (j === 0 || j === nz - 1) && x >= -2304) { held[j * W + c] = 1; bend[j * W + c] = H.at(x, z) - raw(x, z) } else if (c === W - 1) held[j * W + c] = 1 }
+  const held = new Uint8Array(W * nz); for (let j = 0; j < nz; j++) for (let c = 0; c < W; c++) { const x = gx1 - c * 4, z = gz0 + j * 4; if (c <= 1 || (z <= T.z0 + 4 || z >= T.z1 - 4) && x >= -2304) { held[j * W + c] = 1; bend[j * W + c] = H.at(x, z) - raw(x, z) } else if (c === W - 1) held[j * W + c] = 1 }
   for (let n = 0; n < 4000; n++) { let most = 0; for (let j = 0; j < nz; j++) for (let c = 1; c < W - 1; c++) { const k = j * W + c; if (held[k]) continue; const v = (bend[k - 1] + bend[k + 1] + bend[j ? k - W : k + W] + bend[j < nz - 1 ? k + W : k - W]) / 4, d = (v - bend[k]) * 1.8; bend[k] += d; most = Math.max(most, Math.abs(d)) } if (most < 2e-5) break }
 }
 const height = new Int16Array(nx * nz); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const c = nx - 1 - i; height[j * nx + i] = Math.round((raw(gx0 + i * 4, gz0 + j * 4) + (c < W ? bend[j * W + c] : 0)) * 100) }
@@ -49,6 +52,10 @@ const moved = t => t.map(v => { const x = v[0] + SX, z = v[2] + SZ; return [x, v
 const lips = tris => tris.flatMap(t => [0, 1, 2].flatMap(k => { const a = t[k], b = t[(k + 1) % 3]; if (Math.abs(a[0] - X) > .003 || Math.abs(b[0] - X) > .003 || Math.abs(a[2] - b[2]) < .01) return []; const side = v => { const c = v.slice(); c[5] = t[(k + 2) % 3][0] > X ? -127 : 127; c[6] = 0; return c }, low = v => { const c = side(v); c[1] -= .45; return c }; return [[side(a), side(b), low(b)], [side(a), low(b), low(a)]] }))
 for (const kind of ['ground', 'paint']) {
   const all = []; for (let i = -5; i <= 4; i++) for (let j = -5; j <= 4; j++) for (const t of readMesh(`${IN}/world/${kind}/t_${i}_${j}.bin`, i, j)) { const p = half(moved(t), 0, X, -1); if (p.length > 2) all.push(...fan(p)) }
+  if (kind === 'ground') { // open ground between the end of the bake and the end of its tiles, on squares of 16 m
+    const v = (x, z) => { const nx = (N.at(x - 4, z) - N.at(x + 4, z)) / 8, nz = (N.at(x, z - 4) - N.at(x, z + 4)) / 8, l = Math.hypot(nx, nz, 1); return [x, N.at(x, z), z, 17, 235, Math.round(nx / l * 127), Math.round(nz / l * 127), 255, 90] }, lines = (a, b, extra) => [...new Set([...Array.from({ length: Math.round((b - a) / 16) + 1 }, (_, k) => a + k * 16), ...extra.filter(q => q > a && q < b)])].sort((p, q) => p - q), xs = lines(FX, -2304, [T.x0]), zs = lines(FZ0, FZ1, [T.z0, T.z1])
+    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const x = (xs[i] + xs[i + 1]) / 2, z = (zs[j] + zs[j + 1]) / 2; if (x > T.x0 && z > T.z0 && z < T.z1) continue; const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j]), d = v(xs[i + 1], zs[j + 1]); all.push([a, b, c], [c, b, d]) }
+  }
   const tiles = tiled(all); let n = 0
   for (const [k, l] of tiles) {
     const [i, j] = k.split('_').map(Number); if (i > -9) throw new Error('ground past the seam')
@@ -60,10 +67,10 @@ for (const kind of ['ground', 'paint']) {
   note(kind, n, 'tiles,', all.length, 'triangles')
 }
 const surfaces = new Map(); { const src = new Map(); for (let i = -5; i <= 4; i++) for (let j = -5; j <= 4; j++) src.set(i + '_' + j, read(`${IN}/world/surf/t_${i}_${j}.bin`))
-  const at = (a, b) => { const x = a - SX * 4, z = b - SZ * 4, t = src.get(Math.floor(x / 1024) + '_' + Math.floor(z / 1024)); return t ? t[(((z % 1024) + 1024) % 1024) * 1024 + ((x % 1024) + 1024) % 1024] : 0 } // quarter metres
+  const at = (a, b) => { if (a < T.x0 * 4 || b < T.z0 * 4 || b >= T.z1 * 4) return 17; const x = a - SX * 4, z = b - SZ * 4, t = src.get(Math.floor(x / 1024) + '_' + Math.floor(z / 1024)); return t ? t[(((z % 1024) + 1024) % 1024) * 1024 + ((x % 1024) + 1024) % 1024] : 0 } // quarter metres
   for (let i = Math.floor(T.x0 / TILE); i <= -9; i++) for (let j = Math.floor(T.z0 / TILE); j <= Math.floor(T.z1 / TILE); j++) {
     const f = `surf/t_${i}_${j}.bin`, t = i === -9 ? Buffer.from(read(before(f))) : Buffer.alloc(1048576); let any = 0
-    for (let b = 0; b < 1024; b++) for (let a = 0; a < 1024; a++) { const u = i * 1024 + a, v = j * 1024 + b; if (u >= X * 4 || v < T.z0 * 4 || v >= T.z1 * 4) continue; const s = at(u, v); if (s) any++; t[b * 1024 + a] = s }
+    for (let b = 0; b < 1024; b++) for (let a = 0; a < 1024; a++) { const u = i * 1024 + a, v = j * 1024 + b; if (u >= X * 4 || i === -9 && (v < T.z0 * 4 || v >= T.z1 * 4)) continue; const s = at(u, v); if (s) any++; t[b * 1024 + a] = s }
     if (any) { write(`${i === -9 ? HW : OUT + '/world'}/${f}`, t, true); surfaces.set(i + '_' + j, t) }
   }
   note('surfaces', surfaces.size, 'tiles')

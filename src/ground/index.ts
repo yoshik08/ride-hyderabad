@@ -1,3 +1,4 @@
+import { letGo } from '../core/upload'
 import { Box2, BufferAttribute, BufferGeometry, DataTexture, LinearFilter, Mesh, NoColorSpace, RGBAFormat, Sphere, UnsignedByteType, Vector2, Vector3 } from 'three/webgpu'
 import { LAYER, type Ctx, type System } from '../core/types'
 import { groundMaterials, type GroundMats } from './material'
@@ -22,11 +23,11 @@ let level = -1, alt: GroundMats | null = null; const nearOf = () => (alt ?? mats
 const make = (p: Packed, name: string, near = true, deck = false) => { const m = new Mesh(geometry(p), deck ? deckOf() : near ? nearOf() : midOf()); m.name = name; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 400; return m }
 const slot = (i: number, j: number, key: string) => { let s = slots.get(key); if (!s) slots.set(key, s = { i, j, key, want: -1, have: -1, mesh: null, tris: 0, done: [] }); return s }
 const settle = (s: Slot) => { const d = s.done; s.done = []; for (const f of d) f() }
-function drop(s: Slot, ctx: Ctx) { if (s.mesh) { ctx.scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh = null; s.tris = 0 } s.have = -1; far.cover(s.i, s.j, false) }
+function drop(s: Slot, ctx: Ctx) { if (s.mesh) { ctx.scene.remove(s.mesh); letGo(s.mesh); s.mesh = null; s.tris = 0 } s.have = -1; far.cover(s.i, s.j, false) }
 /** Puts one finished tile in place. Main thread cost: a few uploads, no loops. */
 function apply(m: any, ctx: Ctx) {
   const s = slots.get(m.key); if (!s) return; if (s.want !== m.lod) { settle(s); return } // changed its mind while loading
-  if (m.mesh) { const n = make(m.mesh, 'ground ' + s.key, m.lod === 0); ctx.scene.add(n); if (s.mesh) { ctx.scene.remove(s.mesh); s.mesh.geometry.dispose() } s.mesh = n; s.tris = m.mesh.ni / 3; far.cover(s.i, s.j, true) } else { missing++; if (s.mesh) drop(s, ctx) }
+  if (m.mesh) { const n = make(m.mesh, 'ground ' + s.key, m.lod === 0); ctx.scene.add(n); if (s.mesh) { ctx.scene.remove(s.mesh); letGo(s.mesh) } s.mesh = n; s.tris = m.mesh.ni / 3; far.cover(s.i, s.j, true) } else { missing++; if (s.mesh) drop(s, ctx) }
   s.have = m.lod; if (m.surf) ctx.ground.surf.set(s.key, m.surf)
   if (m.info) { // into the wrapped raster round the rider
     if (src) { (src.image as any).data = m.info; src.needsUpdate = true } else { src = new DataTexture(m.info, 512, 512, RGBAFormat, UnsignedByteType); src.magFilter = src.minFilter = LinearFilter; src.generateMipmaps = false; src.colorSpace = NoColorSpace; src.needsUpdate = true }
