@@ -7,6 +7,7 @@ Changed only by the lead. If something here blocks you, say so in your report.
 - `x = (lon - LON0) * 106212.0`, `z = -(lat - LAT0) * 110668.0` (metres per degree at this latitude, WGS84).
 - `y = 0` is 560 m above sea level.
 - Heading in degrees: 0 = north (-z), 90 = east (+x), clockwise. Direction = `(sin h, 0, -cos h)`.
+- Several areas share these coordinates: see [ONE-CITY.md](ONE-CITY.md). `BOUNDS` is the box round all of them; whether a place lies in the city says `rim(x, z)` in `src/core/geo.ts`. What follows is HITEC City alone.
 - Play area: lat 17.416..17.460, lon 78.362..78.404. So x is -2230..+2230 and z is -2435..+2435.
 - Tiles are 256 m. Tile `(i, j)` covers `x` from `i*256`, `z` from `j*256`. File name `t_<i>_<j>`.
 - `src/core/geo.ts` has the conversions. Python: `pipeline/geo.py`. Same constants.
@@ -89,6 +90,7 @@ One default export per system, registered in `src/core/registry.ts` (the lead ad
 - three.js r188 `WebGPURenderer` with TSL node materials. Must also run on the WebGL2 fallback: no storage textures or compute
   without a fallback path, and never a raw WGSL or GLSL string.
 - Reverse depth is on. Camera near 0.1, far 6000. Output is AgX tone mapped sRGB.
+- A mesh that goes for good goes through `letGo()` (`src/core/upload.ts`); `geometry.dispose()` alone leaves it in memory.
 - Merge or instance everything. No system adds more than its budget of draw calls. Static meshes: `matrixAutoUpdate = false`.
 - Geometry work over 2 ms goes to a worker. Uploads are spread out: at most 2 MB a frame while riding.
 - No allocations in `fixed` or `update`. Reuse vectors.

@@ -1,8 +1,8 @@
 # Gachibowli · గచ్చిబౌలి
 
-The third district, west of HITEC City: DLF Cyber City and its food carts, the stadium of the Afro-Asian Games, IIIT, the badminton academy, Infosys, Microsoft, ISB and the restaurants of Indira Nagar.
+The western part of the city, [joined to HITEC City](ONE-CITY.md): DLF Cyber City and its food carts, the stadium of the Afro-Asian Games, IIIT, the badminton academy, Infosys, Microsoft, ISB and the restaurants of Indira Nagar.
 
-Run `npm run gachibowli`, or in the game **Pause → Ride → Ride Gachibowli**. The address is `?district=gachibowli`. Its save is `hyd3d.ride.gachibowli`; the other districts keep theirs.
+Ride there from HITEC City, or run `npm run gachibowli`, or in the game **Pause → Ride → Travel to Gachibowli**. The address is `?district=gachibowli`. The save is that of the whole city.
 
 **This district is for this fork only.** The looks of its best-known buildings were read from Google Street View and Google satellite view (no picture or texture was taken over). The original project accepts open sources only, so nothing from here may be sent there. The rest, streets, outlines, heights and shops, is open data.
 
@@ -41,7 +41,8 @@ Run `npm run gachibowli`, or in the game **Pause → Ride → Ride Gachibowli**.
 
 ```sh
 node tools/fetch-osm.mjs --gachibowli                       # then the other sources as in docs/MIYAPUR.md, with HYD_DISTRICT=gachibowli
-data/.venv/Scripts/python pipeline/gachibowli_bake.py           # every stage, about 1.5 minutes
+data/.venv/Scripts/python pipeline/gachibowli_bake.py           # every stage, about 1.5 minutes, into data/areas/gachibowli
+node tools/areas/join.mjs                                       # puts it into the city: public/gachibowli and the seam
 data/.venv/Scripts/python pipeline/gachibowli_bake.py buildings campus streets maps pack    # after a change in the dossier
 ```
 

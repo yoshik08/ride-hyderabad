@@ -27,7 +27,7 @@ If you wedge the bike against a wall, **R** puts you back on a nearby road. On a
 
 ### Local progress
 
-Miyapur uses `hyd3d.ride.miyapur`, `.stamps` and `.cricket` under that key prefix. The base game keeps `hyd3d.ride`. The two districts share general preferences. Save data belongs to the browser origin, including the port. The stamp book holds stop IDs. Downloaded photos stay in the browser's downloads folder. For a throwaway run use [a ride without saving](http://127.0.0.1:5199/?district=miyapur&nosave). The district switch carries this setting and any explicit rendering options. For a first practice lap with light traffic, try [Miyapur with four traffic slots](http://127.0.0.1:5199/?district=miyapur&cars=4&hour=8.25&nosave).
+Rupees, jobs and awards are in the save of the whole city, `hyd3d.city` ([one city](ONE-CITY.md)). Miyapur’s stamps and cricket keep `hyd3d.ride.miyapur.stamps` and `.cricket`. Save data belongs to the browser origin, including the port. The stamp book holds stop IDs. Downloaded photos stay in the browser's downloads folder. For a throwaway run use [a ride without saving](http://127.0.0.1:5199/?district=miyapur&nosave). The district switch carries this setting and any explicit rendering options. For a first practice lap with light traffic, try [Miyapur with four traffic slots](http://127.0.0.1:5199/?district=miyapur&cars=4&hour=8.25&nosave).
 
 ## What was modelled
 

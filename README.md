@@ -35,14 +35,14 @@ npm run dev        # then open http://127.0.0.1:5199
 
 To just play, use `npm run play` instead of the last line: it builds the game when something has changed, which takes less than a minute, and prints the address to open, http://127.0.0.1:5190.
 
-Start in HITEC City, or choose **Pause → Ride → Ride Gachibowli** or **Ride Miyapur** for the other districts. Switching districts loads a new scene and preserves each district’s progress separately. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests; [Gachibowli](docs/GACHIBOWLI.md) says what is real there and how it is made.
+HITEC City and Gachibowli are one city: ride west along Old Bombay Road, DLF Road or over the Gachibowli flyover and you are there. **Pause → Ride → Travel to …** takes you to Gachibowli at once, and to Miyapur, which is still a map of its own. There is one save for all of them. [One city](docs/ONE-CITY.md) says how the areas are joined and how to add one. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests; [Gachibowli](docs/GACHIBOWLI.md) says what is real there and how it is made.
 
-All three districts (`public/world`, `public/gachibowli` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
+All areas (`public/world`, `public/gachibowli` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | the game, from source. Reload the page to see a change |
-| `npm run gachibowli` | start the local server and open Gachibowli directly |
+| `npm run gachibowli` | start the local server and begin the ride in Gachibowli |
 | `npm run miyapur` | start the local server and open Miyapur directly |
 | `npm run types` | type check |
 | `npm test` | unit tests, about two minutes. Two are known to fail: [open work](docs/OPEN-WORK.md) |
