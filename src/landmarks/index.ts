@@ -79,6 +79,8 @@ const job = (v: Live, what: string, f: () => Promise<void>) => { const E = runni
 const extra = async (ctx: Ctx, v: Live) => { if (!v.l.extra) return; const g = await v.l.extra(ctx, v.y); await running.engine?.prepare(g); if (v.near) { v.near.add(g); g.updateMatrixWorld(true) } }
 /** Before the ride begins, what stands within this many metres of the rider is built first, near and close parts, and the loading screen waits for it: a sign beside the road must not pop up. */
 const FIRST = 60; let owed = false
+/** Those whose `extra` paints a sheet of pictures. */
+const BOARDS = new Set(['inorbit', 'sarath-city', 'tube-bridge'])
 const drop = (ctx: Ctx, g: Group | null) => { if (!g) return; ctx.scene.remove(g); g.traverse(o => (o as Mesh).geometry?.dispose()) }
 const sys: System = {
   name: 'landmarks', first: true,
@@ -90,6 +92,9 @@ const sys: System = {
       let mod; try { mod = await found[p]() } catch (e) { console.error(`[landmark ${id}]`, e); continue }
       for (const l of mod.each ?? [mod.default]) try { const y = ctx.ground.base(l.at[0], l.at[1]), f = group(ctx, l, y, m => l.far(m, ctx, y), l.id + ':far', LAYER.SHADOW_FAR); ctx.scene.add(f.g); if (most) { f.g.visible = false; far.push(f.g) } ctx.solids.begin('lm:' + l.id); l.solids?.(ctx.solids, ctx, y); ctx.solids.end(); all.push({ l, pieces: [l.near.bind(l), ...l.parts ?? []], more: [...l.close ? [l.close.bind(l)] : [], ...l.closeParts ?? []], y, far: f.g, near: null, close: null, level: 0, busy: false, ms: 0, tris: [f.tris, 0, 0], cells: most ? covers((f.g.children as Mesh[]).map(k => ({ pos: k.geometry.attributes.position.array, index: k.geometry.index!.array })), l.at[0], l.at[1]) : [] }) } catch (e) { ctx.solids.end(); console.error(`[landmark ${l?.id ?? id}]`, e) }
     }
+    // Pictures and shader of their own: made when the rider came near, they stopped the ride for 40 and then 75 ms, always at the same place. On a computer the first set is made here and stays hidden in the scene, so
+    // that everything is on the graphics chip before the ride (core/warm.ts draws one of every kind) and stays there.
+    if (!ctx.quality.device && ctx.params.get('boards') !== '0') { const keep = new Group(); keep.name = 'landmark boards'; keep.visible = false; for (const v of all) if (BOARDS.has(v.l.id) && v.l.extra) try { keep.add(await v.l.extra(ctx, v.y)) } catch (e) { console.warn(`[landmark ${v.l.id}] boards are made later`, e) } ctx.scene.add(keep) }
     if (most) { await null; massings = new Massings(ctx, far) } // hidden until here, so nothing was sent to the GPU yet; the cable bridge finds its massing in the scene and paints it a moment after it was made
   },
   update(dt, ctx) {
