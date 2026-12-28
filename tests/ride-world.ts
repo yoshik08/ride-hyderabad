@@ -88,7 +88,7 @@ export async function loadWorld(opt: { solids?: boolean; wet?: number } = {}): P
     const b = bin('scatter/plants_all.bin'), v = new DataView(b), CELL = 32; if (v.getUint32(0, true) !== 0x33544c50) throw new Error('plants_all.bin is of another format: see src/veg/index.ts')
     const n = v.getUint32(4, true), x0 = v.getFloat32(8, true), z0 = v.getFloat32(12, true), nx = Math.round(v.getFloat32(16, true) / CELL), cells = nx * Math.round(v.getFloat32(20, true) / CELL), many = new Uint16Array(b, 24, cells), B = 24 + 2 * cells, P = (k: number) => new Uint8Array(b, B + k * n, n), px = P(0), pz = P(1), lo = P(2), hi = P(3), kd = P(4), sc = P(6); let q = 0, yq = 0
     for (let c = 0; c < cells; c++) for (const end = q + many[c]; q < end; q++) { const d = lo[q] | hi[q] << 8; yq += d & 1 ? -(d + 1 >> 1) : d >> 1; const p = PLANTS[kd[q] - 1], s = (sc[q] & 127) / 25, y = yq / 50; if (!p || !(p.r > 0)) continue; solids.as('plant ' + p.key); solids.addCircle(x0 + (c % nx) * CELL + (px[q] + 0.5) / 256 * CELL, z0 + Math.floor(c / nx) * CELL + (pz[q] + 0.5) / 256 * CELL, p.r * s, y - 0.5, y + p.h * s * 0.45) }
-    if (some < (MIYAPUR ? 12000 : 20000) || n < (MIYAPUR ? 50000 : 20000)) throw new Error(`only ${some} props and ${n} plants read: the format has changed, and a test that sees none looks clean`)
+    if (some < (MIYAPUR ? 12000 : SECTION ? 4500 : 20000) || n < (SECTION ? 50000 : 20000)) throw new Error(`only ${some} props and ${n} plants read: the format has changed, and a test that sees none looks clean`)
   } count('plants')
   return out
 }

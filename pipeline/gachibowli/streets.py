@@ -46,7 +46,10 @@ class Town:
         s.edges = json.loads((W / 'roads.json').read_text(encoding='utf8'))['edges']; s.lines = [LineString([(p[0], p[2]) for p in e['pts']]) for e in s.edges]
         s.up = [e.get('bridge') or e.get('tunnel') or e['layer'] != 0 for e in s.edges]                 # nothing is put on decks or in trenches
         s.tree = STRtree(s.lines); s.lanes = STRtree([l.buffer(e['w'] / 2, quad_segs=4) for l, e, u in zip(s.lines, s.edges, s.up) if not u])
-        s.houses = STRtree([Polygon(b['p']) for b in json.loads((W / 'buildings/all.json').read_text(encoding='utf8'))])
+        walls = Path(geo.ROOT, 'src/districts/gachibowli/landmarks/campus-walls/walls.json'); walls = json.loads(walls.read_text(encoding='utf8')) if walls.exists() else []
+        s.houses = STRtree([Polygon(b['p']) for b in json.loads((W / 'buildings/all.json').read_text(encoding='utf8'))] + [LineString(q).buffer(.25) for w in walls for q in w['lines']])
+        s.fields = STRtree([Polygon(way_xz(e)).buffer(1) for e in load_osm('land') + load_osm('lines') if e['type'] == 'way' and len(e.get('geometry', [])) > 3 and e.get('tags', {}).get('leisure') in ('pitch', 'track', 'swimming_pool')
+                           ] + [LineString([(-615, -457), (-615, -373)]).buffer(56), Point(-516, -625).buffer(48)])
         D = json.loads((W / 'decks.json').read_text(encoding='utf8')); s.decks = STRtree([LineString([(p[0], p[2]) for p in d['pts']]).buffer(d['w'] / 2 + .8, cap_style='flat') for d in D])
         s.taken, s.items, s.count, s.stops, s.rows = defaultdict(list), defaultdict(list), Counter(), [], []
         s.raised = np.zeros(256)
@@ -159,6 +162,7 @@ class Town:
 
     # ---- plants ----
     def plant(s, name, x, z, k=1, h=None):
+        if len(s.fields.query(Point(x, z), predicate='within')): return      # no trees on a football pitch
         if not (TX0 + 1 < x < TX1 - 1 and TZ0 + 1 < z < TZ1 - 1) or s.surface(x, z) in (0, 1, 2, 3, 4, 7, 9, 10, 12, 19, 20, 21): return
         idx, size = K[name]; tall, slim = size * k > 3.6, name in NARROW; r = (1.2 if slim else 2.2) * k if tall else .51 if size > 1.2 else .31
         if not s.free(x, z, r): return
@@ -214,5 +218,9 @@ def json_nodes(s, _={}):
     return _['n']
 
 
+WORKS = [((458, -148), (484, -125.5)), ((484, -125.5), (507, -110)), ((507, -110), (552, -88)), ((552, -88), (600, -67)), ((373, -591), (379, -599)), ((396, -617), (403, -624)), ((422, -643), (429, -650)), ((448, -668), (456, -671))]
 def main():
-    c = geo.Clock(); t = Town(); c('read'); t.transit(); t.kerbs(); c('furniture'); t.green(); c('plants'); t.write()
+    c = geo.Clock(); t = Town(); c('read')
+    for (x0, z0), (x1, z1) in WORKS:      # piers, girders and staging of src/districts/gachibowli/landmarks/flyover-works
+        for k in np.linspace(0, 1, max(2, int(np.hypot(x1 - x0, z1 - z0) / 4))): t.reserve(x0 + (x1 - x0) * k, z0 + (z1 - z0) * k, 4.5)
+    t.transit(); t.kerbs(); c('furniture'); t.green(); c('plants'); t.write()

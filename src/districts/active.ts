@@ -43,6 +43,6 @@ const STARTS: Record<District, { lat: number; lon: number; heading: number }> = 
   '': { lat: 17.4357, lon: 78.382439, heading: 126 },
   miyapur: { lat: 17.493718, lon: 78.367953, heading: 265 },
   // Old Bombay Road by the stadium, riding south-east into Gachibowli
-  gachibowli: { lat: 17.450389, lon: 78.347175, heading: 130 },
+  gachibowli: { lat: 17.450407, lon: 78.347192, heading: 130 },
 }
 export const start = STARTS[DISTRICT]

@@ -7,7 +7,7 @@ const trial = (id: string, name: string, about: string, points: [number, number]
 export const GACHIBOWLI_TRIALS: TrialDef[] = [
   trial('oldbombay', 'Old Bombay Road express', 'From the stadium down past IIIT, through the crossroads and on to Indira Nagar.', [[-329, -897], [119, -462], [300, -287], [640, -57], [1010, 115]]),
   trial('dlf', 'DLF dash', 'Up DLF Road, round the bend at gate 1 and out past the food carts.', [[292, -447], [366, -583], [570, -688], [1086, -680]]),
-  trial('campus', 'Campus mile', 'Down ISB Road, past the badminton academy, Infosys and Microsoft.', [[-176, 427], [-278, 640], [-500, 1036]]),
+  trial('campus', 'Campus mile', 'Down ISB Road past Infosys and Microsoft, round at the end, and half the way back.', [[-176, 427], [-278, 640], [-560, 1135], [-521, 1038], [-393, 820]]),
 ]
 
 const find = (id: string, name: string, hint: string, found: string, x: number, z: number, off = 1.2): SecretDef => ({ id, name, hint, found, x, z, osm: 'made up, beside a real road', lat: toLat(z), lon: toLon(x), off, deck: false })

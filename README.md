@@ -35,13 +35,14 @@ npm run dev        # then open http://127.0.0.1:5199
 
 To just play, use `npm run play` instead of the last line: it builds the game when something has changed, which takes less than a minute, and prints the address to open, http://127.0.0.1:5190.
 
-Start in HITEC City or choose **Pause → Ride → Ride Miyapur** to explore Miyapur. Switching districts loads a new scene and preserves each district’s progress separately. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests.
+Start in HITEC City, or choose **Pause → Ride → Ride Gachibowli** or **Ride Miyapur** for the other districts. Switching districts loads a new scene and preserves each district’s progress separately. The [Miyapur guide](docs/MIYAPUR.md) covers routes, postcards, cricket, map sources and mobile tests; [Gachibowli](docs/GACHIBOWLI.md) says what is real there and how it is made.
 
-Both districts (`public/world` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
+All three districts (`public/world`, `public/gachibowli` and `public/miyapur`) are in the repository. No Python or map download is needed to play.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | the game, from source. Reload the page to see a change |
+| `npm run gachibowli` | start the local server and open Gachibowli directly |
 | `npm run miyapur` | start the local server and open Miyapur directly |
 | `npm run types` | type check |
 | `npm test` | unit tests, about two minutes. Two are known to fail: [open work](docs/OPEN-WORK.md) |

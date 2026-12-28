@@ -17,5 +17,11 @@ test('the disc moves in small steps, also at midnight, and changes from sun to m
   let was = onArc(0); for (let h = .02; h <= 24.0001; h += .02) { const a = onArc(h); if (a.day === was.day) assert.ok(a.at - was.at >= 0 && a.at - was.at < .004, `at ${h}`); else assert.ok(was.at > .99 && a.at < .01, `at ${h}`); was = a }
   assert.ok(onArc(RISE).day && !onArc(SET).day); assert.equal(MOMENTS.filter(m => onArc(m.hour).day).length, 5)
 })
-test('the opening puts its arrow where the ride begins', () => { const m = readFileSync('src/core/main.ts', 'utf8').match(/START = \{ lat: ([\d.]+), lon: ([\d.]+), heading: (\d+)/)!, c = readFileSync('index.html', 'utf8').match(/get\('ll'\) \|\| again \|\| '([^']+)'/)!; assert.equal(c[1], m.slice(1).join(',')) })
+test('the opening puts its arrow where the ride begins, in every district', () => {
+  const page = readFileSync('index.html', 'utf8'), code = readFileSync('src/districts/active.ts', 'utf8')
+  for (const [, id, lat, lon, heading] of code.matchAll(/^  (''|\w+): \{ lat: ([\d.]+), lon: ([\d.]+), heading: (\d+) \}/gm)) {
+    const want = [lat, lon, heading].join(','); if (id === "''") { assert.ok(page.includes(`: '${want}')`), 'HITEC City'); continue }
+    const region = JSON.parse(readFileSync(`src/districts/${id}.json`, 'utf8')), m = page.match(new RegExp(id + ": \\['[^']+', '[^']+', ([\\d.]+), ([\\d.]+), '([^']+)'\\]"))!; assert.ok(m, id); assert.equal(m[3], want, id); assert.deepEqual([+m[1], +m[2]], [region.lat, region.lon], id)
+  }
+})
 test('Sunrise shows a sun, Evening a moon', () => { assert.ok(onArc(6.2).day && onArc(17.5).day); assert.ok(!onArc(18.6).day && !onArc(2).day) })

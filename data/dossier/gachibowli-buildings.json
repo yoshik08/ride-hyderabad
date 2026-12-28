@@ -1,3 +1,170 @@
 {
- "_readme": "Facts per building of the Gachibowli district, keyed by building id (w = OSM way). Fields as in buildings.json. Every entry names its sources and how sure it is. from: open (OpenStreetMap, Commons, publishers' pages) or apple/google (looked at in Apple Maps or Google Maps: such entries keep this district out of the original project, see docs/GACHIBOWLI.md)."
+ "_readme": "Facts per building of the Gachibowli district, keyed by building id (w = OSM way). Fields as in buildings.json. Every entry names its sources and how sure it is. from: open (OpenStreetMap, Commons, publishers' pages) or apple/google (looked at in Apple Maps or Google Maps: such entries keep this district out of the original project, see docs/GACHIBOWLI.md).",
+ "w413274269": {
+  "from": "apple/google",
+  "source": "Google Street View, DLF Road, October and November 2026",
+  "lm": "dlf",
+  "name": "DLF Cyber City",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "w116087827": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: pink roof over the stands; heights: Open Buildings raster 2023",
+  "lm": "stadium",
+  "style": "institute",
+  "use": "school"
+ },
+ "w211070668": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: round ribbed roof",
+  "lm": "indoor-stadium",
+  "style": "institute",
+  "use": "school",
+  "name": "GMC Balayogi SATS Indoor Stadium"
+ },
+ "w413239266": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: fan-shaped roof",
+  "lm": "infosys",
+  "style": "institute",
+  "use": "it"
+ },
+ "w477923815": {
+  "from": "apple/google",
+  "source": "Google Street View, DLF Road, November 2026: blue glass with white uprights, PSR PRIME TOWERS at the top",
+  "style": "it_glass_blue",
+  "use": "it",
+  "name": "PSR Prime Towers"
+ },
+ "w413258923": {
+  "from": "open",
+  "source": "OpenStreetMap: SMR Vinay Symphony is a housing block of 9 storeys, not a hospital",
+  "style": "apt_tower",
+  "use": "apartments",
+  "lv": 9
+ },
+ "w416982124": {
+  "from": "open",
+  "source": "OpenStreetMap: Block 8 of the same estate as its neighbours, flats",
+  "style": "apt_tower",
+  "use": "apartments"
+ },
+ "w342026282": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: round building with glass rings, Infosys",
+  "style": "it_glass_blue",
+  "use": "it"
+ },
+ "r6200849": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: crescent, Infosys B14 and B15",
+  "style": "it_glass_blue",
+  "use": "it",
+  "name": "Infosys B14 B15"
+ },
+ "w413247885": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: crescent with solar panels, Infosys",
+  "style": "it_glass_blue",
+  "use": "it"
+ },
+ "w360443981": {
+  "from": "open",
+  "source": "OpenStreetMap: Brahma Kumaris",
+  "style": "institute",
+  "use": "school"
+ },
+ "w356237983": {
+  "from": "apple/google",
+  "source": "Google satellite view, 2026: label Global Peace Auditorium",
+  "style": "institute",
+  "use": "school",
+  "name": "Global Peace Auditorium"
+ },
+ "w626328381": {
+  "from": "open",
+  "source": "OpenStreetMap: Sandhya Convention beside it; storeys from the raster",
+  "style": "mall",
+  "use": "mall"
+ },
+ "w122805522": {
+  "from": "open",
+  "source": "inside the grounds of Infosys (OpenStreetMap w55826824): offices, not flats; the face is a guess",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "w413239270": {
+  "from": "open",
+  "source": "inside the grounds of Infosys (OpenStreetMap w55826824): offices, not flats; the face is a guess",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "r6168142": {
+  "from": "open",
+  "source": "inside the grounds of Infosys (OpenStreetMap w55826824): offices, not flats; the face is a guess",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "w413247891": {
+  "from": "open",
+  "source": "inside the grounds of Infosys (OpenStreetMap w55826824): offices, not flats; the face is a guess",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "w413239273": {
+  "from": "open",
+  "source": "inside the grounds of Infosys (OpenStreetMap w55826824): offices, not flats; the face is a guess",
+  "style": "it_acp_ribbon",
+  "use": "it"
+ },
+ "r5317901": {
+  "from": "open",
+  "source": "inside or beside TCS Synergy Park (OpenStreetMap w118535509): offices, not flats; the face is a guess",
+  "style": "it_beige",
+  "use": "it"
+ },
+ "r5317900": {
+  "from": "open",
+  "source": "inside or beside TCS Synergy Park (OpenStreetMap w118535509): offices, not flats; the face is a guess",
+  "style": "it_beige",
+  "use": "it"
+ },
+ "r5320991": {
+  "from": "open",
+  "source": "inside or beside TCS Synergy Park (OpenStreetMap w118535509): offices, not flats; the face is a guess",
+  "style": "it_beige",
+  "use": "it"
+ },
+ "w626343149": {
+  "from": "apple/google",
+  "source": "Google Street View, main road, November 2026: offices and shops with signboards on every floor",
+  "style": "office_small",
+  "use": "office"
+ },
+ "w626343151": {
+  "from": "apple/google",
+  "source": "Google Street View, main road, November 2026: offices and shops with signboards on every floor",
+  "style": "office_small",
+  "use": "office"
+ },
+ "w626343153": {
+  "from": "apple/google",
+  "source": "Google Street View, main road, November 2026: offices and shops with signboards on every floor",
+  "style": "office_small",
+  "use": "office"
+ },
+ "w411910193": {
+  "from": "apple/google",
+  "source": "Google Street View, main road, November 2026: offices and shops with signboards on every floor",
+  "style": "office_small",
+  "use": "office"
+ },
+ "w1344037686": {
+  "from": "apple/google",
+  "source": "Google Street View, ISB Road, November 2026: beige stone and green glass; satellite view",
+  "style": "it_beige",
+  "use": "it",
+  "name": "Microsoft Building 4"
+ }
 }

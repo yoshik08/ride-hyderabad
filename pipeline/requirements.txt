@@ -8,5 +8,5 @@ pyproj==3.8.0
 scipy==1.18.1
 shapely==2.2.0
 triangle==20250106
-# Only for remaking people and sounds (tools/assets-people, tools/assets-audio): Blender's bpy, opencv-python, faster-whisper.
 contourpy
+# Only for remaking people and sounds (tools/assets-people, tools/assets-audio): Blender's bpy, opencv-python, faster-whisper.

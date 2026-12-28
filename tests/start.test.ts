@@ -18,5 +18,5 @@ test('the ride begins on the road, in the left half, riding with the traffic', (
   const r = lane(toX(BEGIN.lon), toZ(BEGIN.lat)), turn = Math.abs((r.heading - BEGIN.heading + 540) % 360 - 180)
   assert.ok(r.d < r.half - 0.8, `${r.d.toFixed(1)} m from the middle of a road ${r.half * 2} m wide`); assert.ok(r.oneway && turn < 8, `road runs ${r.heading.toFixed(0)}, rider faces ${BEGIN.heading}`); assert.ok(r.side < 0, 'left of the middle')
 })
-test('main.ts and the first ride agree on the start', () => { const m = readFileSync('src/core/main.ts', 'utf8').match(/START = \{ lat: ([\d.]+), lon: ([\d.]+), heading: (\d+)/)!; assert.deepEqual(m.slice(1).map(Number), [BEGIN.lat, BEGIN.lon, BEGIN.heading]) })
+test('main.ts and the first ride agree on the start', () => { assert.match(readFileSync('src/core/main.ts', 'utf8'), /import \{[^}]*\bstart\b[^}]*\} from '\.\.\/districts\/active\.ts'[\s\S]*const home = start\b/); assert.deepEqual(BEGIN, { lat: 17.4357, lon: 78.382439, heading: 126 }) })
 test('the first ride ends on the carriageway that leaves the Inorbit side', () => { const r = lane(END.x, END.z); assert.ok(r.d < r.half + 0.5, `${r.d.toFixed(1)} m off`); assert.ok(r.heading > 40 && r.heading < 110, `runs ${r.heading.toFixed(0)}`) })
