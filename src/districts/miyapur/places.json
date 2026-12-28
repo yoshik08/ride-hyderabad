@@ -1,0 +1,21 @@
+[
+  { "id": "mdav", "name": "Matrusri DAV Public School (MDAV)", "te": "మాతృశ్రీ డీఏవీ పబ్లిక్ స్కూల్", "kind": "school", "x": 596, "z": 151, "r": 49, "src": "w355685771", "fact": "Look through the gate for the three wings around the red-earth courtyard." },
+  { "id": "miyapur-metro", "name": "Miyapur Metro", "te": "మియాపూర్ మెట్రో", "kind": "metro", "x": 1171, "z": -155, "r": 80, "src": "n11737669097", "fact": "Miyapur is the western terminus of Hyderabad’s Red Line." },
+  { "id": "miyapur-x", "name": "Miyapur X Roads", "te": "మియాపూర్ చౌరస్తా", "kind": "junction", "x": -39, "z": -190, "r": 59, "src": "n1344080569", "fact": "Bollaram Road meets the Mumbai Highway here." },
+  { "id": "miyapur-cheruvu", "name": "Miyapur Cheruvu", "te": "మియాపూర్ చెరువు", "kind": "lake", "x": -416, "z": -669, "r": 110, "src": "w271680421", "fact": "Follow the lane along the west bank for a long view across the water." },
+  { "id": "patel", "name": "Patel Cheruvu", "te": "పటేల్ చెరువు", "kind": "lake", "x": -1088, "z": 43, "r": 110, "src": "w747900029", "fact": "The highway bends around the south shore near Allwyn Cross Roads." },
+  { "id": "allwyn", "name": "Allwyn Cross Roads", "te": "ఆల్విన్ చౌరస్తా", "kind": "junction", "x": -1150, "z": 102, "r": 50, "src": "w310919302", "fact": "The road to Gachibowli turns south from the Mumbai Highway here." },
+  { "id": "subba-rao", "name": "Subba Rao Park", "te": "సుబ్బారావు పార్క్", "kind": "park", "x": 117, "z": 111, "r": 49, "src": "w265770309", "fact": "A neighbourhood park tucked behind the main road in Matrusri Nagar." },
+  { "id": "mrwa", "name": "MRWA Park 2", "te": "", "kind": "park", "x": 956, "z": 116, "r": 48, "src": "w554821843", "fact": "Follow the narrow lane west from the park towards the school." },
+  { "id": "community", "name": "MRWA Community Center", "te": "", "kind": "culture", "x": 623, "z": -32, "r": 32, "src": "w554820535", "fact": "The community centre is just a few turns south of the highway." },
+  { "id": "cine-town", "name": "Cine Town & Miraj Cinemas", "te": "సినీ టౌన్", "kind": "culture", "x": -916, "z": -45, "r": 46, "src": "n1344433412", "fact": "Cine Town Lane runs alongside the cinema by Patel Cheruvu." },
+  { "id": "sai-ranga", "name": "Sai Ranga", "te": "సాయి రంగా", "kind": "culture", "x": -239, "z": -51, "r": 45, "src": "n2705349440", "fact": "The cinema sits south of the highway, west of Miyapur X Roads." },
+  { "id": "miyapur-stop", "name": "Miyapur Bus Stop", "te": "మియాపూర్ బస్ స్టాప్", "kind": "food", "x": -406, "z": -118, "r": 38, "src": "n7836389744", "fact": "There’s a bus stop on each side of this stretch of the highway." },
+  { "id": "x-stop", "name": "Miyapur X Road Bus Stop", "te": "మియాపూర్ చౌరస్తా బస్ స్టాప్", "kind": "food", "x": 136, "z": -193, "r": 38, "src": "n7836396286", "fact": "The bus stop is east of the lights at the Bollaram Road turn." },
+  { "id": "hafeezpet-lake", "name": "Hafeezpet Cheruvu", "te": "హఫీజ్‌పేట్ చెరువు", "kind": "lake", "x": -211, "z": 462, "r": 80, "src": "w748816670", "fact": "The water lies south of Matrusri Nagar and east of the road to Gachibowli." },
+  { "id": "calvary", "name": "Calvary Temple", "te": "కల్వరి టెంపుల్", "kind": "temple", "x": 577, "z": 866, "r": 75, "src": "w844903211", "fact": "The main hall and book centre share a campus near the southern edge of this ride." },
+  { "id": "fci", "name": "FCI Colony Park", "te": "", "kind": "park", "x": -928, "z": -315, "r": 42, "src": "w297191662", "fact": "This park is a short ride from the east bank of Patel Cheruvu." },
+  { "id": "sri-lakshmi", "name": "Lakshmi Venkateshwara Swami Temple", "te": "లక్ష్మీ వేంకటేశ్వర స్వామి ఆలయం", "kind": "temple", "x": 1151, "z": 592, "r": 44, "src": "n3978244704", "fact": "The temple stands south of the metro station, near Janapriya." },
+  { "id": "hig-park", "name": "HIG Park", "te": "", "kind": "park", "x": -1316, "z": 591, "r": 39, "src": "w361886861", "fact": "This small park sits in the grid of lanes south of Allwyn Cross Roads." },
+  { "id": "pochamma", "name": "Pochamma Temple", "te": "పోచమ్మ గుడి", "kind": "temple", "x": 4, "z": -344, "r": 36, "src": "w1412645921", "fact": "The temple is just north of the junction on the Bollaram side." }
+]

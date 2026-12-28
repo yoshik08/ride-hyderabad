@@ -21,6 +21,9 @@ export interface Goal {
   /** where to go now; draw it on the minimap */ x: number; y: number; z: number; target: string
   /** the way there: x,z pairs, `routeN` points, valid from point `routeAt` on. `routeV` rises when the line is a new one. routeN 0 = still looking. */
   route: Float32Array; routeN: number; routeAt: number; routeV: number
+  /** Upcoming junctions indexed by remaining route length. */
+  turns?: { dir:'left'|'right'|'back'; left:number }[]
+  offRoute?: boolean
   /** metres left along the road */ left: number
   /** seconds left, or -1 when there is no hurry; `limit` is the whole time */ time: number; limit: number
   /** stop number, from 1, and how many */ step: number; steps: number
@@ -56,7 +59,7 @@ export interface Game {
   ready: boolean
   goal: Goal | null; prompt: Prompt | null; card: Card | null; first: First | null
   pins: Pin[]; skill: Skill
-  rupees: number; streak: number; bestStreak: number; jobsDone: number
+  rupees: number; streak: number; bestStreak: number; jobsDone: number; finished: string[]
   /** lists for the "journal" page; rebuilt only when they change */ places: Seen[]; secrets: Secret[]; awards: Award[]; trials: Trial[]
   vehicle: Vehicle
   /** a saved ride exists: offer "Carry on" */ canResume: boolean
@@ -64,7 +67,7 @@ export interface Game {
 export const game: Game = {
   v: 0, ready: false, goal: null, prompt: null, card: null, first: null, pins: [],
   skill: { metres: 0, top: 0, near: 0, smooth: 100, allMetres: 0, allTop: 0, allNear: 0 },
-  rupees: 0, streak: 0, bestStreak: 0, jobsDone: 0, places: [], secrets: [], awards: [], trials: [], vehicle: 'bullet', canResume: false,
+  rupees: 0, streak: 0, bestStreak: 0, jobsDone: 0, finished: [], places: [], secrets: [], awards: [], trials: [], vehicle: 'bullet', canResume: false,
 }
 
 /** Buttons. Safe to call at any time, also before the game is ready. Keys E (yes) and X (stop) do the same as `yes` and `stop`. */

@@ -1,0 +1,12 @@
+{
+  "id": "miyapur-x",
+  "osm": ["node/1344080569","node/8386557382"],
+  "parts": [],
+  "facts": [
+    {"what":"Intersection","value":"Miyapur X Roads where Bollaram Road meets NH 65","evidence":"measured","source":"https://www.openstreetmap.org/node/1344080569"},
+    {"what":"Police booth","value":"Small footprint vf71f50c0ca beside the marked traffic police outpost. Height and colours estimated.","evidence":"estimated","source":"https://www.openstreetmap.org/node/8386557382"},
+    {"what":"Road excavation","value":"Work on the Allwyn–Miyapur flyover was reported in December 2026. The ride keeps the existing carriageways at grade.","evidence":"estimated","source":"https://telanganatoday.com/excavation-begins-for-allwyn-miyapur-flyover"},
+    {"what":"Nearby activity","value":"Original fenced work yard off the lanes, machinery unloading earth, planting and place letters.","evidence":"guess"}
+  ],
+  "unknown": ["precise works area","daily lane closures","completion dates","outpost style"]
+}

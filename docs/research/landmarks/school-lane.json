@@ -1,0 +1,12 @@
+{
+  "id": "school-lane",
+  "osm": [],
+  "parts": ["v746ae49200","v3c6806565e"],
+  "facts": [
+    {"what":"Building outlines","value":"v746ae49200 9.1 m by 5.8 m, v3c6806565e 10.8 m by 21.8 m, heading -3.15° in world x,z","evidence":"measured","source":"https://docs.overturemaps.org/guides/buildings/"},
+    {"what":"Residential height","value":"15.1 m to parapet, plus tank and stair head, four balcony levels over a stilt","evidence":"estimated","source":"https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_Research_open-buildings-temporal_v1"},
+    {"what":"Frontages","value":"A stationery shop with a painted book sign, opposite a jasmine-themed apartment gate. These names, occupations, props and colours are inventions.","evidence":"guess"},
+    {"what":"School crossing","value":"Authored crossing on the side lane flanking MDAV, one car length before the corner.","evidence":"guess"}
+  ],
+  "unknown": ["Current business and house uses, number of storeys, frontage and paint","Exact crossing location"]
+}

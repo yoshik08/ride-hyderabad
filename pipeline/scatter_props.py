@@ -1177,12 +1177,7 @@ out = os.environ.get('HYD_PROPS_OUT') or f'{WORLD}/scatter'      # HYD_PROPS_OUT
 os.makedirs(out, exist_ok=True); size = 0; bad = 0
 WET = {KIND['boulder_a'], KIND['boulder_c']}      # rocks may stand with their feet in the lake
 flat = {KIND[k] for k in ('coil_a', 'coil_b', 'coil_c', 'coil_d', 'manhole', 'manhole_sq', 'drain_grate', 'wire', 'bunting', 'gantry_beam', 'gantry_panel', 'kite', 'pole_banner')}
-def pack(tiles):
-    """PRP1, for the game: src/props/pack.ts tells the layout and reads it."""
-    rows = [(i, j, t) for i, j, l in tiles for t in l]; n = len(rows); get = lambda k, d=0: np.array([t[k] if len(t) > k else d for _, _, t in rows], float); ti, tj = np.array([r[0] for r in rows]), np.array([r[1] for r in rows]); kind = get(0)
-    fit = lambda v, t: np.round(v).astype(np.int64); u16 = lambda v: (lambda q: (_ for _ in ()).throw(ValueError('out of range')) if q.min() < 0 or q.max() > 65535 else q.astype('<u2').tobytes())(fit(v, 0)); b = get(8, -32768); assert abs(get(2)).max() < 327 and b.max() < 32768 and (b == np.round(b)).all()
-    head = b'PRP1' + np.array([n, len(tiles)], '<u4').tobytes() + b''.join(np.array([i, j], '<i2').tobytes() + np.array([len(l)], '<u4').tobytes() for i, j, l in tiles)
-    return head + get(7).astype('<f4').tobytes() + u16(kind) + u16((get(1) / TILE - ti) * 65535) + u16((get(3) / TILE - tj) * 65535) + fit(get(2) * 100, 0).astype('<i2').tobytes() + u16(np.round(get(4) / 360 * 65536) % 65536) + u16(get(5) * np.where(kind == 100, 100, 1000)) + u16(get(6) % 65536) + b.astype('<i2').tobytes()
+from scatter_pack import props as pack
 TILES = [(i, j, sorted(OUT.get((i, j), []), key=lambda t: (t[0], t[1], t[3]))) for i, j in geo.tiles()]
 for i, j, l in TILES:
     for t in l:

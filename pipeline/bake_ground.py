@@ -34,8 +34,19 @@ def deck_ids(decks):
 
 def tables():
     c = Clock(); L, P = load('level'), load('polys'); os.makedirs(WORLD, exist_ok=True)
-    L['h'].astype('<i2').tofile(f'{WORLD}/height.bin'); lake = next(w for w in L['water'] if w['name'] == 'Durgam Cheruvu')
-    dump('height.json', {'x0': TX0, 'z0': TZ0, 'nx': NX, 'nz': NZ, 'step': STEP, 'lakeY': lake['y'], 'kerbClass': 1})
+    L['h'].astype('<i2').tofile(f'{WORLD}/height.bin'); lake = next(w for w in L['water'] if w['name'] == ('Miyapur Cheruvu' if MIYAPUR else 'Durgam Cheruvu'))
+    heights = {'x0': TX0, 'z0': TZ0, 'nx': NX, 'nz': NZ, 'step': STEP, 'lakeY': lake['y'], 'kerbClass': 1}
+    if MIYAPUR:
+        # The surface tiles identify water precisely. The non-overlapping
+        # boxes select its elevation, even before any renderer has started.
+        bounds = []
+        for w in L['water']:
+            x0,z0,x1,z1 = w['poly'].bounds
+            b = [r2(x0-1),r2(z0-1),r2(x1+1),r2(z1+1),w['y']]
+            assert all(b[0]>q[2] or b[2]<q[0] or b[1]>q[3] or b[3]<q[1] for q in bounds)
+            bounds.append(b)
+        heights['waters'] = bounds
+    dump('height.json', heights)
     W = []
     for w in L['water']:
         g = w['poly'].simplify(.3)

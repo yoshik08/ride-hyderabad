@@ -1,5 +1,7 @@
 // Marks: where people and vehicles belong round a landmark. Every src/landmarks/<id>/marks.ts is found by itself (form: src/landmarks/README.md).
 // Shared by crowd and traffic. No three.js in here, so tests can read it.
+import { MIYAPUR } from '../districts/active.ts'
+
 export interface Mark {
   /** middle of the group; for a `queue` its head, the place next to the door; for a `gate` the opening */ x: number; z: number
   /** where they look or drive, degrees, 0 = north, 90 = east */ h: number
@@ -58,7 +60,7 @@ export function spread(id: string, spots: readonly Spot[] | undefined, warn: (s:
 }
 /** Reads all files; a broken one is reported and does not stop the others. Vite only (import.meta.glob). */
 export async function loadMarks(what: 'PEOPLE' | 'VEHICLES', kinds: readonly string[], who: string): Promise<Found[]> {
-  const files = import.meta.glob(['../landmarks/*/marks.ts', './around/marks.ts']), out: Found[] = [], warn = (s: string) => console.warn(`[${who}] marks: ${s}`)
+  const files = MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/marks.ts') : import.meta.glob(['../landmarks/*/marks.ts', './around/marks.ts']), out: Found[] = [], warn = (s: string) => console.warn(`[${who}] marks: ${s}`)
   for (const f in files) { const id = f.split('/').at(-2) ?? f; try { const m = await files[f]() as Record<string, Marks | undefined> & { SPOTS?: Spot[] }, s = spread(id, m.SPOTS, warn); out.push(...collect(id, m[what], kinds, warn), ...(what === 'PEOPLE' ? s.people : s.vehicles).filter(q => kinds.includes(q.kind))) } catch (e) { warn(`${id} cannot be read: ${String(e).slice(0, 120)}`) } }
   return out
 }

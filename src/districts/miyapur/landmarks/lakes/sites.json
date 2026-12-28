@@ -1,0 +1,14 @@
+[
+  {
+    "id": "miyapur-cheruvu", "name": "Miyapur Cheruvu", "way": 271680421,
+    "at": [-427.29, -680.61], "angle": 106.1, "half": 43.2, "grade": 16.54,
+    "rise": 0.17, "board": 9.6, "seats": [-31.2,-16.8,0,24,36],
+    "lights": [-38.4,-19.2,-4.8,14.4,33.6], "scope": -8.4
+  },
+  {
+    "id": "patel", "name": "Patel Cheruvu", "way": 747900029,
+    "at": [-1088.96,27.0], "angle": 81.83, "half": 26.4, "grade": 7.46,
+    "rise": 0, "board": 16.8, "seats": [-14.4,0,10.8,22.8],
+    "lights": [-21.6,-9.6,7.2,24], "scope": -5.4
+  }
+]

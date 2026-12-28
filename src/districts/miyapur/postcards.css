@@ -1,0 +1,104 @@
+/* Keep the street visible in the middle. On touch, the top bar already
+   shares its row with the full screen and time controls. */
+#ui .topbar .views:not([hidden]) {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px;
+  width: auto;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--panel-strong);
+  font-size: 15px;
+  font-weight: 600;
+}
+#ui .topbar .views svg { color: var(--accent); stroke-width: 1.9; }
+#ui .topbar .views[hidden], #ui .topbar.paused .views:not([hidden]) { display: none; }
+#ui .topbar .views:hover, #ui .topbar .views:active { background: var(--dark); }
+#ui.thumbs .topbar .views:not([hidden]) {
+  position: absolute;
+  top: 52px;
+  right: 0;
+  white-space: nowrap;
+}
+@media (max-width: 760px) and (min-height: 481px) {
+  #ui.thumbs .topbar .views:not([hidden]) { top: 92px; right: 0; width: 44px; padding: 0; justify-content: center; }
+  #ui.thumbs .topbar .views span { display: none; }
+  #ui.thumbs:has(.views:not([hidden])) .corner { top: calc(var(--t) + 144px); }
+}
+@media (max-height: 480px) {
+  #ui.thumbs .topbar .views:not([hidden]) { top: 46px; padding-inline: 12px; font-size: 14px; }
+}
+#ui dialog.postcards[open] {
+  --margin: clamp(12px, 3vw, 36px);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 6px;
+  padding: max(var(--margin),env(safe-area-inset-top)) max(var(--margin),env(safe-area-inset-right))
+           max(var(--margin),env(safe-area-inset-bottom)) max(var(--margin),env(safe-area-inset-left));
+  touch-action: none;
+  user-select: none;
+  background: linear-gradient(to bottom,rgba(6,11,17,.74),transparent 28%,transparent 72%,rgba(6,11,17,.65));
+}
+#ui .postcards :is(header,footer,footer div) { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+#ui .postcards header { align-items: start; }
+#ui .postcards header div { line-height: 1.22; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+#ui .postcards header span { font-size: clamp(14px, 1.5vw, 18px); }
+#ui .postcards strong { display: block; font-size: clamp(22px, 3vw, 36px); font-weight: 620; }
+#ui .postcards button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 46px;
+  min-height: 46px;
+  gap: 8px;
+  padding: 0;
+  border-radius: 24px;
+  background: var(--panel-strong);
+  border: 1px solid var(--line);
+}
+#ui .postcards button:hover, #ui .postcards button:active { background: #303336; }
+#ui .postcards button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#ui .postcards p { align-self: end; justify-self: center; background: var(--panel-strong); padding: 5px 12px; border-radius: 8px; }
+#ui .postcards p:empty { visibility: hidden; }
+#ui .postcards footer div { font-weight: 650; font-variant-numeric: tabular-nums; }
+#ui .postcards footer div span { padding: 4px 10px; border-radius: 8px; background: var(--panel-strong); }
+#ui .postcards .save-print { background: var(--accent); color: var(--dark); font-weight: 650; padding: 0 18px; }
+#ui .postcards .save-print:hover, #ui .postcards .save-print:active { background: #ffd284; }
+#ui .postcards .save-print:disabled { opacity: .65; cursor: progress; }
+#ui .postcards button[hidden] { display: none; }
+#ui .postcards button.play-over { padding: 0 18px; background: #195043; font-weight: 620; }
+#ui .postcards button.play-over:hover { background: #206450; }
+@media (max-width: 540px) {
+  #ui .postcards footer { flex-wrap: wrap; }
+  #ui .postcards button.play-over { order: -1; width: 100%; }
+}
+@media (max-width: 390px) {
+  #ui .postcards .save-print { padding-inline: 14px; }
+  #ui .postcards .save-print svg { display: none; }
+  #ui .postcards footer div span { padding-inline: 6px; font-size: 14px; }
+}
+@media (max-width: 335px) {
+  #ui .postcards .save-print span { display: none; }
+  #ui .postcards .save-print svg { display: block; }
+}
+@media (max-height: 480px) {
+  #ui dialog.postcards[open] { --margin: 12px; }
+  #ui .postcards strong { font-size: 22px; }
+}
+
+#ui .postcards header div { margin-right: auto; min-width: 0; }
+#ui .postcards header button { flex: none; }
+#ui .postcards .magnify { gap: 4px; padding: 0 13px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#ui .postcards.enlarged { cursor: grab; }
+#ui .postcards.enlarged:active { cursor: grabbing; }
+#ui .postcards.enlarged .magnify { background: #195043; }
+@media (max-width: 460px) {
+  #ui .postcards .magnify { padding-inline: 8px; }
+  #ui .postcards .magnify svg { display: none; }
+  #ui .postcards header { gap: 5px; }
+  #ui .postcards header strong { font-size: 20px; }
+}

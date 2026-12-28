@@ -1,4 +1,4 @@
-// Draws every picture of the atlas on a 2D canvas. All brands, shops, films and people here are invented; road signs follow IRC 67.
+// Draws every picture of the atlas on a 2D canvas. Road signs follow IRC 67.
 import { ATLAS, NAMES, RECT } from './atlas-layout'
 type C = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 export const FONTS: [string, string, string][] = [['HydTe', 'te.woff2', '400 800'], ['HydEn', 'en.woff2', '400 900'], ['HydPoster', 'te-poster.woff2', '400'], ['HydRound', 'te-round.woff2', '400 800'], ['HydUr', 'ur.woff2', '400 700']]
@@ -67,7 +67,7 @@ export function drawNames(c: C, names: [string, string, string?][]) {
     const u = sub ? 0.86 : 1; T(te, x + w / 2, y + 32 * u, 26 * u, '#fbfbf6', TE, { max: w - 18, w: 700 }); T(en, x + w / 2, y + 64 * u, 26 * u, '#fbfbf6', EN, { max: w - 18, w: 700 }); if (sub) { fill('#e8b21a', x + 3, y + h - 19, w - 6, 16); T(sub, x + w / 2, y + h - 6.5, 12, '#1a1a1a', EN, { max: w - 20, w: 700 }) } g.restore()
   })
 }
-// ---- adverts, all invented
+// ---- adverts
 const box = (n: string) => RECT[n], tower = (x: number, y: number, w: number, h: number, c: string, win: string, r: () => number) => { fill(c, x, y - h, w, h); const nx = Math.max(2, Math.round(w / 9)), ny = Math.round(h / 9); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (r() < 0.8) fill(win, x + 3 + i * (w - 4) / nx, y - h + 4 + j * 9, (w - 4) / nx - 3, 5) }
 function adverts() {
   const R = rnd(77)
@@ -83,6 +83,82 @@ function adverts() {
   { const [x, y, w, h] = box('ad9'); fill('#f7f6f0', x, y, w, h); T('ఈ స్థలం అద్దెకు', x + w / 2, y + 82, 54, '#b71c1c', RO); T('THIS SPACE TO LET', x + w / 2, y + 156, 42, '#1a1a1a', EN, { w: 900 }); T('HOARDING 40\' × 20\'  •  SITE No. HC-17', x + w / 2, y + 202, 22, '#444', EN); g.strokeStyle = '#b71c1c'; g.lineWidth = 6; g.strokeRect(x + 10, y + 10, w - 20, h - 20) }
   { const [x, y, w, h] = box('ad10'); fill('#0f2f57', x, y, w, h); g.fillStyle = '#f2b705'; g.beginPath(); g.arc(x + 120, y + 140, 74, Math.PI, 0); g.lineTo(x + 200, y + 150); g.lineTo(x + 196, y + 168); g.lineTo(x + 128, y + 168); g.lineTo(x + 118, y + 204); g.lineTo(x + 60, y + 204); g.quadraticCurveTo(x + 44, y + 180, x + 46, y + 140); g.closePath(); g.fill(); poly([x + 124, y + 110, x + 192, y + 118, x + 196, y + 150, x + 128, y + 154], '#29465f'); T('హెల్మెట్ ధరించండి', x + 356, y + 98, 42, '#fff', TE, { max: 290 }); T('ప్రాణం కాపాడుకోండి', x + 356, y + 144, 36, '#ffd54f', TE, { max: 290 }); T('WEAR HELMET. REACH HOME.', x + 356, y + 190, 23, '#fff', EN, { max: 290, w: 800 }) }
   { const [x, y, w, h] = box('ad11'); fill('#fff3d6', x, y, w, h); for (let i = 0; i < 60; i++) { g.save(); g.translate(x + R() * w, y + R() * h); g.rotate(R() * 6); g.fillStyle = 'rgba(120,160,40,.25)'; g.beginPath(); g.ellipse(0, 0, 16, 5, 0, 0, 7); g.fill(); g.restore() } fill('#b7410e', x + 70, y + 74, 110, 140); rr(x + 62, y + 52, 126, 30, 8); g.fillStyle = '#e9b949'; g.fill(); fill('#fff', x + 78, y + 112, 94, 66); T('ఆవకాయ', x + 125, y + 154, 30, '#b71c1c', RO, { max: 86 }); T('అమ్మమ్మ పచ్చళ్ళు', x + 354, y + 92, 42, '#8a2208', RO, { max: 290 }); T('AMMAMMA PICKLES', x + 354, y + 148, 28, '#8a2208', EN, { max: 290, w: 800 }); T('ఇంటి రుచి, ఇంటికే!', x + 354, y + 192, 28, '#3a5a12', TE, { max: 290 }) }
+}
+// Dedicated formats. Plain lettering and drawn cans, with no external images or links.
+function nerv() {
+  const yellow = '#ffed08', ink = '#032a29', red = '#ff3832', orange = '#ff9f19'
+  const can = (x: number, y: number, angle: number, flavour: string, accent: string) => {
+    g.save(); g.translate(x, y); g.rotate(angle)
+    const metal = grad(-33, 0, 33, 0, '#777e7c', '#ffffff', '#9da8a8', '#fff', '#737a78')
+    g.fillStyle = metal; rr(-31, -87, 62, 174, 6); g.fill()
+    g.fillStyle = grad(-36, 0, 36, 0, '#001719', '#147575', '#07363b', '#001415')
+    rr(-36, -82, 72, 164, 9); g.fill(); g.strokeStyle = '#8ac7bb'; g.lineWidth = 2; g.stroke()
+    poly([-35,-75, -30,-82, 31,-82, 35,-75, 35,-63, -35,-63], accent)
+    poly([-35,63, 35,63, 35,76, 31,82, -30,82, -35,76], yellow)
+    T('NERV', 0, -31, 25, 'white', EN, { w: 900, max: 62 })
+    T('FOCUS', 0, -18, 13, yellow, EN, { w: 900 })
+    poly([1,-10, 23,-10, 4,12, 17,10, -17,54, -7,24, -21,26], accent)
+    T(flavour, 0, 76, 10, ink, EN, { w: 900, max: 64 })
+    g.restore()
+  }
+  for (const name of ['nervWide', 'nervTall']) {
+    const [x, y, w, h] = RECT[name], tall = name === 'nervTall'
+    g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip()
+    fill(yellow, 0, 0, w, h)
+    if (tall) {
+      poly([0,118, 112,90, 93,113, w,88, w,h, 0,h], ink)
+      T('NERV', 96, 61, 73, ink, EN, { w: 900, max: 168 })
+      T('FOCUS', 96, 85, 25, ink, EN, { w: 900 })
+      g.save(); g.translate(96, 173); g.scale(.72, .72)
+    } else {
+      poly([325,0, w,0, w,h, 247,h, 286,127, 254,142], ink)
+      T('NERV', 151, 109, 126, ink, EN, { w: 900, max: 258 })
+      T('FOCUS', 143, 158, 52, ink, EN, { w: 900 })
+      T('PICK YOUR FLAVOUR', 136, 190, 22, ink, EN, { w: 800, max: 222 })
+      fill(ink, 0, h - 46, w, 46)
+      g.save(); g.translate(393, 125); g.scale(1.08, 1.08)
+    }
+    can(-39, -6, -.17, 'MANGO CHILLI', red)
+    can(34, 8, .16, 'ORANGE COFFEE', orange)
+    g.restore()
+    T('DRINKNERV.COM', tall ? 96 : 135, h - 13, tall ? 23 : 31, 'white', EN, { w: 900, max: tall ? 174 : 240 })
+    g.restore()
+  }
+  // Short signs are seen side-on. Keep the copy large and use a quieter
+  // painted treatment for walls instead of repeating the yellow billboard.
+  for (const name of ['nervFlex', 'nervWall']) {
+    const [x, y, w, h] = RECT[name], wall = name === 'nervWall'
+    g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip()
+    if (wall) {
+      // Keep the lettering below the railing on the compound walls.
+      fill('#eee5c8', 0, 0, w, h)
+      g.translate(0, 24); g.scale(1, (h - 24) / h)
+      fill(ink, 0, 0, 144, h)
+      T('NERV', 72, 65, 60, '#eee5c8', EN, { w: 900, max: 122 })
+      poly([145,0, 182,0, 160,38, 179,35, 144,92, 158,52, 144,54], '#e7b10b')
+      T('DRINKNERV.COM', 275, 58, 34, ink, EN, { w: 900, max: 192 })
+    } else {
+      fill(ink, 0, 0, w, h)
+      poly([0,0, 268,0, 245,61, 261,56, 233,h, 0,h], yellow)
+      T('NERV FOCUS', 126, 62, 59, ink, EN, { w: 900, max: 218 })
+      T('DRINKNERV.COM', 123, 99, 29, ink, EN, { w: 900, max: 212 })
+      g.translate(316, 61); g.scale(.58, .58)
+      can(-39, -6, -.17, 'MANGO CHILLI', red)
+      can(34, 8, .16, 'ORANGE COFFEE', orange)
+    }
+    g.restore()
+  }
+  for (const name of ['nervPole', 'nervBox']) {
+    const [x, y, w, h] = RECT[name], pole = name === 'nervPole'
+    g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); g.clip()
+    fill(ink, 0, 0, w, h)
+    poly([0,0, w,0, w,57, 0,75], pole ? orange : yellow)
+    T('NERV', w / 2, 47, 53, ink, EN, { w: 900, max: w - 16 })
+    T('DRINKNERV.COM', w / 2, h - 10, 19, 'white', EN, { w: 900, max: w - 12 })
+    g.translate(w / 2, 143); g.scale(.83, .83)
+    can(0, 0, pole ? .16 : -.16, pole ? 'ORANGE COFFEE' : 'MANGO CHILLI', pole ? orange : red)
+    g.restore()
+  }
 }
 const FILM: [string, string, string, string[]][] = [['బుల్లెట్ బాబాయ్', 'BULLET BABAI', 'ఈ శుక్రవారం', ['#f5a21b', '#a11d12', '#2a0806']], ['ఆరో నంబర్ బస్సు', 'BUS No. 6', 'విడుదల తేదీ త్వరలో', ['#9fd4c9', '#1f6f78', '#0a2530']], ['గాలిపటం రాణి', 'GAALIPATAM RAANI', 'సంక్రాంతికి', ['#ffd1e0', '#e2457a', '#5a1245']], ['చెరువు గట్టు కథ', 'A TALE OF THE LAKE BUND', '50 రోజుల పండుగ', ['#f7e2a8', '#6c8f3c', '#1d3315']], ['నీలి వెన్నెల రాత్రి', 'NEELI VENNELA RAATRI', 'అన్ని థియేటర్లలో', ['#6f8fd8', '#23306e', '#070b22']], ['ఇరానీ చాయ్ @ 4AM', 'IRANI CHAI @ 4AM', 'మీ అభిమాన థియేటర్లలో', ['#ffdf9e', '#b86a22', '#2b1408']]]
 function posters() {
@@ -206,7 +282,7 @@ function roadside() {
 }
 function bleed(cv: any) { for (const [n, [x, y, w, h]] of Object.entries(RECT)) { if (HOLED.has(n)) continue; g.drawImage(cv, x, y, w, 1, x, y - 3, w, 3); g.drawImage(cv, x, y + h - 1, w, 1, x, y + h, w, 3); g.drawImage(cv, x, y - 3, 1, h + 6, x - 3, y - 3, 3, h + 6); g.drawImage(cv, x + w - 1, y - 3, 1, h + 6, x + w, y - 3, 3, h + 6) } }
 const HOLED = new Set(['mesh_link', 'bars', 'net', 'garland', 'tangle', 'rangoli0', 'rangoli1', 'rangoli2', 'manhole', 'manhole2', 'leaves', 'heap', 'rosette', 'tyre', 'fan'])
-export const STEPS = [signs, gantries, adverts, posters, stalls, labels, holes, roadside]
+export const STEPS = [signs, gantries, adverts, nerv, posters, stalls, labels, holes, roadside]
 /** Draws everything except the name boards. `pause` runs between the parts so that no single stretch is long. */
 export async function drawAtlas(cv: HTMLCanvasElement | OffscreenCanvas, pause?: () => Promise<void>, half = false) {
   const c = cv.getContext('2d', { alpha: true, willReadFrequently: false }) as C; for (const s of STEPS) { g = c; s(); if (pause) await pause() } g = c; if (!half) bleed(cv); return c

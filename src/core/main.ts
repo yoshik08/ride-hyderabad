@@ -23,7 +23,11 @@ import { Solids } from './solids'
 import { Stream } from './stream'
 import type { Ctx, System } from './types'
 
-const FIXED = 1 / 120, START = { lat: 17.4357, lon: 78.382439, heading: 126 }
+import { start, MIYAPUR } from '../districts/active.ts'
+
+const START = { lat: 17.4357, lon: 78.382439, heading: 126 }
+const home = MIYAPUR ? start : START
+const FIXED = 1 / 120
 const params = new URLSearchParams(location.search), num = (k: string, d: number) => { const v = parseFloat(params.get(k) ?? ''); return Number.isFinite(v) ? v : d }
 const cover = document.getElementById('cover')!, coverText = document.getElementById('cover-text')!
 const say = (t: string) => { coverText.textContent = t }
@@ -43,7 +47,7 @@ async function boot() {
   if (!params.has('veg')) params.set('veg', hand || lean ? 'cut,cull' : 'cull,sort') // the shorter reach of plants in src/veg/limits.ts; `cull` and `sort`: the near shadow map is only given the plants it can see, so that its list has room for all of them, and near plants are drawn before those behind them. ?veg=all without
   const quality = new Quality(); quality.strong = params.has('rich') ? params.get('rich') !== '0' : strong(known); quality.on(hand, known.memory, lean, quality.strong && prefs.quality < 0); quality.small = params.has('small') ? params.get('small') !== '0' : Quality.small(hand, known.memory, lean, prefs.quality, quality.rich); quality.level = lean ? 0 : clamp(num('q', Quality.guess(!!hand, navigator.hardwareConcurrency || 4)), 0, 3) as 0 | 1 | 2 | 3; quality.auto = params.get('auto') !== '0' && (!!lean || !params.has('q'))
   const engine = new Engine(canvas), env = new Env(), assets = new Assets(), ground = new Ground(), roads = new RoadGraph()
-  env.hour = num('hour', back?.hour ?? 16.4); engine.chipLost = why => { visit.lost(); rescue.lost(why) }; env.wet = num('wet', 0); env.rain = num('rain', 0); env.cloud = num('cloud', 0.35)
+  env.hour = num('hour', back?.hour ?? (MIYAPUR ? 8.25 : 16.4)); engine.chipLost = why => { visit.lost(); rescue.lost(why) }; env.wet = num('wet', 0); env.rain = num('rain', 0); env.cloud = num('cloud', 0.35)
   const ctx = { scene: engine.scene, camera: engine.camera, quality, bus: new Bus(), input: new Input(canvas), assets, env, ground, solids: new Solids(), roads, movers: new Movers(), mats: new Mats(env), rng: (s: number) => new Rng(s), time: 0, frame: 0, alpha: 1, params, player: { x: 0, y: 0, z: 0, heading: 0, speed: 0, lean: 0, vehicle: 'bullet', mode: 'ride', vx: 0, vy: 0, vz: 0 } } as unknown as Ctx & { mats: Mats }
   if (hand && !lean && !params.has('only') && num('ahead', 4) > 0) assets.ahead = new Ahead(quality.small, (params.get('skip') ?? '').split(','), p => assets.early(p), num('ahead', 4)) // four files at once ahead of need; ?ahead=0 without, ?ahead=8 so many at once
   // Map data and graphics start together.
@@ -57,7 +61,7 @@ async function boot() {
   ;(ctx as any).renderer = engine.renderer; (ctx as any).mats.attach?.(ctx); mark('data')
   const p = ctx.player, ll = (params.get('ll') ?? back?.ll ?? '').split(',').map(Number); rescue.where = () => Number.isFinite(p.x) && (p.x || p.z) ? { ll: [toLat(p.z).toFixed(6), toLon(p.x).toFixed(6), p.heading.toFixed(0)].join(), y: +p.y.toFixed(1), hour: +env.hour.toFixed(2) } : {}
   const put = (lat: number, lon: number, heading: number, yHint = 1e9) => { p.x = clamp(toX(lon), BOUNDS.x0 + 5, BOUNDS.x1 - 5); p.z = clamp(toZ(lat), BOUNDS.z0 + 5, BOUNDS.z1 - 5); p.heading = heading; p.y = ground.at(p.x, p.z, yHint).y; p.vx = p.vy = p.vz = p.speed = 0; p.mode = view === 'free' ? 'free' : 'ride' }
-  let view = params.get('view') ?? 'ride'; if (ll.length >= 2 && ll.every(Number.isFinite)) put(ll[0], ll[1], ll[2] ?? 0, num('y', params.has('ll') ? 1e9 : back?.y ?? 1e9)); else put(START.lat, START.lon, START.heading)
+  let view = params.get('view') ?? 'ride'; if (ll.length >= 2 && ll.every(Number.isFinite)) put(ll[0], ll[1], ll[2] ?? 0, num('y', params.has('ll') ? 1e9 : back?.y ?? 1e9)); else put(home.lat, home.lon, home.heading)
   env.update(0, 0)
   const loaded: Loaded[] = await loadSystems(ctx, (d, n, name) => part(0, 25, d / n, name), () => assets.ahead?.start()); mark('systems'); part(25, 31, 0, 'streets')
   const systems = loaded.filter(l => l.ok && l.sys).map(l => l.sys!) as System[], stream = new Stream(ctx); stream.systems = systems.filter(s => s.tile)
@@ -89,7 +93,17 @@ async function boot() {
   let cap = +(params.get('cap') ?? 0) // frames a second at most, for pictures, so that they do not burn the machine; at least 60 while the city still loads
   let looks: (() => Promise<void>) | null = null // called right after a picture was drawn: a moment later the canvas is empty for whoever reads it
   const loop = (now: number) => {
-    requestAnimationFrame(loop); if (stepping) { last = now; return } if (cap && now - last < 1000 / (stream.busy ? Math.max(cap, 60) : cap) - 0.5) return; const ms = now - last; last = now; const c0 = performance.now(); frame(Math.min(ms, 100) / 1000); if (looks) { const f = looks; looks = null; void f() } engine.cpuMs = engine.cpuMs * 0.95 + (performance.now() - c0) * 0.05
+    requestAnimationFrame(loop)
+    if (stepping) { last = now; return }
+    const limit = ctx.still ? Math.min(cap || 18, 18) : cap
+    if (limit && now - last < 1000 / (stream.busy ? Math.max(limit, 60) : limit) - 0.5) return
+    const ms = now - last; last = now
+    const c0 = performance.now()
+    frame(Math.min(ms, 100) / 1000)
+    if (looks) { const f = looks; looks = null; void f() }
+    // A deliberately slow still must not lower the ride's adaptive quality.
+    if (ctx.still) return
+    engine.cpuMs = engine.cpuMs * 0.95 + (performance.now() - c0) * 0.05
     if (ms < 250) { smoothMs = smoothMs * 0.92 + ms * 0.08; quality.see(ms); if (quality.tune(smoothMs)) { engine.resize(quality.p.pixelRatio * quality.scale); if (quality.eased) { quality.eased = false; ctx.bus.emit('quality', { level: quality.level }) } } } times[tn++ & 4095] = ms
   }
   addEventListener('resize', () => engine.resize(quality.p.pixelRatio * quality.scale))

@@ -1,0 +1,19 @@
+{
+  "id": "mdav",
+  "solidAbove": 6.1,
+  "solidAboveWhy": "The mapped building is the school block. The open courtyard contains eight parked buses and a freestanding gate reaching 6.02 m. The measurement plane passes through the middle storey of all three wings.",
+  "osm": ["way/355685771", "way/883215528"],
+  "parts": [
+    { "name": "Matrusri DAV Public School", "osm": "way/355685771", "height": 11, "floors": 3, "evidence": "measured", "source": "https://davmiyapur.in/File/266/MQE_Fire%20NOC%202026-27.pdf" }
+  ],
+  "facts": [
+    { "what": "Street elevation and decoration", "value": "guess: street-side window counts, gate treatment, lettering layout, bus livery and landscaping. The 11 m certificate height is applied to the roof slab, with an estimated parapet above it.", "evidence": "guess" },
+    { "what": "Address and school spelling", "value": "Matrusri DAV Public School, Matrusri Nagar Colony, Miyapur", "evidence": "measured", "source": "https://davmiyapur.in/1D5FE4A2-99F2-44ED-AD97-E9A197513D07/CMS/Page/About-School" },
+    { "what": "Site area", "value": 6078.13, "unit": "m²", "evidence": "measured", "source": "https://davmiyapur.in/File/266/MQE_Fire%20NOC%202026-27.pdf" },
+    { "what": "North-facing U with two broad projecting bays, open stairs at wing ends, three levels of covered galleries", "value": 3, "evidence": "counted", "source": "https://davmiyapur.in/File/266/School.jpg" },
+    { "what": "Cream blush plaster, brick-red columns and beams, grey rails, terracotta court, yellow buses on west side and line of trees on the park boundary", "value": "exterior finishes", "evidence": "estimated", "source": "https://davmiyapur.in/File/266/School.jpg" },
+    { "what": "Park directly north", "value": "OSM way 883215530", "evidence": "measured", "source": "https://www.openstreetmap.org/way/883215530" }
+  ],
+  "viewpoints": [{ "photo": "https://davmiyapur.in/File/266/School.jpg", "ll": "17.49405,78.36713,176.2", "alt": 16, "fov": 34 }],
+  "unknown": ["exact view pose", "street facades and entrance detailing", "placement of movable items", "present-day tree canopy", "paint colours under neutral light"]
+}

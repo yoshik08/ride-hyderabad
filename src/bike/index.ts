@@ -4,6 +4,10 @@ import { BufferGeometry, Mesh, Quaternion, Vector3 } from 'three/webgpu'
 import { audio } from '../audio/api'
 import { LAYER, type Ctx, type System } from '../core/types'
 import { MOVER } from '../core/movers'
+import type { Carrier } from '../districts/miyapur/cargo/index.ts'
+import { MIYAPUR } from '../districts/active.ts'
+import { easeTurn, paceLesson } from '../districts/miyapur/lesson.ts'
+import { game } from '../game/store'
 import { BOUNDS } from '../core/geo'
 import { onPrefs, prefs, setPref } from '../ui/prefs'
 import { CameraRig, VIEWS, type ViewMode } from './camera'
@@ -15,7 +19,7 @@ import { Bike, Bumps, CAUSE, EV, MODE, quat, type World } from './physics'
 import { GetUp, type Lie } from './getup'
 import type { VehicleId } from './params'
 import { batMesh } from './bat'
-import { foot as told } from './api'
+import { foot as told, rider } from './api'
 import { HIGH, OnFoot, REACH, wrap, type Wish, FIST, LUNGE } from './onfoot'
 import { smash } from '../traffic/api'
 import { Shards } from './shards'
@@ -24,11 +28,12 @@ import { HeadLamp } from './lamp'
 import { early } from '../core/early'
 import { Ragdoll } from './ragdoll'
 import { armsFrom, personMaterial, readPerson, type Range } from './person'
-import { ARM, B, SAVED } from './rig'
+import { ARM, B, Rig, SAVED } from './rig'
 import { RiderPose } from './rider'
 import { Look, Machine, body, carry, newPose } from './view'
 const RAD = Math.PI / 180, IDS: VehicleId[] = ['cycle', 'scooter', 'bullet'], ONE = new Vector3(1, 1, 1), AT = new Vector3(), SH = new Vector3(), Q = new Quaternion()
 const PLATE: Record<VehicleId, string> = { cycle: 'TG 07|0000', scooter: 'TG 07|HK 4163', bullet: 'TG 07|JB 2359' } // invented numbers; 07 is Ranga Reddy district, where the area lies
+let parcels: Carrier | undefined
 let C: Ctx, bike: Bike, world: World, look: Look, cam: CameraRig, man: RiderPose, doll: Ragdoll, fx: Fx, lamp: HeadLamp, manMesh: Mesh, manCast: Mesh, visor: Mesh | null = null, /** places in the index, see person.ts */ range: Range = [0, 0, 0, 0], mat: any, matB: any
 const machines: Partial<Record<VehicleId, Machine>> = {}, making: Partial<Record<VehicleId, Promise<void>>> = {}, pose = newPose()
 let entries: Entry[] = [], decoder: any = null, now: VehicleId = 'cycle', hit = 0, wx = NaN, wz = NaN, wh = NaN, hidden = false, toot = false, mode: ViewMode = 'chase', rpmMax = 0, downT = 0, aside = 0, /** the fall: heading before it, speed before it, how long he lies; keys let go since; wants up */ fell = { h: 0, v: 0, lie: 6, free: false, up: false }, stuck = 0, wink = 0, winkT = 0, turnT = 0, sx = 0, sy = 0, sz = 0, edgeT = -99
@@ -219,12 +224,33 @@ const sys: System = {
   async init(ctx) {
     C = ctx; const p = ctx.player, want = (ctx.params.get('vehicle') || prefs.vehicle || p.vehicle || 'bullet') as VehicleId, id = IDS.includes(want) ? want : 'bullet'
     const [list, bumps, dec, who] = await Promise.all([ctx.assets.json('assets/vehicles/vehicles.json').catch(() => null), ctx.assets.json('world/bumps.json').catch(() => []), import('three/addons/libs/meshopt_decoder.module.js').catch(() => null), ctx.params.get('rider') === 'old' ? null : ctx.assets.bin('assets/people/rider.glb').then(b => readPerson(b as any, !!ctx.quality.small)).catch(e => { console.warn('[bike] rider.glb', e); return null })])
+    if (MIYAPUR) { const { Carrier } = await import('../districts/miyapur/cargo/index.ts'); parcels=new Carrier(ctx) }
     entries = ((list as any)?.vehicles ?? []).filter((v: any) => v.player); decoder = (dec as any)?.MeshoptDecoder ?? null
     world = { ground: ctx.ground, solids: ctx.solids, movers: ctx.movers, roads: ctx.roads as any, bumps: new Bumps(Array.isArray(bumps) ? bumps : []), moverAge: 0, wet: 0, windX: 0, windZ: 0 }
     bike = new Bike(id); cam = new CameraRig(); seen = Object.create(bike.out, { riderOff: { value: true }, riderX: { value: 0, writable: true }, riderY: { value: 0, writable: true }, riderZ: { value: 0, writable: true } })
     // after a fall physics.ts puts the bike on the nearest road by itself. Here he gets up where he lies; that jump is kept for the lake and for places with no way on
     jump = bike.recover.bind(bike); bike.recover = () => { if (bike.out.mode !== MODE.CRASH || bike.out.cause === CAUSE.WATER) jump() }; man = new RiderPose(who?.rig); if (who) { man.eyeAt[0] = .038; man.eyeAt[1] = .072 } doll = new Ragdoll(man.rig); fx = new Fx(ctx); lamp = new HeadLamp(); if (!(ctx.params.get('cut') ?? '').includes('lamp')) ctx.scene.add(lamp, lamp.target); look = new Look(ctx); mat = look.material(); matB = look.material(true)
     let g: BufferGeometry, skin = mat
+    let spare: Rig | undefined
+    rider.showPose = (frame, pose) => {
+      if (!spare) {
+        spare = new Rig(man.rig.R)
+        spare.grip.set(man.rig.grip)
+        spare.knuckle.set(man.rig.knuckle)
+      }
+      pose(spare)
+      spare.write(look.dq, PARTS * 2)
+      look.air.value.z = 0
+      bat.show(false)
+      if (visor) visor.visible = false
+      const [start, , end] = range
+      for (const mesh of [manMesh, manCast]) {
+        mesh.visible = true
+        mesh.matrix.copy(frame)
+        mesh.matrixWorldNeedsUpdate = true
+        if (end > start) mesh.geometry.setDrawRange(start, end - start - (manMesh.geometry.userData.bag ?? 0))
+      }
+    }
     if (who) { early(ctx, who.maps.color, who.maps.normal, who.maps.orm); g = who.geo; skin = personMaterial(look, who.maps); range = who.range; if (who.visor) { visor = body(who.visor, personMaterial(look, null), 'bike-visor'); visor.castShadow = false; visor.layers.set(LAYER.MAIN); visor.renderOrder = 4; ctx.scene.add(visor) } }
     else { const k = figure({ shirt: 0x6b2a38, trousers: 0x3c4a63, shoes: 0x2a2b2e, helmet: 0x17191c, bag: 0x1b1d21, skin: 0x8a5a3c, open: false }); g = k.geometry(); range = [0, k.cut, g.index!.count, g.index!.count] }
     const full = new BufferGeometry(); for (const n in g.attributes) full.setAttribute(n, g.attributes[n]); full.setIndex(g.index); full.boundingSphere = g.boundingSphere
@@ -244,6 +270,10 @@ const sys: System = {
     if (i.touch && !i.override && I.brake > .5 && !foot.on && bike.out.mode === MODE.RIDE) { if (Math.abs(bike.out.speed) < .3) held += dt; if (held > .35) I.reverse = true } else { held = 0; I.reverse = false }
     if (foot.on) { afoot(dt); return } if (off.down) { if (doll.on) sprawl(dt); return } if (off.want) { I.throttle = I.sprint = 0; I.hop = false; I.brake = Math.abs(bike.out.speed) > .25 ? 1 : 0; if (i.throttle > .3) off.want = false } else if (off.t >= 0) { I.throttle = I.brake = I.steer = I.sprint = 0; I.hop = false }
     const O0 = bike.out; if (up.on) { I.throttle = I.brake = I.steer = I.sprint = 0; I.hop = false; if (i.throttle > .3 || i.brake > .3 || i.hop) { if (fell.free) up.rate = 1.9 } else fell.free = true } if (O0.mode === MODE.RIDE && holdBack(I, O0.x, O0.z, O0.vx, O0.vz, O0.heading) && ctx.time - edgeT > 20) { edgeT = ctx.time; ctx.bus.emit('toast', { text: 'The map ends here', sub: 'Hyderabad goes on. Turn round, or press R.' }) }
+    if (MIYAPUR && game.first && O0.mode === MODE.RIDE && !up.on && off.t<0) {
+      paceLesson(I,O0.x,O0.z,O0.heading,O0.speed)
+      easeTurn(I,O0.x,O0.z,O0.heading,O0.yawRate)
+    }
     world.wet = ctx.env.wet; world.windX = ctx.env.wind.x; world.windZ = ctx.env.wind.y; const O = bike.out; if (O.mode === MODE.RIDE) { sx = O.vx; sy = O.vy; sz = O.vz } bike.step(dt, world); world.moverAge = (world.moverAge ?? 0) + dt; if (O.eventCount) events()
     if (O.mode === MODE.CRASH) {
       // he lies until a key is pressed anew (not the one held in the fall), else about three seconds (owner, 25 December 2026: up a little faster); the wreck has to lie still first, but not for ever
@@ -256,7 +286,7 @@ const sys: System = {
   },
   update(dt, ctx) {
     const p = ctx.player, o = bike.out, i = ctx.input, M = machines[now]; if (!M) return
-    if (p.mode === 'free') { if (!hidden) { hidden = true; M.show(false); fx.hide(); lamp.set(0, 0, 0, 0, 0, 0, -1); manMesh.visible = manCast.visible = false; if (visor) visor.visible = false; audio.setEngine('none', 0, 0) } wx = NaN; return }
+    if (p.mode === 'free') { if (!hidden) { hidden = true; parcels?.hide(); M.show(false); fx.hide(); lamp.set(0, 0, 0, 0, 0, 0, -1); manMesh.visible = manCast.visible = false; if (visor) visor.visible = false; audio.setEngine('none', 0, 0) } wx = NaN; return }
     if (hidden || wx !== p.x || wz !== p.z || wh !== p.heading) { hidden = false; M.show(true); bike.reset(world, p.x, p.z, p.heading * RAD, p.y + .3); arrive() } manMesh.visible = manCast.visible = true
     const free = o.mode === MODE.RIDE && !up.on && !doll.on && man.mount <= 0; told.on = foot.on; told.can = free && off.t < 0 && !foot.on; told.bat = foot.on && foot.want > 0
     const walking = foot.on || off.down /* R means the saddle there, not the road as well */
@@ -267,10 +297,11 @@ const sys: System = {
     told.far = Math.hypot(foot.x - pose.x, foot.z - pose.z); told.near = foot.on && told.far < GETON
     if (foot.on || off.down) ctx.movers.add(pose.x, pose.y, pose.z, pose.heading, .95, .32, 1.1, 0, 0, MOVER.VEHICLE, 180, 1)
     // pushing and going nowhere (a bank too steep, a wall, soft ground): say what helps
-    if (i.enabled && (i.throttle > .4 || i.brake > .4) && Math.abs(o.speed) < .5 && o.mode === MODE.RIDE && !up.on) { stuck += dt; if (stuck > 3.5) { stuck = -12; ctx.bus.emit('toast', { text: 'Stuck?', sub: 'R puts you back on the road.' }) } } else if (Math.abs(o.speed) > 1 || stuck > 0) stuck = 0
+    if (!(MIYAPUR && game.first?.teach==='steer') && i.enabled && (i.throttle > .4 || i.brake > .4) && Math.abs(o.speed) < .5 && o.mode === MODE.RIDE && !up.on) { stuck += dt; if (stuck > 3.5) { stuck = -12; ctx.bus.emit('toast', { text: 'Stuck?', sub: 'R puts you back on the road.' }) } } else if (Math.abs(o.speed) > 1 || stuck > 0) stuck = 0
     // ---- machine and rider
     const v0 = Math.abs(o.speed); M.dt = dt; M.pose(look.dq, pose, o, 0); if (o.foot && v0 < 1) { const g = ctx.ground.at(pose.x + Math.cos(pose.heading) * o.foot * .33, pose.z + Math.sin(pose.heading) * o.foot * .33, pose.y + .3).y - pose.y; man.step = Math.abs(g) < .3 ? g : 0 } if (off.t >= 0) { off.t += dt / .85; man.mount = Math.min(1, off.t); man.from = off.side; man.pose(look.dq, pose, o, 0, 0); if (off.t >= 1) stepOff() } else if (!doll.on && !up.on && !foot.on && !off.down) man.pose(look.dq, pose, o, dt, 0); AT.set(pose.x, pose.y, pose.z); Q.set(pose.qx, pose.qy, pose.qz, pose.qw)
     for (const m of [M.mesh, M.haze, manMesh]) { m.matrix.compose(AT, Q, ONE); m.matrixWorldNeedsUpdate = true }
+    parcels?.pose(ctx,game.goal,now,M.mesh.matrix)
 if (doll.on) { AT.set(o.riderX, o.riderY, o.riderZ); doll.pose(man.rig, ctx.alpha, AT.x, AT.y, AT.z); man.rig.write(look.dq, PARTS * 2); manMesh.matrix.makeTranslation(AT.x, AT.y, AT.z); manMesh.matrixWorldNeedsUpdate = true }
     else if (up.on) { const r = M.model.rider, own = up.side > 0 ? r.gripR : r.gripL, off = up.side > 0 ? r.gripL : r.gripR; carry(look.dq, PART.steer, own, AT).applyMatrix4(M.mesh.matrix).toArray(holds, 0); AT.set(up.side * .06, r.seat[1] + .02, r.seat[2] + .16).applyMatrix4(M.mesh.matrix).toArray(holds, 3); carry(look.dq, PART.steer, off, AT).applyMatrix4(M.mesh.matrix).toArray(holds, 6); up.pose(man.rig, holds); man.rig.write(look.dq, PARTS * 2); Q.set(0, Math.sin(-up.yaw / 2), 0, Math.cos(up.yaw / 2)); manMesh.matrix.compose(AT.set(up.x, up.y, up.z), Q, ONE); manMesh.matrixWorldNeedsUpdate = true }
     if (foot.on) { foot.pose(man.rig, mode === 'ride' ? -.1 : 0, mode === 'ride'); man.rig.write(look.dq, PARTS * 2); Q.set(0, Math.sin(-foot.yaw / 2), 0, Math.cos(foot.yaw / 2)); manMesh.matrix.compose(AT.set(foot.x, foot.y, foot.z), Q, ONE); manMesh.matrixWorldNeedsUpdate = true; const P = man.rig.P, h = B.head * 3, E = man.eye, k = 1 - Math.exp(-dt * 14); E.x += (P[h] * .6 - E.x) * k; E.y += (P[h + 1] + man.eyeAt[0] - E.y) * k; E.z += (P[h + 2] - man.eyeAt[1] - E.z) * k }

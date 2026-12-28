@@ -1,5 +1,6 @@
 // Pause and settings (Esc or P). The picture stays visible beside the panel, so light and weather can be judged while choosing.
 import { audio } from '../audio/api'
+import { MIYAPUR, otherDistrict } from '../districts/active.ts'
 import type { Ctx } from '../core/types'
 import { act, game } from '../game/store'
 import type { Day } from './day'
@@ -9,8 +10,9 @@ import { MOMENTS } from './moments'
 import { oneThumb, prefs, setPref, setVolume, type VolumeBus } from './prefs'
 import { forget } from '../core/rescue'
 
-type Tab = 'ride' | 'picture' | 'sound' | 'controls' | 'journal' | 'credits'
+type Tab = 'ride' | 'stamps' | 'picture' | 'sound' | 'controls' | 'journal' | 'credits'
 const TABS: [Tab, string][] = [['ride', 'Ride'], ['picture', 'Picture'], ['sound', 'Sound'], ['controls', 'Controls'], ['journal', 'Journal'], ['credits', 'Credits']]
+if (MIYAPUR) TABS.splice(1,0,['stamps','Stamps'])
 const wheel = (x: number, y: number, r: number, spokes = 0) => `<circle cx="${x}" cy="${y}" r="${r}"/>${spokes ? Array.from({ length: spokes }, (_, i) => { const a = i * Math.PI / spokes + .2; return `<path class="thin" d="M${(x - Math.cos(a) * r).toFixed(1)} ${(y - Math.sin(a) * r).toFixed(1)}L${(x + Math.cos(a) * r).toFixed(1)} ${(y + Math.sin(a) * r).toFixed(1)}"/>` }).join('') : `<circle class="thin" cx="${x}" cy="${y}" r="${r * .5}"/>`}<circle class="solid" cx="${x}" cy="${y}" r="2"/>`
 // Line drawings, side view, facing right. Once the rider's models exist: put public/assets/ui/vehicle-<id>.webp (224 x 142, clear background) there and its id in PICTURES.
 const PICTURES: string[] = []
@@ -30,6 +32,7 @@ const FLOW: [number, string][] = [[0, 'Not at all'], [1 / 3600, 'As in life'], [
 export class Menu implements Layer {
   root: HTMLDialogElement; open = false; private body = h('div.body', { 'data-scroll': true }); private tabs: HTMLElement; private tab: Tab = 'ride'; private ctx: Ctx; private done: () => void; private waiting: { id: string; b: HTMLButtonElement } | null = null; private fps: HTMLElement | null = null; private timer = 0
   /** set by index.ts */ photo: () => void = () => {}; map: () => void = () => {}; day!: Day; touch = false
+  stamps: () => HTMLElement[] = () => []
   constructor(ctx: Ctx, done: () => void) {
     this.ctx = ctx; this.done = done; this.tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Settings' }, ...TABS.map(([id, name]) => h('button', { type: 'button', role: 'tab', id: 'tab-' + id, 'data-tab': id, 'aria-controls': 'tab-body', onclick: () => this.show(id) }, name)))
     this.body.id = 'tab-body'; this.body.setAttribute('role', 'tabpanel')
@@ -59,7 +62,10 @@ export class Menu implements Layer {
   private ride() {
     const cur = this.ctx.player.vehicle, box = h('div.vehicles', { role: 'radiogroup', 'aria-label': 'What you ride' })
     for (const [id, name, say, art] of VEHICLES) { const pic = h('span.art', PICTURES.includes(id) ? h('img', { src: `${import.meta.env.BASE_URL}assets/ui/vehicle-${id}.webp`, alt: '', width: 112, height: 71 }) : svg(art)), b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(id === cur), 'data-v': id, onclick: () => { setPref('vehicle', id as any); this.ctx.bus.emit('vehicle', { id }); for (const c of box.children) c.setAttribute('aria-checked', String(c === b)) } }, pic, h('span', h('b', name), h('small', say))); box.append(b) }
-    return [h('div.quick', h('button', { type: 'button', 'data-do': 'map', onclick: () => { this.close(); this.map() } }, 'Map', h('kbd', keyName(keyOf('map')))), h('button', { type: 'button', 'data-do': 'photo', onclick: () => { this.close(); this.photo() } }, 'Photo mode', h('kbd', keyName(keyOf('photo')))), ...(game.canResume ? [h('button', { type: 'button', onclick: () => { act.resume(); this.close() } }, 'Go back to where I stopped')] : []), ...(game.goal || game.first ? [h('button.quiet', { type: 'button', onclick: () => { act.stop(); this.close() } }, game.first ? 'Skip the lesson' : 'Give up this job')] : [])),
+    return [h('div.quick', h('button', { type: 'button', 'data-do': 'map', onclick: () => { this.close(); this.map() } }, 'Map', h('kbd', keyName(keyOf('map')))), h('button', { type: 'button', 'data-do': 'photo', onclick: () => { this.close(); this.photo() } }, 'Photo mode', h('kbd', keyName(keyOf('photo')))), h('button', {
+        type: 'button', 'data-do': 'district',
+        onclick: () => location.assign(otherDistrict(location.search))
+      }, MIYAPUR ? 'Ride HITEC City' : 'Ride Miyapur'), ...(game.canResume ? [h('button', { type: 'button', onclick: () => { act.resume(); this.close() } }, 'Go back to where I stopped')] : []), ...(game.goal || game.first ? [h('button.quiet', { type: 'button', onclick: () => { act.stop(); this.close() } }, game.first ? 'Skip the lesson' : 'Give up this job')] : [])),
       box, this.pick('View', [['chase', 'Third person'], ['ride', 'First person'], ['close', 'Close behind'], ['cine', 'Like a film']], prefs.camera, v => setPref('camera', v as any)), ...this.hour(), this.pick('Speed in', [['km', 'km/h'], ['mi', 'mph']], prefs.units, v => setPref('units', v as any)),
       h('div.checks', this.tick_('North always up on the small map', prefs.northUp, v => setPref('northUp', v)), this.tick_('Subtitles for what people say', prefs.subtitles, v => setPref('subtitles', v)), this.tick_('24-hour clock', prefs.clock24, v => setPref('clock24', v)))]
   }
@@ -89,11 +95,11 @@ export class Menu implements Layer {
       ...list('Awards', game.awards, a => a.got, a => h(a.got ? 'li' : 'li.not', h('b', a.name), h('p', a.text))), ...list('Hidden things', game.secrets, x => x.found, x => h(x.found ? 'li' : 'li.not', h('b', x.found ? x.name : 'Not found yet'), h('p', x.hint))), h('button', { type: 'button', onclick: () => { act.teach(); this.close() } }, 'Show me how to ride again')]
   }
   private credits() {
-    const own = SOURCE ? [h('p.note', 'This game is free software under the GNU AGPL. ', h('a', { href: SOURCE, target: '_blank', rel: 'noopener' }, 'Source code'))] : [], box = h('div.credits', h('p.note', 'Reading the list')); credits().then(all => { box.replaceChildren(...all.map(([topic, list]) => h('section', h('h2', topic), h('ul', ...list.map(c => h('li', h('b', c.title), c.author ? h('span', `by ${c.author}`) : '', h('p', c.source ? h('a', { href: c.source, target: '_blank', rel: 'noopener' }, 'Source') : '', c.licenceUrl ? h('a', { href: c.licenceUrl, target: '_blank', rel: 'license noopener' }, c.licence || 'Licence') : h('span', c.licence)), c.changes ? h('small', c.changes) : ''))))) , h('p.note', 'Small shops, brands and people in this ride are invented. Places are real; any mistake in them is ours.'), h('p.note', 'This site counts its visits: how long a ride lasts, how smoothly it runs, on a phone or a computer, and which places are reached. It keeps no names, addresses or cookies, and nobody is recognised when they come back.')) }, () => box.replaceChildren(h('p.note', 'The list could not be read.'))); return [...own, box]
+    const own = SOURCE ? [h('p.note', 'This game is free software under the GNU AGPL. ', h('a', { href: SOURCE, target: '_blank', rel: 'noopener' }, MIYAPUR ? 'Upstream game source' : 'Source code'))] : [], box = h('div.credits', h('p.note', 'Reading the list')); credits().then(all => { box.replaceChildren(...all.map(([topic, list]) => h('section', h('h2', topic), h('ul', ...list.map(c => h('li', h('b', c.title), c.author ? h('span', `by ${c.author}`) : '', h('p', c.source ? h('a', { href: c.source, target: '_blank', rel: 'noopener' }, 'Source') : '', c.licenceUrl ? h('a', { href: c.licenceUrl, target: '_blank', rel: 'license noopener' }, c.licence || 'Licence') : h('span', c.licence)), c.changes ? h('small', c.changes) : ''))))) , h('p.note', 'Small shops, brands and people in this ride are invented. Places are real; any mistake in them is ours.'), h('p.note', 'This site counts its visits: how long a ride lasts, how smoothly it runs, on a phone or a computer, and which places are reached. It keeps no names, addresses or cookies, and nobody is recognised when they come back.')) }, () => box.replaceChildren(h('p.note', 'The list could not be read.'))); return [...own, box]
   }
 }
 const files = import.meta.glob('../../credits/*.json')
-const TOPIC: Record<string, string> = { ui: 'Maps, names and lettering', audio: 'Sound', people: 'People', vehicles: 'Vehicles', props: 'Street furniture', tex: 'Surfaces', textures: 'Surfaces', sky: 'Sky', veg: 'Trees and plants', data: 'City data', world: 'City data', materials: 'Surfaces' }
+const TOPIC: Record<string, string> = { miyapur: 'Miyapur', ui: 'Maps, names and lettering', audio: 'Sound', people: 'People', vehicles: 'Vehicles', props: 'Street furniture', tex: 'Surfaces', textures: 'Surfaces', sky: 'Sky', veg: 'Trees and plants', data: 'City data', world: 'City data', materials: 'Surfaces' }
 const FIRST = ['data', 'world', 'ui', 'landmarks', 'audio', 'people', 'vehicles', 'veg', 'props', 'sky']
 /** Every file in credits/, whatever small differences its author made in the field names. */
 async function credits(): Promise<[string, Credit[]][]> {

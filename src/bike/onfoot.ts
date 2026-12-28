@@ -11,7 +11,7 @@ export const SWING = .62, BLOW = .25, NEXT = .46, DRAW = .45
 /** the same for a punch, and how far a fist gets from the middle of the body, m; he may lunge LUNGE further */
 export const PUNCH = .42, LAND = .13, AGAIN = .27, FIST = 1.02, LUNGE = .7
 export interface FootWorld {
-  ground: { at(x: number, z: number, y: number): { y: number }; lakeY?: number }
+  ground: { at(x: number, z: number, y: number): { y: number; surface?: number }; lakeY?: number; waterAt?(x:number,z:number,surface?:number):number }
   solids: { query(x: number, z: number, r: number): { n: number; idx: Int32Array }; data: Float32Array }
   movers: { d: Float32Array | Float64Array; n: number; stride: number }
   bounds: { x0: number; x1: number; z0: number; z1: number }
@@ -68,7 +68,9 @@ export class OnFoot {
     const aim = face === face ? face : w.lock ? this.cam : l > .05 && !busy ? dir : this.yaw, D = wrap(aim - this.yaw) * (1 - Math.exp(-dt * (busy ? 18 : 11))), top = (busy ? 14 : 9) * dt; this.yaw = wrap(this.yaw + clamp(D, -top, top)); this.turn += (clamp(D / dt, -3, 3) - this.turn) * (1 - Math.exp(-dt * 8))
     const into = fist && this.t < LAND ? this.dash / LAND * dt : 0; this.shove = 0; let nx = this.x + this.vx * dt + Math.sin(aim) * into, nz = this.z + this.vz * dt - Math.cos(aim) * into; const o = this.o; o[0] = nx; o[1] = nz; this.free(W, o); nx = clamp(o[0], W.bounds.x0 + 3, W.bounds.x1 - 3); nz = clamp(o[1], W.bounds.z0 + 3, W.bounds.z1 - 3)
     // a step too high or water too deep stops him; a drop lets him fall
-    const g = W.ground.at(nx, nz, this.y + STEP).y, lake = W.ground.lakeY, wet = lake !== undefined && g < lake - .7 && this.y > g; if (g - this.y > STEP || wet) { nx = this.x; nz = this.z; this.vx *= .2; this.vz *= .2 }
+    const next = W.ground.at(nx, nz, this.y + STEP), g = next.y
+    const lake = W.ground.waterAt?.(nx,nz,next.surface) ?? W.ground.lakeY, wet = lake !== undefined && g < lake - .7 && this.y > g
+    if (g - this.y > STEP || wet) { nx = this.x; nz = this.z; this.vx *= .2; this.vz *= .2 }
     const floor = W.ground.at(nx, nz, this.y + STEP).y; if (this.air) { this.vy -= 9.81 * dt; this.y += this.vy * dt; if (this.y <= floor) { this.y = floor; this.air = false; this.vy = 0 } } else if (this.y - floor > .5) { this.air = true; this.vy = 0 } else this.y += (floor - this.y) * (1 - Math.exp(-dt * 20))
     const px = nx - this.x, pz = nz - this.z, v = Math.hypot(px, pz) / dt; this.x = nx; this.z = nz; this.speed += (v - this.speed) * (1 - Math.exp(-dt * 20)); return blow
   }

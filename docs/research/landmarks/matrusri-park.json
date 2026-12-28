@@ -1,0 +1,11 @@
+{
+  "id": "matrusri-park",
+  "osm": ["way/883215530"],
+  "parts": [],
+  "facts": [
+    { "what": "Open park just north of MDAV", "value": "leisure=park", "evidence": "measured", "source": "https://www.openstreetmap.org/way/883215530" },
+    { "what": "Extent and angle of the fitted rectangle", "value": "101 m by 62.88 m, 3.7 degrees north of east", "evidence": "estimated", "source": "https://www.openstreetmap.org/way/883215530" },
+    { "what": "Use of the space", "value": "Original recreation garden, cricket challenge and rooftop kites. The sign names the neighbourhood. The mapped park has no recorded name.", "evidence": "guess" }
+  ],
+  "unknown": ["park name", "entrances", "walking paths", "planting", "fixtures", "actual use for sport"]
+}

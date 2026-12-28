@@ -312,6 +312,7 @@ export type Use = 'it' | 'office' | 'apartments' | 'house' | 'shop' | 'mall' | '
 
 /** Landmark modules named by `lm`. */
 export type LandmarkId =
+  | 'mdav'
   | 'cable-bridge' | 'durgam-lake' | 'inorbit' | 'westin' | 'mindspace' | 'mindspace-south' | 'mindspace-junction' | 'skyview' | 'ikea' | 't-hub' | 'knowledge-city' | 'knowledge-city-west'
   | 'knowledge-park' | 'commerzone' | 'deloitte' | 'sarath-city' | 'cyber-towers' | 'cyber-gateway' | 'trident' | 'shilpakala' | 'medicover' | 'metro'
 

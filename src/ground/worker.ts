@@ -1,4 +1,5 @@
 // Loads and builds ground tiles off the main thread. Everything it returns is transferred, never copied.
+import { unpackBin } from '../core/unpack.ts'
 import { MeshoptSimplifier } from 'meshoptimizer'
 import { compact, groundMesh, infoRaster, Locator, merge, paintMesh, refine, shadeRoads, skirt, TILE, trodden, unpack, type GroundMesh } from './build'
 import { decals, type DecalEdge } from './decals'
@@ -10,7 +11,8 @@ const post = (m: any, t: Transferable[] = []) => (self as any).postMessage(m, t)
 async function bin(p: string): Promise<{ buf: ArrayBuffer; bytes: number } | null> {
   for (let k = 0; ; k++) try {
     const r = await fetch(base + p); if (r.status === 404 || (r.headers.get('content-type') ?? '').startsWith('text/html')) return null; if (!r.ok) throw new Error(p + ' ' + r.status)
-    let b = await r.arrayBuffer(); const bytes = b.byteLength, u = new Uint8Array(b, 0, Math.min(2, bytes)); if (u[0] === 0x1f && u[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return { buf: b, bytes }
+    const bytes = await r.arrayBuffer()
+    return { buf: await unpackBin(bytes), bytes: bytes.byteLength }
   } catch (e) { if (k >= 3) throw e; await new Promise(f => setTimeout(f, 250 * 2 ** k)) }
 }
 const height = (x: number, z: number) => {

@@ -1,0 +1,13 @@
+{
+  "id": "sai-ranga",
+  "osm": ["way/355958976","node/2705349440"],
+  "parts": [],
+  "facts": [
+    {"what":"Outline","value":"47.7 m by 22.42 m at 15.8 degrees west of north.","evidence":"measured","source":"https://www.openstreetmap.org/way/355958976"},
+    {"what":"Name and use","value":"Sai Ranga cinema","evidence":"measured","source":"https://www.openstreetmap.org/node/2705349440"},
+    {"what":"Facade","value":"Ivory render, brown courses, two tiers of red lettering on a stepped white and green sign, dark gates and ticket canopy.","evidence":"estimated","source":"https://sairanga70mm.com/images/slider/img_slider-05.jpg"},
+    {"what":"Main roof","value":"16.4 m relative to the mean base, Open Buildings Temporal 2.5D (2023) within the footprint.","evidence":"estimated","source":"https://sites.research.google/gr/open-buildings/temporal/"},
+    {"what":"Advertising","value":"Entirely fictional films and posters. The show times on the fascia are decorative.","evidence":"guess"}
+  ],
+  "unknown": ["exact roof and sign dimensions","lobby finishes","door locations and orientation"]
+}

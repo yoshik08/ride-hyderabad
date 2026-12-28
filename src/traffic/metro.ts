@@ -1,6 +1,7 @@
 // Blue Line trains on the viaduct: three cars, left-hand running, stops at the stations, turned round at Raidurg. Where a train is follows
 // from the clock alone. Looks after data/raw/photos/metro (silver-white body, blue band over the windows, four double doors a side that slide along the outside of the wall, blue shoulder, dark cab; inside steel benches with blue ends). Pure.
 import { KIND, type Geo } from './glb.ts'
+import { MIYAPUR } from '../districts/active.ts'
 import { STATIONS } from './places.ts'
 
 export const CAR = { /** guess from photos and the class of train: 21.6 m cars, 2.9 m wide */ L: 21.6, W: 2.9, H: 3.85, gap: 0.45, bogie: 7.3 }, LIT = 7
@@ -108,7 +109,9 @@ export const metroShapes = () => [
 /** One train as other systems see it. */
 export interface Train { id: number; x: number; y: number; z: number; /** m/s */ v: number; /** 1 away from Raidurg, -1 towards it */ dir: 1 | -1; /** station it stands in, else -1 */ station: number; /** doors open now, and seconds until it leaves */ doors: boolean; left: number; /** how far the leaves on its left are open, 0 to 1 */ open: number; /** along the line, metres from Raidurg's end */ s: number }
 /** Seconds between trains and the hours of service: docs/research/landmarks/metro-stations.md, section 9. guess: 25 s in a station, two minutes to turn round, 60 km/h. */
-export const PLAN = { peak: 220, slack: 320, dwell: 25, turn: 110, vmax: 16.5, a: 0.85, track: 2.0, first: 6, last: 23, /** top of the rails above the deck line, as src/ground/deck.ts draws them */ rail: 0.34 }
+// Compressed headways and turn time in Miyapur are for play on the short
+// terminal section. Operational hours follow the station operator.
+export const PLAN = { peak: MIYAPUR ? 125 : 220, slack: MIYAPUR ? 180 : 320, dwell: 25, turn: MIYAPUR ? 48 : 110, vmax: 16.5, a: 0.85, track: 2.0, first: 6, last: 23, /** top of the rails above the deck line, as src/ground/deck.ts draws them */ rail: 0.34 }
 export class Metro {
   private p: readonly (readonly number[])[]; private cum: Float32Array; len: number; at: number[] = []; legs: { t: number; dur: number; a: number; b: number; stop: number }[] = []; total = 0; trains: Train[] = []; private o = { x: 0, y: 0, z: 0 }
   constructor(pts: readonly (readonly number[])[]) {

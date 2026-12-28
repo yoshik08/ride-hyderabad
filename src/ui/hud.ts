@@ -1,5 +1,7 @@
 // What stays on screen while riding: minimap, street, speed, clock, and the short things that come and go (goal, prompt, lesson,
 // subtitles, arrival plate). Text is written only when it changes; slow things are looked up four times a second.
+import { MIYAPUR } from '../districts/active.ts'
+import { thumbTip } from '../districts/miyapur/lesson.ts'
 import { LETGO, REACH, Stick, pedalsOf, steerOf, type Box, type Point } from './thumbs'
 import type { Ctx } from '../core/types'
 import { drawIcons, iconId } from '../game/icons'
@@ -53,26 +55,35 @@ export class Hud {
     onGame(() => this.layout())
   }
   places(f: MapFile) { this.file = f }
-  resize(touch: boolean) { const s = Math.min(innerWidth, innerHeight), n = touch ? innerWidth <= 760 || innerHeight <= 480 ? 80 /* --map in phone.css */ : Math.round(Math.max(92, Math.min(120, s * .27))) : Math.round(Math.max(128, Math.min(184, s * .2))); this.size = n; this.canvas.style.width = this.canvas.style.height = n + 'px'; this.px = 1e9 }
+  resize(touch: boolean) { const s = Math.min(innerWidth, innerHeight), n = touch ? innerWidth <= 760 || innerHeight <= 680 ? 80 /* --map in phone.css */ : Math.round(Math.max(92, Math.min(120, s * .27))) : Math.round(Math.max(128, Math.min(184, s * .2))); this.size = n; this.canvas.style.width = this.canvas.style.height = n + 'px'; this.px = 1e9 }
   /** Brings a faded display back. */
   wake() { this.still = 0; this.idle.set(false) }
   setDevice(d: Device) { if (d === 'touch' && !this.low) { this.low = new ResizeObserver(() => { const e = this.street_.el.closest('.where')!; e.closest<HTMLElement>('#ui')?.style.setProperty('--card-low', Math.round(e.getBoundingClientRect().bottom) + 'px') }); this.low.observe(this.street_.el.closest('.where')!) } if (d === 'touch') { this.plate.after(this.hint); this.street_.el.parentElement!.parentElement!.append(this.clock) } if (d === this.device) return; this.device = d; this.hintKey = '?'; this.layout() }
 
   // ---- things that come and go
   chat(e: { x: number; y: number; z: number; text: string; roman?: string; mean?: string; who?: string }, ctx: Ctx) {
-    const p = ctx.player, d = Math.hypot(e.x - p.x, e.z - p.z); if (!prefs.subtitles || d > 22 || !e.text) return
+    const p = ctx.player, d = Math.hypot(e.x - p.x, e.z - p.z); if (!prefs.subtitles || d > 22 || !e.text || (MIYAPUR && game.first)) return
     const now = performance.now() / 1000, s = this.said; if (s && now < s.min) return
     const n = (e.mean ?? e.text).length; this.speak({ text: e.text, roman: e.roman ?? '', mean: e.mean ?? '', who: e.who, till: now + 2.2 + n * .06, min: now + 1.6 })
   }
   /** news hangs below the card, however tall that is */ private low: ResizeObserver | null = null
-  /** With one thumb at the bottom of the glass, what people say stands at the top. */ thumb(one: boolean) { (one ? this.plate : this.prompt).after(this.say) }
+  /** With one thumb at the bottom of the glass, what people say stands at the top. */ thumb(one: boolean) {
+    (one ? this.plate : this.prompt).after(this.say)
+    this.hints()
+  }
   private speak(s: Say) { this.said = s; const same = s.roman.toLowerCase() === s.text.toLowerCase(); this.say.replaceChildren(...(s.who ? [h('p.who', s.who)] : []), h('p.script', { lang: langOf(s.text) }, h('span', s.text)), ...(s.roman && !same ? [h('p.roman', h('span', s.roman))] : []), ...(s.mean ? [h('p.mean', h('span', s.mean))] : [])); this.sayOn.set(true) }
   /** The plate at the top: arrivals, finished jobs, finds. One at a time, in order; only what cannot wait comes at once and sends the sign it pushed away back to the front of the line. */
   private show(n: Sign) {
     const t = performance.now() / 1000, was = n.id ? this.shown.get(n.id) : undefined; if (was !== undefined && t - was < (n.now ? 15 : 25)) return; if (n.id) this.shown.set(n.id, t)
     if (n.now) { if (this.sign && this.plateTill - t > 1) this.queue.unshift({ ...this.sign, secs: Math.max(2, this.plateTill - t) }); this.put(n, t) } else if (this.sign || this.queue.length || t < this.plateNext) { if (this.queue.length < 3) this.queue.push(n) } else this.put(n, t)
   }
-  private put(n: Sign, t: number) { this.sign = n; this.plateTill = t + n.secs; this.plate.replaceChildren(...n.kids); this.plate.classList.toggle('bad', !!n.bad); this.plate.classList.toggle('now', !!n.now); this.plate.classList.toggle('tap', !!n.tap); this.plate.onclick = n.tap ?? null; this.plateOn.set(true); this.live.textContent = this.plate.innerText.replace(/\s+/g, ' ') }
+  private put(n: Sign, t: number) { this.sign = n; this.plateTill = t + n.secs; this.plate.replaceChildren(...n.kids); this.plate.classList.toggle('bad', !!n.bad); this.plate.classList.toggle('now', !!n.now); this.plateOn.set(true)
+    const label=this.plate.innerText.replace(/\s+/g, ' ')
+    // Use the full sign as the hit area. The round .tap icon style would
+    // squeeze a recovery prompt into a 48px circle.
+    if (n.tap) this.plate.append(h('button.assist',{type:'button','aria-label':label,onclick:n.tap}))
+    this.live.textContent = label
+  }
   /** every frame: takes the sign down when its time is up, and puts the next one up a moment later */
   private plates(now: number) { if (this.sign) { if (now > this.plateTill) { this.sign = null; this.plateTill = 0; this.plateNext = now + .45; this.plateOn.set(false) } } else if (this.queue.length && now >= this.plateNext) this.put(this.queue.shift()!, now) }
   arrive(name: string, te = '', sub = '') { this.show({ id: 'p:' + name, secs: 5, kids: [h('p.te', { lang: 'te' }, te), h('h2', name), sub ? h('p', sub) : ''] }) }
@@ -88,7 +99,7 @@ export class Hud {
   }
   card(c: Card) {
     if (c.line) this.speak({ text: c.line.text, roman: c.line.roman, mean: c.line.mean, till: performance.now() / 1000 + Math.max(4, c.secs), min: performance.now() / 1000 + 2 })
-    const bits = [...(c.rupees ? [`₹${c.rupees}`] : []), ...c.bits]; this.show({ id: c.kind + c.id + (c.kind === 'place' ? '' : performance.now()), secs: c.secs || 5, bad: c.kind === 'fail', kids: [h('p.te', { lang: 'te' }, c.te), h('h2', c.title), c.body ? h('p', c.body) : '', bits.length ? h('p.bits', ...bits.map((b, i) => h(c.rupees && !i ? 'b' : 'span', b))) : ''] })
+    const bits = [...(c.rupees ? [`₹${c.rupees}`] : []), ...c.bits]; this.show({ id: c.kind + c.id + (c.kind === 'place' ? '' : performance.now()), secs: c.secs || 5, bad: c.kind === 'fail', now: MIYAPUR && (c.kind==='job'||c.kind==='fail'), kids: [h('p.te', { lang: 'te' }, c.te), h('h2', c.title), c.body ? h('p', c.body) : '', bits.length ? h('p.bits', ...bits.map((b, i) => h(c.rupees && !i ? 'b' : 'span', b))) : ''] })
   }
   /** The day runs on to another moment: its name and the running hour, until shortly after it has arrived. */
   moment(m: Moment) { this.momName.set(m.name); this.momTe.set(m.te); this.momTill = 1e9; this.momOn.set(true); this.live.textContent = `${m.name}, ${clock(m.hour, prefs.clock24)}`; this.wake() }
@@ -105,7 +116,13 @@ export class Hud {
   private hints() {
     const f = game.first, dev = this.device, K = (id: string) => keyName(keyOf(id)); let key = '', keys: string[] = [], text = '', sub = ''
     const one = dev === 'touch' && oneThumb(), how: Record<string, string> = { go: 'Hold a thumb anywhere on the picture. Push up for more.', steer: 'Slide the thumb sideways.', brake: 'Pull the thumb down.', horn: 'A quick tap. In Hyderabad this is a greeting.' }
-    if (f) { key = 'f' + f.step + f.teach; text = f.text; sub = one && how[f.teach] || f.sub; keys = dev === 'keys' ? (f.teach === 'go' ? [K('go')] : f.teach === 'steer' ? [K('left'), K('right')] : f.teach === 'brake' ? [K('brake')] : f.teach === 'horn' ? [K('horn')] : []) : dev === 'pad' ? (f.teach === 'go' ? ['RT'] : f.teach === 'steer' ? ['Left stick'] : f.teach === 'brake' ? ['LT'] : f.teach === 'horn' ? ['X'] : []) : [] }
+    if (f) {
+      key = 'f' + f.step + f.teach + dev + one; text = f.text
+      sub = one && (MIYAPUR ? thumbTip[f.step-1] : how[f.teach]) || f.sub
+      if (MIYAPUR && dev==='touch' && !one && f.step===1) sub='Hold Ride. Steer with your left thumb.'
+      keys = dev === 'keys' ? (f.teach === 'go' ? [K('go')] : f.teach === 'steer' ? [K('left'), K('right')] : f.teach === 'brake' ? [K('brake')] : f.teach === 'horn' ? [K('horn')] : []) : dev === 'pad' ? (f.teach === 'go' ? ['RT'] : f.teach === 'steer' ? ['Left stick'] : f.teach === 'brake' ? ['LT'] : f.teach === 'horn' ? ['X'] : []) : []
+    }
+    else if (MIYAPUR && game.goal?.kind==='job') { /* Keep the delivery instructions clear. */ }
     else if (one) { const k = prefs.known, l = foot.on ? (k.fist ? null : ['fist', 'Tap to hit, hold to walk', 'Push right up to run']) : !k.go ? ['go', 'Hold a thumb anywhere to ride', 'Slide to steer, up is faster, down brakes'] : !k.tap ? ['tap', 'A quick tap honks', 'A second finger looks round'] : !k.more ? ['more', 'The three dots hold the rest', 'Other bikes, view, time of day'] : null; if (l) { key = 'o' + l[0]; text = l[1]; sub = l[2] } }
     else if (dev === 'touch') { if (prefs.known.go && !prefs.known.time) { key = 'time'; text = 'Tap the sun to change the time of day' } }
     else { const k = prefs.known, pad = dev === 'pad'; const list: [string, string[], string][] = [['go', [pad ? 'RT' : K('go')], 'Ride'], ['steer', pad ? ['Left stick'] : [K('left'), K('right')], 'Steer'], ['brake', [pad ? 'LT' : K('brake')], 'Brake'], ['time', [pad ? 'D-pad right' : K('time')], 'Change the time of day'], ['camera', [pad ? 'Y' : K('camera')], 'First or third person'], ['vehicle', [pad ? 'RB' : K('vehicle')], 'Cycle, scooter or motorbike'], ['foot', [pad ? 'Right stick press' : K('foot')], 'Stop and get off'], ['map', [pad ? 'Back' : K('map')], 'Map']]; const n = list.find(l => !k[l[0]]); if (n) { key = n[0] + dev; keys = n[1]; text = n[2] } }
@@ -143,9 +160,26 @@ export class Hud {
   }
   private goals() {
     const g = game.goal, mi = prefs.units === 'mi', n = this.nav, t = n.next; this.goalOn.set(!!g || !!n.dest)
-    { const name = g ? 'Give up' : 'Clear', key = keyName(keyOf('stop')); if (name + key !== this.dropName) { this.dropName = name + key; this.dropBtn.firstElementChild!.textContent = name; this.dropKey.textContent = key; this.dropBtn.title = this.dropBtn.ariaLabel = g ? 'Give up this job' : 'Stop showing the way' } }
+    { const name = g?.kind==='first' ? 'Skip' : g ? 'Give up' : 'Clear', key = keyName(keyOf('stop')); if (name + key !== this.dropName) { this.dropName = name + key; this.dropBtn.firstElementChild!.textContent = name; this.dropKey.textContent = key; this.dropBtn.title = this.dropBtn.ariaLabel = g?.kind==='first' ? 'Skip the lesson' : g ? 'Give up this job' : 'Stop showing the way' } }
     let icon: string = 'on'
-    if (g) { this.goalText.set(g.task || g.title); const bits = [g.routeN ? dist(g.left, mi) : 'Finding the way', g.time >= 0 ? `${mmss(g.time)} left` : g.kind === 'trial' ? mmss(g.clock) : '', g.steps > 1 ? `stop ${g.step} of ${g.steps}` : '']; this.goalSub.set(bits.filter(Boolean).join(', ')); this.goal.classList.toggle('late', g.time >= 0 && g.time < 20); if (g.icon) icon = g.icon }
+    if (g) {
+      let title=g.task||g.title
+      let distance=g.routeN ? dist(g.left,mi) : 'Finding the way'
+      if(g.icon) icon=g.icon
+      // Reuse the map's turn arrows in the goal itself. Restore the
+      // delivery instructions for the last few metres and photo stops.
+      const turn=g.turns?.find(v=>v.left>10 && g.left>=v.left-3)
+      if(turn && !g.offRoute && g.left-turn.left<108 && g.left>18) {
+        const near=g.left-turn.left
+        icon=turn.dir
+        title='Turn '+turn.dir+(near<14?' now':' in '+dist(near,mi).replace(' ','\u00a0'))
+        if(g.id==='science-fair')distance+=' to MDAV'
+      }
+      this.goalText.set(title)
+      const bits=[distance,g.time>=0 ? mmss(g.time)+' left' : g.kind==='trial'?mmss(g.clock):'',g.steps>1?'stop '+g.step+' of '+g.steps:'']
+      this.goalSub.set(bits.filter(Boolean).join(', '))
+      this.goal.classList.toggle('late',g.time>=0 && g.time<20)
+    }
     else if (n.dest) {
       if (t && n.toTurn < 260) { icon = t.dir; this.goalText.set(n.toTurn < 25 ? `Turn ${t.dir}${t.road ? ' onto ' + t.road : ''}` : `${dist(n.toTurn, mi)}, ${t.dir}${t.road ? ' onto ' + t.road : ''}`) } else this.goalText.set(n.dest.name)
       this.goalSub.set(n.lost ? 'No road leads there from here' : !n.route ? 'Finding the way' : icon === 'on' ? dist(n.left, mi) : `${n.dest.name}, ${dist(n.left, mi)}`); this.goal.classList.remove('late')

@@ -1,10 +1,14 @@
+import { unpackBin } from './unpack.ts'
 import type { Ahead, Early } from './ahead'
+import { districtPath, worldRoot } from '../districts/active.ts'
 const base = import.meta.env.BASE_URL
 /** Files by path under public/, each fetched once. */
 export class Assets {
   bytes = 0; pending = 0; failed: string[] = []; private c = new Map<string, Promise<any>>()
   /** Phones only: files that are fetched before anybody asks (ahead.ts). */ ahead: Ahead | null = null
-  url(p: string) { return base + p }
+  url(p: string) { return base + districtPath(p) }
+  /** Root for the building and ground workers that append world/... themselves. */
+  worldBase() { return new URL(base + worldRoot, location.href).href }
   /** False only once a request for this file has failed for good; it never asks the server. */
   has(p: string) { return !this.failed.includes(p) }
   private async get(p: string, tries = 3): Promise<Response> {
@@ -18,6 +22,10 @@ export class Assets {
   private once<T>(k: string, f: () => Promise<T>): Promise<T> { let v = this.c.get(k); if (!v) { v = f(); this.c.set(k, v); v.catch(() => this.c.delete(k)) } return v }
   json<T = any>(p: string): Promise<T> { return this.once('j' + p, async () => { const t = await (await this.get(p)).text(); this.bytes += t.length; return JSON.parse(t) }) }
   /** Raw bytes. Files ending in .gz are unpacked here. Not cached: the caller owns the buffer. */
-  async bin(p: string): Promise<ArrayBuffer> { const r = await this.get(p); let b = await r.arrayBuffer(); this.bytes += b.byteLength; const h = new Uint8Array(b, 0, Math.min(2, b.byteLength)); if (h[0] === 0x1f && h[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); return b }
+  async bin(p: string): Promise<ArrayBuffer> {
+    const bytes = await (await this.get(p)).arrayBuffer()
+    this.bytes += bytes.byteLength
+    return unpackBin(bytes)
+  }
   image(p: string, flipY = false): Promise<ImageBitmap> { return this.once('i' + p, async () => { const b = await (await this.get(p)).blob(); this.bytes += b.size; return createImageBitmap(b, { imageOrientation: flipY ? 'flipY' : 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }) }) }
 }

@@ -8,6 +8,9 @@ const L: [string, number, number][] = [
   // hoardings, posters, banners
   ...Array.from({ length: 12 }, (_, i) => ['ad' + i, 512, 256] as [string, number, number]), ...Array.from({ length: 6 }, (_, i) => ['film' + i, 192, 280] as [string, number, number]),
   ...Array.from({ length: 6 }, (_, i) => ['kiosk' + i, 124, 248] as [string, number, number]), ...Array.from({ length: 6 }, (_, i) => ['flex' + i, 384, 124] as [string, number, number]),
+  // Site-specific artwork stays outside the shared picture pools.
+  ['nervWide', 512, 256], ['nervTall', 192, 288],
+  ['nervWall', 384, 92], ['nervFlex', 384, 124], ['nervPole', 124, 248], ['nervBox', 156, 248],
   // stalls
   ...['tea', 'tiffin', 'fruit', 'coconut', 'pan', 'juice', 'flower', 'chaat', 'mirchi', 'cycle_repair'].map(n => ['st_' + n, 384, 92] as [string, number, number]),
   ['menu_tea', 156, 184], ['menu_tiffin', 156, 184], ['menu_chaat', 156, 184], ['menu_juice', 156, 184], ['sachets', 124, 184], ['mags', 184, 124], ['matka', 124, 124],

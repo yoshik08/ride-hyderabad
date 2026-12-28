@@ -79,12 +79,9 @@ CLEAR += [_ways[i].tolist() for i in (89898428, 89898429, 122449734, 122449736)]
 CLEAR += [[[float(v) for v in c] for c in re.findall(r"\[(-?[\d.]+), (-?[\d.]+)\]", m)] for m in re.findall(r"paving\(m, top, (\[\[.*?\]\])", open(f'{ROOT}/src/landmarks/cyber-towers/square.ts').read())]
 ANY = {'any-round-dark': ['pongamia'], 'any-dense': ['pongamia', 'fig', 'alstonia'], 'any-full': ['raintree'], 'any-small': ['alstonia'], 'any': ['neem', 'pongamia']}
 def pack(x, z, y, k, h, s, thin, green, wood, free):
-    """PLT3, for the game: plants by 32 m cell, tallest first; position inside the cell in 1/256 of it, height as difference to the plant before (2 cm), one plane per byte so that it packs well."""
-    y = np.where(wood, np.floor(y * 6.25) / 6.25, y)                          # woodland trees on steps of 16 cm, never above the ground: packs better
-    nx, nz = int(round((TX1 - TX0) / 32)), int(round((TZ1 - TZ0) / 32)); i, j = ((x - TX0) // 32).astype(int).clip(0, nx - 1), ((z - TZ0) // 32).astype(int).clip(0, nz - 1); o = np.lexsort((x + z, -np.array([0] + [v[1] for v in sorted(K.values())])[k] * s, j * nx + i)); x, z, y, k, h, s, i, j, thin, free = [a[o] for a in (x, z, y, k, h, s, i, j, thin, free)]
-    local = lambda v, a: ((v - a) * 8).astype(int).clip(0, 255).astype(np.uint8); d = np.diff(np.rint(y * 50).astype(int), prepend=0); d = np.where(d < 0, -2 * d - 1, 2 * d).astype(np.uint32)
-    turn = np.rint(h / 360 * 256).astype(int) % 256; turn = np.where(np.isin(k, [K[n][0] for n in ('hedge', 'ixora', 'duranta')]), turn, turn & 0xF0); turn = np.where(free & ~np.isin(k, [K[n][0] for n in ('hedge', 'ixora', 'duranta')]), 8, turn)          # only hedge blocks need their exact heading; 8 on any other: the game draws one
-    return struct.pack('<4sI4f', b'PLT3', len(x), TX0, TZ0, TX1 - TX0, TZ1 - TZ0) + np.bincount(j * nx + i, minlength=nx * nz).astype('<u2').tobytes() + b''.join(a.astype(np.uint8).tobytes() for a in (local(x, TX0 + i * 32), local(z, TZ0 + j * 32), d & 255, d >> 8, k, turn, np.rint(s * 25).clip(1, 127).astype(int) | thin.astype(int) << 7)) + green.tobytes() + struct.pack('<H', len(CLEAR)) + b''.join(struct.pack('<HH', len(c), n >= STRICT) + np.array(c, '<f4').tobytes() for n, c in enumerate(CLEAR))
+    from scatter_pack import plants
+    return plants(K, CLEAR, STRICT, x, z, y, k, h, s, thin, green, wood, free)
+
 # ---- free space over roads: no crown in the 5.5 m over a road deck (3 m over a foot bridge, half a metre more to the sides), none below 4.5 m over a lane. Reach by height from the drawn models (tools/assets-veg/crowns.mjs) ----
 _cr = json.load(open(f'{ROOT}/tools/assets-veg/crowns.json')); REACH = np.zeros((256, 9, 30)); [REACH.__setitem__((K[q][0], w, slice(0, len(v))), v) for q, c in _cr['kinds'].items() if q in K for w, v in enumerate(c['r'])]; REACH[:, 8] = REACH[:, :8].max(1); TALL = np.zeros(256); [TALL.__setitem__(v[0], v[1]) for v in K.values()]
 LANE_H = (2.5, 3.2, 4.5); LANE_K = {'foot': 0, 'trunk': 2, 'primary': 2, 'secondary': 2, 'link': 2, 'service': 0}                    # guess: buses run on trunk, primary and secondary roads and their links

@@ -2,23 +2,43 @@
 /** One place. `near` and `close` in triangles are what was built last; before that the ceilings of src/landmarks/README.md. */
 export interface Spot { id: string; x: number; z: number; r: number; reach: number; closeReach: number; more: boolean; far: number; near: number; close: number
   /** what stands now: 0 the massing, 1 near, 2 near and close */ level: number; /** what should stand */ want: number; /** what the two rules ask for, whatever the limit says */ due: number; /** no rule lets go of it before this second */ held: number
-  /** what its massing covers, squares of CELL metres: x and z of their north-west corners in turn */ cells: number[]; /** metres to the nearest of them */ gap: number
+  /** what its massing covers, north-south runs of squares, stored as x, z0 and z1 */ cells: number[]; /** metres to the nearest of them */ gap: number
   /** metres to the circle its builder drew round it; its reach counts from there */ away: number; /** some of it is in the picture, if nothing stands before it */ seen: boolean; /** how much of its detail the rider can see */ score: number
   /** it had to give way: not back before this second */ rest: number; /** still loading something of its own */ busy: boolean }
 export const spot = (id: string, x: number, z: number, r: number, reach = 450, closeReach = 120, more = true, far = 3000, cells: number[] = []): Spot => ({ id, x, z, r, reach, closeReach, more, far, cells, gap: 1e9, near: 45000, close: 25000, level: 0, want: 0, due: 0, held: 0, away: 1e9, seen: false, score: 0, rest: 0, busy: false })
-const CELL = 16
+const CELL = 6
 /** The squares that the triangles of a massing cover, seen from above. (x, z) is what its positions count from. */
 export function covers(list: { pos: ArrayLike<number>; index: ArrayLike<number> }[], x: number, z: number): number[] {
   const seen = new Set<number>(), out: number[] = []
   for (const { pos, index } of list) for (let i = 0; i < index.length; i += 3) {
     const a = index[i] * 3, b = index[i + 1] * 3, c = index[i + 2] * 3, X = pos[a] + x, Z = pos[a + 2] + z, bx = pos[b] - pos[a], bz = pos[b + 2] - pos[a + 2], cx = pos[c] - pos[a], cz = pos[c + 2] - pos[a + 2]
     const n = Math.max(1, Math.ceil(Math.max(Math.hypot(bx, bz), Math.hypot(cx, cz), Math.hypot(cx - bx, cz - bz)) / (CELL * 0.7)))
-    for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const I = Math.floor((X + (bx * u + cx * v) / n) / CELL), J = Math.floor((Z + (bz * u + cz * v) / n) / CELL), k = I * 65536 + J; if (!seen.has(k)) { seen.add(k); out.push(I * CELL, J * CELL) } }
+    for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const I = Math.floor((X + (bx * u + cx * v) / n) / CELL), J = Math.floor((Z + (bz * u + cz * v) / n) / CELL), k = I * 65536 + J; seen.add(k) }
+  }
+  // Merge adjacent squares before riding. This preserves gaps between
+  // structures (e.g. MDAV's open court) without scanning a dense raster
+  // every eighth frame. Both districts are well inside ±32768 cells.
+  for (const id of [...seen].sort((a,b)=>a-b)) {
+    const i=Math.round(id/65536), x=i*CELL, z=(id-i*65536)*CELL
+    const n=out.length
+    if(n>0 && out[n-3]===x && out[n-1]===z) out[n-1]=z+CELL
+    else out.push(x,z,z+CELL)
   }
   return out
 }
-const gap = (s: Spot, x: number, z: number) => { const c = s.cells; if (!c.length) return Math.max(0, s.away); let best = 1e12
-  for (let i = 0; i < c.length; i += 2) { const a = c[i] - x, b = c[i + 1] - z, dx = a > 0 ? a : a < -CELL ? a + CELL : 0, dz = b > 0 ? b : b < -CELL ? b + CELL : 0, d = dx * dx + dz * dz; if (d < best) best = d } return Math.sqrt(best) }
+function gap(s:Spot,x:number,z:number) {
+  const c=s.cells
+  if(!c.length)return Math.max(0,s.away)
+  let best=Infinity
+  for(let i=0;i<c.length;i+=3) {
+    const a=c[i]-x
+    const dx=a>0?a:a< -CELL?a+CELL:0
+    const dz=z<c[i+1]?c[i+1]-z:z>c[i+2]?z-c[i+2]:0
+    const d=dx*dx+dz*dz
+    if(d<best)best=d
+  }
+  return Math.sqrt(best)
+}
 /** The rider: where, which way the camera looks (length 1), half the width of its picture in radians, and how he moves, m/s. */
 export interface Eye { x: number; z: number; dx: number; dz: number; half: number; vx: number; vz: number }
 /** Triangles of all places together, massings included, by quality level; level 2 is the budget of docs/CONTRACTS.md. guess: levels 0, 1 and 3 are not measured on any device yet. */
@@ -45,8 +65,25 @@ export function plan(all: Spot[], e: Eye, limit: number, now = 0): number {
   // What the rules ask for, whatever its own reach says; seen or not, for the rider may turn into the next street.
   for (const s of all) {
     const cx = s.x - e.x, cz = s.z - e.z, nears = Math.max(0, cx * e.vx + cz * e.vz) / (Math.hypot(cx, cz) || 1)
-    if (s.gap < CALM + AHEAD + SECS * nears + (s.level ? HOLD : 0)) { s.due = 1; s.held = now + LINGER } else if (s.gap < CALM + AHEAD + (SECS + SOON) * nears) s.held = Math.max(s.held, now + 0.5)
+    // A structure just evicted under load gets a shorter lookahead.
+    // It still receives its full detail before the protected radius,
+    // without repeatedly rebuilding it on the edge of a bend.
+    const margin=!s.level && now<s.rest ? HOLD + nears * 1.2 : AHEAD + SECS * nears + (s.level ? HOLD : 0)
+    if (s.gap < CALM + margin) { s.due = 1; s.held = now + LINGER } else if (s.gap < CALM + AHEAD + (SECS + SOON) * nears) s.held = Math.max(s.held, now + 0.5)
     if (s.due) { sum += s.near - s.far; if (s.more && s.gap < HERE && s.away < s.closeReach) { s.due = 2; sum += s.close } s.want = s.due }
+  }
+  // A rider leaving a dense block has already passed some of the
+  // places kept for the approach. Under pressure let those falling
+  // behind compete for spare room again. Retain a margin beyond CALM
+  // and the full lookahead for everything the rider is approaching.
+  if (sum > limit && (e.vx || e.vz)) {
+    for (let i=all.length-1; i>=0 && sum>limit; --i) {
+      const s=all[i]
+      if (s.due!==1 || s.gap<CALM+AHEAD) continue
+      if ((s.x-e.x)*e.vx+(s.z-e.z)*e.vz>=0) continue
+      sum-=s.near-s.far
+      s.due=s.want=0
+    }
   }
   // Then the others and the close parts, while there is room.
   for (let round = 0; round < 2; round++) for (const s of all) {

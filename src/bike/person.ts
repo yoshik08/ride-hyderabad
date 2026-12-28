@@ -42,6 +42,7 @@ export async function readPerson(bytes: ArrayBuffer, small = false): Promise<Per
   }
   // ---- meshes in one buffer
   const pick = (want: string[]) => {
+    let bag = 0
     const P: number[] = [], N: number[] = [], U: number[] = [], J: number[] = [], W: number[] = [], L: number[] = [], near: number[] = [], keep: number[] = [], own: number[] = [], hat: number[] = [], full: number[] = []
     for (const id of want) {
       const q = j.nodes.find((x: any) => x.name === id); if (!q) continue; const p = j.meshes[q.mesh].primitives[0], A = p.attributes, base = P.length / 3, pos = read(A.POSITION), nor = read(A.NORMAL), t = A.TEXCOORD_0 !== undefined ? read(A.TEXCOORD_0) : null, w = read(A.WEIGHTS_0), jo = read(A.JOINTS_0), lo = A._LOOSE !== undefined ? read(A._LOOSE) : null, ix = read(p.indices), m = pos.length / 3
@@ -53,9 +54,11 @@ export async function readPerson(bytes: ArrayBuffer, small = false): Promise<Per
         P.push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); N.push(Math.round(nor[i * 3] * 127), Math.round(nor[i * 3 + 1] * 127), Math.round(nor[i * 3 + 2] * 127), 0); U.push(t ? Math.round(t[i * 2] * 65535) : 0, t ? Math.round(t[i * 2 + 1] * 65535) : 0); let top = 0
         for (let k = 0; k < 4; k++) { J.push(bone[jo[i * 4 + k]] + PARTS); W.push(Math.round(w[i * 4 + k] * 255)); if (w[i * 4 + k] > w[i * 4 + top]) top = k } const b = bone[jo[i * 4 + top]], own = id === 'backpack' || id.startsWith('helmet') ? 0 : show(b, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); near.push(own); L.push(200, Math.round(own * 255), 0, lo ? Math.round(lo[i] * 255) : 0)
       }
+      if (id === 'backpack') bag = ix.length // follows the body at the very end of own
       for (let i = 0; i < ix.length; i += 3) { const a = ix[i] + base, b = ix[i + 1] + base, c = ix[i + 2] + base; (id === 'helmet' ? hat : id === 'helmet_full' ? full : Math.max(near[a], near[b], near[c]) <= LOW ? own : keep).push(a, b, c) }
     }
     if (!P.length) return null; const g = new BufferGeometry(), all = [...full, ...keep, ...own, ...hat], n0 = full.length, n1 = n0 + keep.length; g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Int8Array(N), 4, true)); g.setAttribute('uv', new BufferAttribute(new Uint16Array(U), 2, true)); g.setAttribute('bone', new BufferAttribute(new Uint8Array(J), 4, true)); g.setAttribute('wgt', new BufferAttribute(new Uint8Array(W), 4, true)); g.setAttribute('look', new BufferAttribute(new Uint8Array(L), 4, true))
+    g.userData.bag = bag
     g.setIndex(new BufferAttribute(new Uint16Array(all), 1)); g.boundingSphere = new Sphere(new Vector3(0, .8, 0), 2.2); return { g, range: [n0, n1, n1 + own.length, all.length] as Range }
   }
   const main = pick(['body', 'backpack', 'helmet', 'helmet_full'])!, glass = pick(['visor'])

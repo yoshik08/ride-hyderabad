@@ -1,10 +1,11 @@
 // Draws the minimap and the full map. Knows nothing of the game: it gets messages and paints canvases, in a worker where the
 // browser allows it (see client.ts), so the main thread only posts a few numbers.
+import { unpackBin } from '../../core/unpack.ts'
 import { tier, weight } from '../places'
 type Ctx2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
 type AnyCanvas = OffscreenCanvas | HTMLCanvasElement
 export interface PackedRoads { xy: Float32Array; off: Uint32Array; rank: Uint8Array; up: Uint8Array; name: Uint16Array; names: string[] }
-export interface Place { id: string; name: string; te?: string; x: number; z: number; r: number; kind: string; /** folders in src/landmarks this name stands for */ lm?: string[]; /** 1: on the map only from closer up */ minor?: number }
+export interface Place { id: string; name: string; te?: string; keywords?: string; x: number; z: number; r: number; kind: string; /** folders in src/landmarks this name stands for */ lm?: string[]; /** 1: on the map only from closer up */ minor?: number }
 export interface Area { name: string; te?: string; x: number; z: number; pull: number; hide?: number }
 export interface MapFile { places: Place[]; areas: Area[]; water: number[][]; parks: number[][]; metro: number[][]; streets: Record<string, string> }
 export interface MapPin { kind: string; id: string; name: string; x: number; z: number; done: boolean }
@@ -45,7 +46,7 @@ export function mapServer(changed: () => void = () => {}) {
   const houses = async () => {
     if (asked || !prints) return; asked = true
     try {
-      let b = await (await fetch(prints)).arrayBuffer(); const h = new Uint8Array(b, 0, 2); if (h[0] === 0x1f && h[1] === 0x8b) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+      const b = await unpackBin(await (await fetch(prints)).arrayBuffer())
       const d = new DataView(b), n = d.getUint16(0, true); let o = 2; for (let i = 0; i < n; i++) { const k = d.getUint8(o++); let c: Cell | null = null; for (let j = 0; j < k; j++, o += 4) { const x = d.getInt16(o, true) / 8, z = d.getInt16(o + 2, true) / 8; c ??= cellAt(x, z); c.house ??= new Path2D(); if (j) c.house.lineTo(x, z); else c.house.moveTo(x, z); grow(c, x, z) } c?.house?.closePath() }
       ask()
     } catch { asked = false }

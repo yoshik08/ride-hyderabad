@@ -1,0 +1,13 @@
+{
+  "id": "metro-yard",
+  "osm": ["way/230593448","way/1178108643","way/1178108644","way/1178115894","way/1178115969","way/1178128901","way/436410991","way/436410994"],
+  "parts": [],
+  "facts": [
+    {"what":"Use","value":"The Miyapur depot is a site for light maintenance and stabling.","evidence":"measured","source":"https://www.ltmetro.in/about-us/project-highlights/depots"},
+    {"what":"Workshops","value":"Four mapped footprints grouped into three shed roofs, in a common 15.35-degree frame.","evidence":"measured","source":"https://www.openstreetmap.org/way/1178108643"},
+    {"what":"Approach","value":"Paired yard leads NW of Miyapur station, averaged into one two-track bridge.","evidence":"estimated","source":"https://www.openstreetmap.org/way/1178128901"},
+    {"what":"Open-sided sheds","value":"Rows of silver and blue cars, open bays and ribbed metal roofs use a Hyderabad Metro scene as a type reference.","evidence":"estimated","source":"https://investors.larsentoubro.com/pdf/annexures/MDA_07_DevelopmentProjectSegments.pdf#page=4"},
+    {"what":"Train motion","value":"One extra three-car train between the western end and a workshop. Timings, siding use and crossover geometry are gameplay choices.","evidence":"guess"}
+  ],
+  "unknown": ["Roof heights, service operation and train assignments","The yard is simplified. Most switches, poles and sidings are omitted."]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "lakes",
+  "osm": ["way/271680421","way/747900029"],
+  "parts": [],
+  "facts": [
+    {"what":"Shore at Miyapur Cheruvu","value":"A public road runs along the western edge of the mapped water polygon.","evidence":"measured","source":"https://www.openstreetmap.org/way/271680421"},
+    {"what":"Shore at Patel Cheruvu","value":"A small headland on the southern shore faces the cinema on its east.","evidence":"measured","source":"https://www.openstreetmap.org/way/747900029"},
+    {"what":"Walks","value":"86.4 m of paving beside Miyapur Cheruvu and 52.8 m at Patel Cheruvu.","evidence":"guess"},
+    {"what":"Dressing","value":"Handrails, bilingual enamel, seats and the roof, binoculars, kingfishers, lotus clusters and the lamps are original scenery.","evidence":"guess"},
+    {"what":"Waterlines","value":"16.10 m and 6.87 m relative to the district datum. Estimated from a smoothed DEM.","evidence":"estimated"}
+  ],
+  "unknown": ["Actual level through the year","Design, length and existence of waterfront furnishings","Precise species, counts or locations"]
+}

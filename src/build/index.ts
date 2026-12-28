@@ -123,12 +123,13 @@ function setLetters(l: Letters) {
 }
 let started = false, rushEnd = 0
 /** What landmarks take over, and the landmarks themselves (claims.ts). */
-const IDS = () => import.meta.glob<{ ids?: readonly string[] }>('../landmarks/*/ids.ts'), MODELS = () => import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../landmarks/*/index.ts')
+import { MIYAPUR } from '../districts/active.ts'
+const IDS = () => MIYAPUR ? {} : import.meta.glob<{ ids?: readonly string[] }>('../landmarks/*/ids.ts'), MODELS = () => MIYAPUR ? import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default?: Landmark; each?: Landmark[] }>('../landmarks/*/index.ts')
 const gen = new Map<string, number>()
 const sys: System = {
   name: 'build', first: true,
   async init(ctx) {
-    const p = ctx.params, dir = p.get('bdir') ?? 'world/buildings/', base = new URL(import.meta.env.BASE_URL, location.href).href
+    const p = ctx.params, dir = p.get('bdir') ?? 'world/buildings/', base = ctx.assets.worldBase()
     S.fade = new CellFade(); const blank = new DataTexture(new Uint8Array([0, 0]), 1, 1, RGFormat); blank.needsUpdate = true; S.mats = makeMaterials(ctx, S.fade, blank)
     const g = ctx.ground, h = g.nx ? { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, data: g.h } : null, tiles: string[] = []; for (let i = -9; i <= 8; i++) for (let j = -10; j <= 9; j++) tiles.push(`${i}_${j}`)
     const far = (l: Landmark) => { const [x, z] = l.at, y = g.base(x, z), m = new Mesher(); l.far(m, ctx, y); return { built: m.out(), x, y, z } }

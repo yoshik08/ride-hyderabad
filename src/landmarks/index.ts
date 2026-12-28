@@ -26,7 +26,8 @@ export interface Landmark {
   /** anything Mesher cannot do (own meshes); returned group is shown while near */ extra?(ctx: Ctx, y: number): Promise<Group> | Group
 }
 export type Part = (m: Mesher, ctx: Ctx, y: number) => void
-const found = import.meta.glob<{ default: Landmark; /** several places from one folder, each loaded for itself, instead of the default */ each?: Landmark[] }>('./*/index.ts')
+import { MIYAPUR } from '../districts/active.ts'
+const found = MIYAPUR ? import.meta.glob<{ default: Landmark; each?: Landmark[] }>('../districts/miyapur/landmarks/*/index.ts') : import.meta.glob<{ default: Landmark; /** several places from one folder, each loaded for itself, instead of the default */ each?: Landmark[] }>('./*/index.ts')
 interface Live { l: Landmark; /** near(), then its parts; the same for close */ pieces: Part[]; more: Part[]; y: number; far: Group; near: Group | null; close: Group | null; level: number; busy: boolean; ms: number; tris: [number, number, number]; /** plan.ts */ cells: number[] }
 const all: Live[] = []
 const group = (ctx: Ctx, l: Landmark, y: number, f: (m: Mesher) => void, name: string, shadow: number) => { const m = new Mesher(); f(m); return grouped(ctx, l, y, m, name, shadow) }
@@ -88,7 +89,7 @@ const sys: System = {
     const flag = ctx.params.get('lmplan') ?? '400', far: Group[] = []; most = 1e3 * (+flag === 1 ? 400 : +flag || 0)
     const want = (ctx.params.get('lm') ?? '').split(',').filter(Boolean)
     for (const p of Object.keys(found)) {
-      const id = p.split('/')[1]; if (want.length && !want.includes(id)) continue
+      const id = p.split('/').at(-2)!; if (want.length && !want.includes(id)) continue
       let mod; try { mod = await found[p]() } catch (e) { console.error(`[landmark ${id}]`, e); continue }
       for (const l of mod.each ?? [mod.default]) try { const y = ctx.ground.base(l.at[0], l.at[1]), f = group(ctx, l, y, m => l.far(m, ctx, y), l.id + ':far', LAYER.SHADOW_FAR); ctx.scene.add(f.g); if (most) { f.g.visible = false; far.push(f.g) } ctx.solids.begin('lm:' + l.id); l.solids?.(ctx.solids, ctx, y); ctx.solids.end(); all.push({ l, pieces: [l.near.bind(l), ...l.parts ?? []], more: [...l.close ? [l.close.bind(l)] : [], ...l.closeParts ?? []], y, far: f.g, near: null, close: null, level: 0, busy: false, ms: 0, tris: [f.tris, 0, 0], cells: most ? covers((f.g.children as Mesh[]).map(k => ({ pos: k.geometry.attributes.position.array, index: k.geometry.index!.array })), l.at[0], l.at[1]) : [] }) } catch (e) { ctx.solids.end(); console.error(`[landmark ${l?.id ?? id}]`, e) }
     }

@@ -1,0 +1,11 @@
+{
+  "id": "matrusri-gate",
+  "osm": ["node/11221794477"],
+  "parts": [],
+  "facts": [
+    {"what":"Gate site","value":"Permissive gate at the northern end of a residential road","evidence":"measured","source":"https://www.openstreetmap.org/node/11221794477"},
+    {"what":"Arch and its decoration","value":"Original civic design. Its centreline follows the local road. Piers leave both lanes clear.","evidence":"guess"},
+    {"what":"Directions","value":"On departure, the highway takes riders left towards Miyapur X Roads and right towards the western metro terminus.","evidence":"estimated","source":"https://www.openstreetmap.org/node/11221794477"}
+  ],
+  "unknown": ["gate type","span","massing","presence of a sign"]
+}

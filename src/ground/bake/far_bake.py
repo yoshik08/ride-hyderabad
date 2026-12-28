@@ -13,6 +13,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 RAW, WORLD, OUT = f'{ROOT}/data/raw', f'{ROOT}/public/world', f'{ROOT}/src/ground/far'; os.makedirs(OUT, exist_ok=True)
 LAT0, LON0, MX, MZ, Y0 = 17.4380, 78.3830, 106212.0, 110668.0, 560.0
 R, TX, TZ = 8192, 2304, 2560                                  # ring half size; the tiles cover +-TX, +-TZ
+if os.environ.get('HYD_DISTRICT') == 'miyapur':
+    sys.path.insert(0, f'{ROOT}/pipeline')
+    from geo import LAT0, LON0, RAW, WORLD, TX1, TZ1
+    TX, TZ = int(TX1), int(TZ1)
+    OUT = f'{WORLD}/far'
+    os.makedirs(OUT, exist_ok=True)
 X = lambda lon: (np.asarray(lon) - LON0) * MX
 Z = lambda lat: -(np.asarray(lat) - LAT0) * MZ
 srgb = lambda v: np.where(v <= .0031308, v * 12.92, 1.055 * np.maximum(v, 1e-9) ** (1 / 2.4) - .055)
@@ -25,16 +31,23 @@ def heightgrid():
     m = json.load(open(f'{WORLD}/height.json')); return m, np.fromfile(f'{WORLD}/height.bin', '<i2').reshape(m['nz'], m['nx']) / 100.
 def overview():
     pal = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', f"import('{ROOT}/src/ground/looks.ts').then(m => console.log(JSON.stringify(Array.from({{length: 32}}, (_, i) => m.meanColour(i)))))"])); P = np.array(pal, np.float32)
-    ti, tj = range(-9, 9), range(-10, 10); W, H = len(ti) * 128, len(tj) * 128; img = np.zeros((H, W, 3), np.float32) + P[15]
+    ti, tj = range(-TX//256, TX//256), range(-TZ//256, TZ//256); W, H = len(ti) * 128, len(tj) * 128; img = np.zeros((H, W, 3), np.float32) + P[15]
     for a, i in enumerate(ti):
         for b, j in enumerate(tj):
             f = f'{WORLD}/surf/t_{i}_{j}.bin'
             if not os.path.exists(f): continue
-            s = np.fromfile(f, np.uint8).reshape(1024, 1024); s = np.where(s == 21, 1, s); s = np.where(s == 0, 15, s); img[b * 128:b * 128 + 128, a * 128:a * 128 + 128] = P[s].reshape(128, 8, 128, 8, 3).mean((1, 3))
+            import gzip
+            with open(f,'rb') as tile: buf = tile.read()
+            s = np.frombuffer(gzip.decompress(buf) if buf[:2] == b'\x1f\x8b' else buf, np.uint8).reshape(1024, 1024); s = np.where(s == 21, 1, s); s = np.where(s == 0, 15, s); img[b * 128:b * 128 + 128, a * 128:a * 128 + 128] = P[s].reshape(128, 8, 128, 8, 3).mean((1, 3))
     Image.fromarray((srgb(img) * 255).round().clip(0, 255).astype(np.uint8)).save(f'{OUT}/overview.webp', quality=78, method=6); print('overview', W, H, os.path.getsize(f'{OUT}/overview.webp') // 1024, 'kB')
 def ground():
     """Bare ground of the ring on a 128 m lattice, joined to the play area's own heights at its rim."""
-    d = np.load(f'{RAW}/dem_cop30.npz'); z = d['z'].astype(float); g = np.arange(-R, R + 1, 32); GX, GZ = np.meshgrid(g, g); lat, lon = LAT0 - GZ / MZ, LON0 + GX / MX
+    if os.environ.get('HYD_DISTRICT') == 'miyapur':
+        with Image.open(f'{RAW}/cop30.tif') as im:
+            d = dict(z=np.asarray(im), lat0=18., lon0=78., dlat=-1/3600, dlon=1/3600)
+    else:
+        d = np.load(f'{RAW}/dem_cop30.npz')
+    z = d['z'].astype(float); g = np.arange(-R, R + 1, 32); GX, GZ = np.meshgrid(g, g); lat, lon = LAT0 - GZ / MZ, LON0 + GX / MX
     e = map_coordinates(z, [(lat - d['lat0']) / d['dlat'], (lon - d['lon0']) / d['dlon']], order=1, mode='nearest') - Y0; low = gaussian_filter(minimum_filter(e, 5), 2.2); e = np.minimum(low + 1.2, gaussian_filter(e, 1.5))
     m, h = heightgrid(); cx, cz = GX.clip(-TX, TX), GZ.clip(-TZ, TZ); rim = map_coordinates(h, [(cz - m['z0']) / 4, (cx - m['x0']) / 4], order=1, mode='nearest'); near = np.hypot(GX - cx, GZ - cz); own = map_coordinates(e, [(cz + R) / 32, (cx + R) / 32], order=1)
     return g, e + (rim - own) * np.exp(-near / 420.)

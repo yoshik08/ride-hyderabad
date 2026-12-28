@@ -1,5 +1,7 @@
 // Flyovers, ramps, underpasses, the metro viaduct and foot bridges, built from decks.json. Pure data: runs in the worker and in tests.
 // Physics stands on the ribbon in src/core/ground.ts; everything here stays within a couple of centimetres of it.
+import { MIYAPUR } from '../districts/active.ts'
+import { PLATFORM } from '../districts/miyapur/transit.ts'
 import { landings, landingY, onLanding, type Deck } from '../core/ground.ts'
 import { SURF } from '../core/surfaces.ts'
 import { lanesOf, OV, type GroundMesh } from './build.ts'
@@ -68,7 +70,7 @@ export function simplify(p: V[], tol = 0.02, gap = 24): number[] {
  *  and the Road 45 viaduct beyond it carry the same kind in decks.json but are ordinary girder decks, drawn here. */
 export const SPAN = { x: 745.6, z: 695.25, dx: 0.969, dz: -0.2468, half: 213, side: 30 }
 /** Where src/landmarks/metro-stations carries the line: it brings piers, platform walls and ribs; track, slab and underside stay here. World x, z of both ends: Raidurg, HITEC City, Durgam Cheruvu, Madhapur. */
-export const STATIONS = [[-619.1, -536.1, -616.7, -397.1], [-22.6, -1264.2, 64.3, -1157.2], [464.9, -603.4, 517.2, -474.3], [1809.9, 8.8, 1879.8, 127.7]] // as SITES in src/landmarks/metro-stations/line.ts; HITEC City 1 m short of it: its first pier (C1777) then stands exactly where the skywalk is built round it
+export const STATIONS = MIYAPUR ? [PLATFORM] : [[-619.1, -536.1, -616.7, -397.1], [-22.6, -1264.2, 64.3, -1157.2], [464.9, -603.4, 517.2, -474.3], [1809.9, 8.8, 1879.8, 127.7]] // as SITES in src/landmarks/metro-stations/line.ts; HITEC City 1 m short of it: its first pier (C1777) then stands exactly where the skywalk is built round it
 /** A deck whose road does not run down its middle: the approaches of the cable bridge reach further out than in. Lane paint follows the road, as the traffic does. */
 export type DeckLine = Deck & { road?: { pts: V[]; w: number } }
 /** [from metre, surface id] along `pts`, for a deck that changes its surface on the way */
@@ -221,6 +223,9 @@ export function buildDecks(decks: Deck[], under: Under[], height: (x: number, z:
           for (const [A, C] of stretches(r, a, b, side)) { const { face, back } = sides(A, C, side, A.s % WRAP, C.s - A.s), a = A, b = C, ha = side < 0 ? a.hl : a.hr, hb = side < 0 ? b.hl : b.hr; for (const y of [0.45, 0.8, 1.12]) { face(-0.05, y - 0.025, -0.05, y + 0.025, ST.STEEL, 255, B, 0); back(-0.05, y + 0.025, -0.05, y - 0.025, ST.STEEL, 255, B) } const p0 = off(a, side * (ha - 0.05), 0), p1 = off(b, side * (hb - 0.05), 0); walls.push(p0[0], p0[2], p1[0], p1[2], Math.min(a.y, b.y) - 0.3, Math.max(a.y, b.y) + 1.1) }
           back(0, -th, 0, 0.05, ST.CONCRETE, 235, B); continue
         }
+        // On the turnback the northern parapet follows the fork to
+        // Miyapur depot. The lead landmark supplies both edge and slab.
+        if (MIYAPUR && metro && side<0 && mx>=658 && mx<766.7 && d.name==='Miyapur Red Line') continue
         if (metro && inside(stops0, sm)) { back(0, -0.5, 0, 0, ST.CONCRETE, 235, B); continue }
         if (metro) { back(0, -0.5, 0, 1.05, ST.CONCRETE, 235, B); face(-0.2, 0, -0.2, 1.05, ST.CONCRETE, 200, B, 0); face(-0.2, 1.05, 0, 1.05, ST.BAND, 255, B, 0); continue }
         const bars = bare ? [] : stretches(r, a, b, side), edge = (r: Row) => side < 0 ? r.el : r.er, ledge = Math.max(edge(a) - (side < 0 ? a.hl : a.hr), edge(b) - (side < 0 ? b.hl : b.hr)) > 0.03

@@ -1,3 +1,4 @@
+import { MIYAPUR } from '../districts/active.ts'
 import { around, clamp, meals, rush, smooth } from './math.ts'
 /** One sound of a kind of place. */
 export interface SpotKind {
@@ -41,7 +42,7 @@ export interface Own { kind: string; x: number; z: number; /** metres above the 
  * Things on a roof lie just above the roof of the model, things on the ground outside its blocks: a ray to them would otherwise end in their own walls.
  * Accuracy of the points: on their building or plot, inside it within about 15 m, 30 m where it says guess.
  */
-export const OWN: readonly Own[] = [
+export const OWN: readonly Own[] = MIYAPUR ? [] : [
   { kind: 'site_top', x: -328, z: 240, up: 70, name: 'Sattva Image Tower, top slab', from: 'landmark t-hub, frame TOWER, within 30 m' },
   { kind: 'site_yard', x: -358, z: 143, name: 'Sattva Image Tower, yard towards the road', from: 'pictures 08, 19: precast parts and bars at the foot, on the road side' },
   { kind: 'site_crane', x: -365, z: 193, up: 95, name: 'Sattva Image Tower, crane', from: 'where src/towers puts the mast; two to three cranes in pictures 02, 08' },

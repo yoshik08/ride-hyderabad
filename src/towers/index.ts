@@ -12,6 +12,7 @@ import { Mesher } from '../core/mesh.ts'
 import type { Landmark } from '../landmarks/index.ts'
 import { claims } from './claims.ts'
 import { running } from '../core/engine.ts'
+import { MIYAPUR, workerName } from '../districts/active.ts'
 import type { Ask, Done, Info, Start, Started } from './worker.ts'
 /** ?towers=lean: shorter reaches and smaller cells, a trial until it has been seen and measured (docs/research/towers-render.md, "Cost") */
 const LEAN = typeof location !== 'undefined' && new URLSearchParams(location.search).get('towers') === 'lean'
@@ -68,8 +69,8 @@ const sys: System = {
   async init(ctx) {
     S.ctx = ctx; const gallery = ctx.params.get('gallery') === 'towers', g = ctx.ground; let towers: Start['towers'] = null
     if (gallery) { const { makeGallery } = await import('./gallery.ts'); towers = makeGallery(ctx); const f = new Mesh(new PlaneGeometry(6000, 6000).rotateX(-Math.PI / 2), new MeshStandardNodeMaterial({ color: 0x77736c, roughness: 0.9 })); f.name = 'gallery floor'; f.receiveShadow = true; ctx.scene.add(f) }
-    S.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    const far = (l: Landmark) => { const [x, z] = l.at, y = g.base(x, z), m = new Mesher(); l.far(m, ctx, y); return { built: m.out(), x, y, z } }, msg: Start = { type: 'start', claims: gallery ? [] : await claims(IDS, MODELS, ctx.params, far), towers, url: new URL(ctx.assets.url('world/towers.json'), location.href).href, tex: { ...TEX }, h: { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, data: g.h.length ? g.h.slice() : null }, block: BLOCK, cell: CELLSZ, leaf: LEAF }
+    S.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: workerName('hyd:towers') })
+    const far = (l: Landmark) => { const [x, z] = l.at, y = g.base(x, z), m = new Mesher(); l.far(m, ctx, y); return { built: m.out(), x, y, z } }, msg: Start = { type: 'start', claims: gallery || MIYAPUR ? [] : await claims(IDS, MODELS, ctx.params, far), towers, fonts: new URL(ctx.assets.url('assets/props/'), location.href).href, url: new URL(ctx.assets.url('world/towers.json'), location.href).href, tex: { ...TEX }, h: { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, data: g.h.length ? g.h.slice() : null }, block: BLOCK, cell: CELLSZ, leaf: LEAF }
     const st = await new Promise<Started>((ok, no) => { S.worker.onmessage = e => e.data.type === 'started' ? ok(e.data) : no(new Error(e.data.error)); S.worker.onerror = e => no(new Error('towers worker: ' + e.message)); S.worker.postMessage(msg) })
     S.worker.onmessage = e => { if (e.data.type === 'done') done(e.data) }; S.info = st.info; S.startMs = st.ms; S.bad = st.bad.length; S.gone = st.gone; for (const n of st.note) console.warn('[towers]', n); if (st.bad.length) console.warn('[towers] left out:', st.bad.slice(0, 5).join(' | '))
     S.blocks = new Blocks(st.blocks.length); st.blocks.forEach((b, i) => S.slots.push(slot('base', 1, b.list, i))); for (const c of st.cells) S.slots.push(slot('near', 2, c.list)); st.info.forEach((_, i) => S.slots.push(slot('close', 3, [i]))); for (const c of st.leaves) S.slots.push({ ...slot('leaf', 3, c.list), x0: c.x, z0: c.z, x1: c.x + LEAF, z1: c.z + LEAF })

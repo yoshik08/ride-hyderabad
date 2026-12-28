@@ -259,6 +259,10 @@ def main():
     P = [('hole', p) for p in flat(cap(hole, area))] + [(k, p) for k, g in out for p in flat(g)]
     tot = sum(p.area for _, p in P); c(f'{len(P)} polygons, area {tot:.1f} of {area.area:.1f} m2, difference {tot - area.area:+.2f}')
     nose = noses(med) if os.environ.get('HYD_NOSE') else np.zeros((0, 4)); cuts = [g for x, z, dx, dz in nose for g in shapely.get_parts(LineString([(x + dx * .6 - dz * 1.2, z + dz * .6 + dx * 1.2), (x + dx * .6 + dz * 1.2, z + dz * .6 - dx * 1.2)]).intersection(med)) if g.length > .05]; c('median ends sloped down:', len(nose))
+    save_network(P, decks, nose, cuts, c)
+
+def save_network(P, decks, nose, cuts, c):
+    """Node all surface boundaries together at tile edges before triangulation."""
     grid = cuts + [LineString([(TX0 + i * TILE, TZ0), (TX0 + i * TILE, TZ1)]) for i in range(int((TX1 - TX0) / TILE) + 1)] + [LineString([(TX0, TZ0 + j * TILE), (TX1, TZ0 + j * TILE)]) for j in range(int((TZ1 - TZ0) / TILE) + 1)]
     net = shapely.union_all(np.array([p.boundary for _, p in P] + grid, dtype=object), grid_size=Q)
     xy, idx = shapely.get_coordinates(net.geoms if hasattr(net, 'geoms') else [net], return_index=True); same = idx[1:] == idx[:-1]; seg = np.hstack([xy[:-1][same], xy[1:][same]]); k = np.round((seg - [TX0, TZ0, TX0, TZ0]) / Q).astype(np.int64)

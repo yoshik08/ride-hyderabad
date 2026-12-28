@@ -1,0 +1,13 @@
+{
+  "id": "mrwa",
+  "osm": ["way/554820535","way/883665247","node/5367387455"],
+  "parts": [],
+  "facts": [
+    {"what":"Community centre grounds","value":"MRWA Community Center","evidence":"measured","source":"https://www.openstreetmap.org/way/554820535"},
+    {"what":"Hall outline","value":"Building in the southwest corner of the compound, about 30.14 m by 13.02 m","evidence":"measured","source":"https://www.openstreetmap.org/way/883665247"},
+    {"what":"Hall use and elevation","value":"Estimated single-storey community hall under a 6.6 m parapet. The arcade, shelves, colours, lighting and rangoli are original designs.","evidence":"guess"},
+    {"what":"Separate place of worship","value":"An unnamed Hindu place of worship on the west of the plot. No dedication assumed.","evidence":"measured","source":"https://www.openstreetmap.org/node/5367387455"},
+    {"what":"Courtyard shrine","value":"Height, steps and decorative relief interpreted for this ride.","evidence":"guess"}
+  ],
+  "unknown": ["building use","hall height","shrine shape and dedication","events","gates"]
+}

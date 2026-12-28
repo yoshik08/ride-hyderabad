@@ -7,7 +7,7 @@ The code is free software: you can redistribute it and change it under the terms
 | What | Licence | You must |
 |---|---|---|
 | Code: `src/`, `tools/`, `pipeline/`, `tests/`, `live/`, `index.html` | [AGPL 3.0 or later](LICENSE) | keep the copyright notice; if you pass on or **put online** a changed version, give its users your source code under the same licence |
-| City data: `public/world/`, `data/`, `public/assets/ui/map.json`, `public/assets/ui/footprints.bin`, and the small city map embedded in `index.html` | [ODbL 1.0](LICENSES/ODbL-1.0.txt) | credit OpenStreetMap contributors and the sources below; publish a changed database under ODbL too |
+| City data: `public/world/`, `public/miyapur/`, `data/`, `public/assets/ui/map.json`, `public/assets/ui/footprints.bin`, and the small city map embedded in `index.html` | [ODbL 1.0](LICENSES/ODbL-1.0.txt) | credit OpenStreetMap contributors and the sources below; publish a changed database under ODbL too |
 | Our own art and writing: `public/assets/veg/`, vehicles marked `project` in `credits/vehicles.json`, `docs/` | [CC BY 4.0](LICENSES/CC-BY-4.0.txt) | credit "Ride Hyderabad contributors" |
 | Third-party models, sounds, textures, motion and fonts in `public/assets/` | each its own: [`credits/`](credits/) | follow the entry, most often: name the author |
 
@@ -23,6 +23,8 @@ A copy of the game that you publish must keep the Credits page in its menu. That
 This is a summary. What counts is the text of the [licence](LICENSE).
 
 ## Sources of the city data
+
+The [Miyapur credits](credits/miyapur.json) record the sources used for the local district and its sign lettering.
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0.
 - Building outlines and heights: Overture Maps Foundation, Google Open Buildings (CC BY 4.0), Microsoft building footprints.

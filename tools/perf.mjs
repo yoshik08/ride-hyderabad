@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Frame-time run along a route, at the budget's resolution (1512x893, pixel ratio 1.5, quality 2).
-// npm run perf -- --route start|lake|bridge|hitec|mindspace|knowledge|all [--cold 1] [--rides 1] [--secs 8] [--hz 120] [--q 2] [--extra "skip=traffic"] [--json out.json] [--ab "skip=sky"]
+// npm run perf -- --route start|lake|bridge|hitec|mindspace|knowledge|miyapur|all [--cold 1] [--rides 1] [--secs 8] [--hz 120] [--q 2] [--extra "skip=traffic"] [--json out.json] [--ab "skip=sky"]
 // Moves the free camera along real road centrelines at 14 m/s, so it works without the bike. --ab rides a second time with those flags. --rides 3 prints the median of three; split it over routes, a job may take 150 s.
 //
 // What a player sees comes first: from the moment the page says "ready", the game runs --secs seconds at the pace of a --hz display, and the GPU stamps the end of the pass that
@@ -14,6 +14,7 @@ import { loadavg } from 'node:os'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 if (!process.env.HYD_LOCKED) { const r = spawnSync('node', ['tools/heavy.mjs', 'perf', '--', 'node', ...process.argv.slice(1)], { stdio: 'inherit', env: { ...process.env, HYD_LOCKED: '1' } }); process.exit(r.status ?? 1) }
 const a = {}; for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].replace(/^--/, '')] = process.argv[i + 1]
+// Miyapur is opt-in. Keep the default HITEC City route set comparable.
 const R = { start: '17.4357,78.382439,126', lake: '17.432425,78.386606,126', bridge: '17.43235,78.38655,118', hitec: '17.4478,78.3780,45', mindspace: '17.4412,78.3812,240', knowledge: '17.43301,78.37929,127' } // each within 120 m of a road; knowledge was not before 24 December 2026, 04:45 UTC, and stood still
 /** Runs on battery and on mains do not compare. */
 const power = () => { try { const o = k => execFileSync('pmset', ['-g', ...k], { encoding: 'utf8' }); return (/AC Power/.test(o(['batt'])) ? 'mains' : 'battery') + (/(lowpowermode|powermode)\s+1/.test(o([])) ? ', low power mode' : '') } catch { return 'unknown' } }
@@ -24,7 +25,8 @@ let told = false
 const run = async extra => {
   const { b, p, log } = await open({ dpr: 1.5 }), out = {}; await p.addInitScript(inject, [hz, cold])
   try { for (const n of names) {
-    await go(p, `ll=${R[n]}&view=free&hour=${a.hour ?? 16.4}&q=${a.q ?? 2}&auto=0&alt=1.7&ui=0&${a.extra ?? ''}&${extra}`); if (!told) { told = true; console.log('chip:', await chip(p)) }
+    const start = n === 'miyapur' ? 'district=miyapur&ll=17.493718,78.367953,265' : 'll=' + R[n]
+    await go(p, `${start}&view=free&hour=${a.hour ?? 16.4}&q=${a.q ?? 2}&auto=0&alt=1.7&ui=0&${a.extra ?? ''}&${extra}`); if (!told) { told = true; console.log('chip:', await chip(p)) }
     const o = await p.evaluate(async secs => {
       const H = window.__hyd, P = window.__run, E = H.engine, smp = { cpu: [], gpu: [], draws: [], tris: [], heap: [] }, ride = secs => P.ride(secs, H => { const s = H.stats(); for (const k in smp) smp[k].push(s[k]) })
       const metres = await ride(secs), pics = await P.read(), first = P.first, made = P.made.filter(m => m[0] > P.ready).map(m => m[1])

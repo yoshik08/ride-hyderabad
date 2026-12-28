@@ -114,12 +114,18 @@ export class Mesher {
   bar(a: V3, b: V3, r0: number, r1 = r0, sides = 8, caps = false) {
     const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1; d[0] /= L; d[1] /= L; d[2] /= L
     const h = Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]; let e = [d[1] * h[2] - d[2] * h[1], d[2] * h[0] - d[0] * h[2], d[0] * h[1] - d[1] * h[0]]; const el = Math.hypot(e[0], e[1], e[2]); e = e.map(v => v / el); const f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]
-    let pa = 0, pb = 0; for (let i = 0; i <= sides; i++) { const t = i / sides * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), x = e[0] * c + f[0] * s, y = e[1] * c + f[1] * s, z = e[2] * c + f[2] * s, u = i / sides * 2 * Math.PI * r0, A = this.v(a[0] + x * r0, a[1] + y * r0, a[2] + z * r0, x, y, z, u, 0), B = this.v(b[0] + x * r1, b[1] + y * r1, b[2] + z * r1, x, y, z, u, L); if (i) this.tri(pa, A, B).tri(pa, B, pb); pa = A; pb = B }
-    if (caps) for (const [q, r, s] of [[a, r0, -1], [b, r1, 1]] as const) { const c = this.v(q[0], q[1], q[2], d[0] * s, d[1] * s, d[2] * s, 0, 0); let pr = 0; for (let i = 0; i <= sides; i++) { const t = i / sides * Math.PI * 2, C = Math.cos(t) * r, S = Math.sin(t) * r, w = this.v(q[0] + e[0] * C + f[0] * S, q[1] + e[1] * C + f[1] * S, q[2] + e[2] * C + f[2] * S, d[0] * s, d[1] * s, d[2] * s, C, S); if (i) s > 0 ? this.tri(c, pr, w) : this.tri(c, w, pr); pr = w } } return this
+    let pa = 0, pb = 0; for (let i = 0; i <= sides; i++) { const t = i / sides * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), x = e[0] * c + f[0] * s, y = e[1] * c + f[1] * s, z = e[2] * c + f[2] * s, u = i / sides * 2 * Math.PI * r0, A = this.v(a[0] + x * r0, a[1] + y * r0, a[2] + z * r0, x, y, z, u, 0), B = this.v(b[0] + x * r1, b[1] + y * r1, b[2] + z * r1, x, y, z, u, L); if (i) this.strip(pa,pb,A,B,r0,r1); pa = A; pb = B }
+    if (caps) for (const [q, r, s] of [[a, r0, -1], [b, r1, 1]] as const) { if (r===0) continue; const c = this.v(q[0], q[1], q[2], d[0] * s, d[1] * s, d[2] * s, 0, 0); let pr = 0; for (let i = 0; i <= sides; i++) { const t = i / sides * Math.PI * 2, C = Math.cos(t) * r, S = Math.sin(t) * r, w = this.v(q[0] + e[0] * C + f[0] * S, q[1] + e[1] * C + f[1] * S, q[2] + e[2] * C + f[2] * S, d[0] * s, d[1] * s, d[2] * s, C, S); if (i) s > 0 ? this.tri(c, pr, w) : this.tri(c, w, pr); pr = w } } return this
+  }
+  // Consecutive samples on a ring of radius zero coincide. Retain the
+  // original seam UVs and normals, but submit only the triangle with area.
+  private strip(pa:number,pb:number,a:number,b:number,r0:number,r1:number) {
+    if(r0!==0)this.tri(pa,a,b)
+    if(r1!==0)this.tri(pa,b,pb)
   }
   /** Turned shape: profile of [radius, height] pairs about the upright axis at (x, z). */
   lathe(x: number, y: number, z: number, prof: readonly (readonly [number, number])[], sides = 16) {
-    for (let k = 0; k + 1 < prof.length; k++) { const [r0, h0] = prof[k], [r1, h1] = prof[k + 1], sl = Math.hypot(h1 - h0, r0 - r1) || 1, ny = (r0 - r1) / sl, nr = (h1 - h0) / sl; let pa = 0, pb = 0; for (let i = 0; i <= sides; i++) { const t = -i / sides * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), A = this.v(x + c * r0, y + h0, z + s * r0, c * nr, ny, s * nr, i / sides * 6.283 * Math.max(r0, r1), h0), B = this.v(x + c * r1, y + h1, z + s * r1, c * nr, ny, s * nr, i / sides * 6.283 * Math.max(r0, r1), h1); if (i) this.tri(pa, A, B).tri(pa, B, pb); pa = A; pb = B } } return this
+    for (let k = 0; k + 1 < prof.length; k++) { const [r0, h0] = prof[k], [r1, h1] = prof[k + 1], sl = Math.hypot(h1 - h0, r0 - r1) || 1, ny = (r0 - r1) / sl, nr = (h1 - h0) / sl; let pa = 0, pb = 0; for (let i = 0; i <= sides; i++) { const t = -i / sides * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), A = this.v(x + c * r0, y + h0, z + s * r0, c * nr, ny, s * nr, i / sides * 6.283 * Math.max(r0, r1), h0), B = this.v(x + c * r1, y + h1, z + s * r1, c * nr, ny, s * nr, i / sides * 6.283 * Math.max(r0, r1), h1); if (i) this.strip(pa,pb,A,B,r0,r1); pa = A; pb = B } } return this
   }
   /** Sweeps a cross-section (right, up) along a 3D path, staying upright. */
   sweep(path: readonly V3[], prof: readonly (readonly [number, number])[], closedProf = true) {

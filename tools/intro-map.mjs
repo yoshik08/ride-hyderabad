@@ -1,8 +1,9 @@
 // Bakes the small city of the loading screen: public/world (read only) -> public/assets/ui/city-intro.bin. Run: node tools/heavy.mjs cpu -- node tools/intro-map.mjs
 // Real footprints, heights, roads and water, rounded to half a metre. All numbers are zigzag varints, points are steps from the one before; index.html reads it.
 import fs from 'node:fs'
-const W = new URL('../public/world/', import.meta.url), J = f => JSON.parse(fs.readFileSync(new URL(f, W), 'utf8'))
-const C = [(78.382439 - 78.383) * 106212, -(17.4357 - 17.438) * 110668], R = 1650, out = [], q = v => Math.round(v * 2)
+const miyapur = process.argv.includes('--miyapur')
+const W = new URL(miyapur ? '../public/miyapur/world/' : '../public/world/', import.meta.url), J = f => JSON.parse(fs.readFileSync(new URL(f, W), 'utf8'))
+const C = miyapur ? [0,0] : [(78.382439 - 78.383) * 106212, -(17.4357 - 17.438) * 110668], R = miyapur ? 2150 : 1650, out = [], q = v => Math.round(v * 2)
 const put = v => { v = v < 0 ? -v * 2 - 1 : v * 2; while (v > 127) { out.push(v & 127 | 128); v = Math.floor(v / 128) } out.push(v) }
 const far = p => Math.hypot(p[0] - C[0], p[1] - C[1])
 // Douglas-Peucker
@@ -19,4 +20,4 @@ const rd = J('roads.json').edges.filter(e => !e.tunnel && e.w >= 5 && Math.min(.
 for (const e of rd) { const p = slim(e.pts.map(p => [p[0], p[2], p[1]]), 1.2); put(q(e.w)); put(e.layer > 0 || e.bridge ? 1 : 0); put(p.length); for (const a of p) { pts([a]); const y = q(a[2]); put(y - ly); ly = y } } done('roads')
 const all = J('buildings/all.json'), styles = {}, keys = {}; const bs = all.map(b => ({ b, d: far(b.p[0]), a: Math.abs(area(b.p)) })).filter(({ b, d, a }) => b.h > 2 && (d < R && a > (d < 700 ? 12 : 45) || b.h > 24 && d < 2500)).sort((a, b) => a.d - b.d)
 put(bs.length); let tall = []; for (const { b, d, a } of bs) { styles[b.style] = (styles[b.style] ?? 0) + 1; for (const k in b) keys[k] = (keys[k] ?? 0) + 1; if (b.h > 60) tall.push([b.style, b.h, b.name ?? '']); const r = ring(b.p, d < 500 ? .5 : 1.2); if (area(r) < 0) r.reverse(); put(r.length); put(/^it_/.test(b.style) ? 1 : /shed|canopy|net/.test(b.style) ? 2 : /brick/.test(b.style) ? 3 : 0); put(q(b.y)); put(q(b.h)); pts(r) } done('buildings')
-fs.writeFileSync(new URL('../public/assets/ui/city-intro.bin', import.meta.url), Buffer.from(out)); console.log(out.length, 'bytes', size, bs.length, 'buildings', rd.length, 'roads', nx, nz, JSON.stringify(styles), JSON.stringify(keys), JSON.stringify(tall.slice(0, 12)))
+fs.writeFileSync(new URL(miyapur ? '../public/miyapur/city-intro.bin' : '../public/assets/ui/city-intro.bin', import.meta.url), Buffer.from(out)); console.log(out.length, 'bytes', size, bs.length, 'buildings', rd.length, 'roads', nx, nz, JSON.stringify(styles), JSON.stringify(keys), JSON.stringify(tall.slice(0, 12)))

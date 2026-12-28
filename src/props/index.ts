@@ -1,4 +1,5 @@
 // Street furniture and roadside things. One library, one material, two or three draws.
+import { workerName } from '../districts/active.ts'
 import { early } from '../core/early'
 import { Mesh, MeshStandardNodeMaterial, PlaneGeometry, SRGBColorSpace, Texture, CanvasTexture, LinearFilter, LinearMipmapLinearFilter } from 'three/webgpu'
 import { LAYER, type Ctx, type System } from '../core/types'
@@ -18,7 +19,7 @@ const last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0, fy: 0, sx: 1e9, sz: 1e9, fov: 0
 const make = (ctx: Ctx): Promise<Made> => new Promise((ok, no) => {
   const half = ctx.quality.level === 0, base = new URL(ctx.assets.url(''), location.href).href, here = () => makeEverything(base, half).then(ok, no)
   if (typeof OffscreenCanvas === 'undefined' || ctx.params.has('noworker')) { here(); return }
-  let w: Worker; try { w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }) } catch { here(); return }
+  let w: Worker; try { w = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: workerName('props') }) } catch { here(); return }
   w.onmessage = e => { w.terminate(); if (e.data.error) { console.warn('[props] worker', e.data.error); here() } else ok(e.data) }; w.onerror = e => { w.terminate(); console.warn('[props] worker', e.message); here() }; w.postMessage({ base, half })
 })
 /** `debug` is for tests: the field and the living part. */

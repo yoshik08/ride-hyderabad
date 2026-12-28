@@ -7,7 +7,9 @@ import { act, game } from '../game/store'
 import { audio } from '../audio/api'
 import { foot } from '../bike/api'
 import { Day } from './day'
-import { FullMap, dropPoint } from './fullmap'
+import { MIYAPUR } from '../districts/active.ts'
+import { FullMap } from './fullmap'
+import { dropPoint } from './map/arrival'
 import { Hud, Touch, type Engine } from './hud'
 import { h, stat } from './dom'
 import { codeOf, layer, listen, press, setLayer, type Layer } from './keys'
@@ -22,6 +24,8 @@ import { TopBar } from './topbar'
 
 let day: Day, hud: Hud, menu: Menu, full: FullMap, photo: Photo, nav: Nav, map: MapClient, touch: Touch | null = null, off = false, began = false, told = false, last = 0, tick5 = 0, goalV = -1, pinsV = -1, veil: HTMLElement
 let bar: TopBar
+let postcards: import('../districts/miyapur/postcards.ts').Postcards | undefined
+let cricket: import('../districts/miyapur/cricket/play.ts').Cricket | undefined
 const api = () => (window as any).__hyd
 /** Landmark folders name themselves (places.ts here says how): plain lists at once, the models' own names once the ride runs, when their modules have long been loaded by src/landmarks. */
 const LISTS = import.meta.glob<{ PLACES?: FolderPlace[] }>('../landmarks/*/places.ts', { eager: true }), MODELS = import.meta.glob<{ default?: { name: string; at: [number, number]; r: number } }>('../landmarks/*/index.ts'), folder = (p: string) => p.split('/')[2]
@@ -42,7 +46,7 @@ async function fill() {
 
 /** Stops the world while a screen is open. */
 const hold = (ctx: Ctx, on: boolean, l: Layer | null) => { setLayer(l); bar.at(l); ctx.input.enabled = !on; touch?.release(); api()?.freeze(on || ctx.params.get('freeze') === '1'); hud.root.classList.toggle('away', on); touch?.root.classList.toggle('away', on); if (!on) { hud.wake(); (document.getElementById('view') as HTMLElement).focus({ preventScroll: true }) } }
-const openMap = (ctx: Ctx) => { if (layer()) return; hud.learn('map'); hold(ctx, true, full); full.show() }
+const openMap = (ctx: Ctx, place?: string) => { if (layer()) return; hud.learn('map'); hold(ctx, true, full); full.show(place) }
 const openMenu = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, menu); menu.start() }
 const openPhoto = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, photo); ctx.input.enabled = true; photo.start() }
 
@@ -63,6 +67,8 @@ function pad(ctx: Ctx, dt: number) {
     const d = g.buttons[i].pressed; if (d === !!was[i]) continue; was[i] = d
     if (!top) { if (KEY[i]) press(i === 1 && foot.on && !game.prompt ? 'KeyQ' : KEY[i], d); if (d && i === 8) openMap(ctx); if (d && i === 9) openMenu(ctx); if (d && i === 12) openPhoto(ctx); if (d && i === 15) nextTime(); continue } if (!d) continue
     if (top === bar.page && (i === 1 || i === 8 || i === 9)) { bar.page.close(); continue }
+    if (top === postcards) { postcards.pad(i); continue }
+    if (top === cricket) { cricket.pad(i); continue }
     if (i === 1 || i === 9 || (i === 8 && top === full)) { top === menu ? menu.close() : top === full ? full.close() : photo.stop() } else if (i === 0) { if (top === photo) photo.save(); else (document.activeElement as HTMLElement)?.click() } else if (top !== photo && i >= 12 && i <= 15) focus(i === 12 || i === 14 ? -1 : 1, i > 13); else if (top === menu && (i === 4 || i === 5)) { const t = document.querySelector('[role=tab][aria-selected=true]') as HTMLElement; ((i === 4 ? t.previousElementSibling : t.nextElementSibling) as HTMLElement | null)?.click() }
   }
   if (top === photo) { photo.stick(Math.abs(ax) > .15 ? ax : 0, Math.abs(ay) > .15 ? ay : 0); const zoom = (g.buttons[7]?.value ?? 0) - (g.buttons[6]?.value ?? 0); if (Math.abs(zoom) > .1) photo.zoomBy(1 + zoom * dt) } else if (top === full && Math.hypot(ax, ay) > .25) full.nudge(ax * dt * 700, ay * dt * 700); else if (top === menu && Math.abs(ay) > .6) { if ((moved -= dt) <= 0) { moved = .22; focus(Math.sign(ay), false) } } else moved = 0
@@ -85,6 +91,19 @@ const sys: System = {
     menu.day = day; menu.map = () => openMap(ctx); menu.photo = () => openPhoto(ctx); full.go = d => go(ctx, d); full.travel = p => travel(ctx, p)
     root.append(hud.root, photo.root, menu.root, full.root, veil)
     bar = new TopBar(() => layer() === menu ? menu.close() : openMenu(ctx), menu, (on, l) => hold(ctx, on, l)); root.append(bar.root, bar.page.root)
+    if (MIYAPUR) {
+      const [{Postcards}, {Cricket}] = await Promise.all([
+        import('../districts/miyapur/postcards.ts'), import('../districts/miyapur/cricket/play.ts'),
+      ])
+      const pause = (on:boolean,l:Layer|null) => hold(ctx,on,l)
+      postcards = new Postcards(ctx,bar.root,pause)
+      cricket = new Cricket(ctx,bar.root,pause)
+      postcards.play = () => cricket?.open()
+      menu.stamps = () => postcards!.page(id => {
+        menu.close()
+        openMap(ctx,id)
+      })
+    }
     const phone = matchMedia('(pointer: coarse)').matches, dpr = () => Math.min(devicePixelRatio || 1, 2), asTouch = () => { if (touch) return; touch = new Touch(ctx, { map: () => openMap(ctx), pause: () => openMenu(ctx), time: nextTime, wake: () => bar.nudge(), learn: id => hud.learn(id), kind: one => hud.thumb(one), full: canFill() ? fill : undefined }, () => { hud.setDevice('touch'); hud.wake() }); hud.arcs.push(touch.arc); root.prepend(touch.root); root.classList.add('thumbs'); document.addEventListener('gesturestart', e => e.preventDefault()) /* Safari zooms the page whatever the viewport tag says */; menu.touch = true; hud.setDevice('touch'); hud.resize(true); map.send({ t: 'miniSize', size: hud.size, dpr: dpr() }) }
     await map.start(import.meta.env.BASE_URL); hud.resize(phone); map.mini(hud.canvas, hud.size, dpr()); if (phone) asTouch(); else addEventListener('touchstart', asTouch, { once: true, passive: true })
     addEventListener('resize', () => { hud.resize(!!touch); map.send({ t: 'miniSize', size: hud.size, dpr: dpr() }) }); addEventListener('gamepadconnected', () => { pads = true })
@@ -92,19 +111,24 @@ const sys: System = {
     ctx.bus.on('chat', e => hud.chat(e, ctx)); ctx.bus.on('toast', e => hud.toast(e.text, e.sub)); ctx.bus.on('place', e => { if (!game.ready) { const p = file?.places.find(q => q.id === e.id || q.name === e.name); hud.arrive(p?.name ?? e.name, p?.te ?? '') } })
     for (const [b, v] of Object.entries(prefs.vol)) audio.volume(b as any, v)
     if (!ctx.params.has('q')) ctx.quality.auto = prefs.adapt
-    const file = await ctx.assets.json<MapFile>('assets/ui/map.json'), own = file.places; file.places = join(own, lists()); hud.places(file); full.setFile(file); later = () => names(ctx, file, own)
+    const file = await ctx.assets.json<MapFile>('assets/ui/map.json'), own = file.places; if (!MIYAPUR) file.places = join(own, lists()); hud.places(file); full.setFile(file); if (!MIYAPUR) later = () => names(ctx, file, own)
     map.data(pack(ctx.roads), file, ctx.assets.url('assets/ui/footprints.bin'))
   },
   update(_dt, ctx) {
     if (off) return; const now = performance.now() / 1000, dt = Math.min(.1, now - last); last = now
-    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = 'Ride Hyderabad' }
-    if (began) bar.update(now, ctx.player); if (began && !told && ctx.quality.device && document.getElementById('ui')!.style.opacity !== '0' /* the way down from the sky is over (core/intro-dive.ts) */) { told = true; hud.larger() }
-    if (pads) pad(ctx, dt); if (photo.on) { photo.update(dt); return } if (layer()) { if (nav.busy) nav.update(dt, ctx.player, ctx.player.vehicle, false); return }
+    if (!began && api()) { began = true; api().ui = { goTo: (id: string) => { const p = (full as any).all().find((q: any) => q.id === id); if (p) go(ctx, { x: p.x, z: p.z, name: p.name, id: p.id, r: p.r || 14 }) }, prefs, menu, full, photo, day, card: (c: any) => hud.card(c) }; if (prefs.quality >= 0 && !ctx.quality.lean && !ctx.params.has('q') && prefs.quality !== ctx.quality.level) api().set({ quality: prefs.quality }); if (prefs.vehicle && prefs.vehicle !== ctx.player.vehicle) ctx.bus.emit('vehicle', { id: prefs.vehicle }); if (ctx.params.get('ui') !== '0') document.title = MIYAPUR ? 'Ride Hyderabad · Miyapur' : 'Ride Hyderabad' }
+    if (began) bar.update(now, ctx.player)
+    if (!MIYAPUR && began && !told && ctx.quality.device && document.getElementById('ui')!.style.opacity !== '0') { told = true; hud.larger() }
+    if (pads) pad(ctx, dt)
+    if (postcards?.update() || cricket?.update()) return
+    if (photo.on) { photo.update(dt); return } if (layer()) { if (nav.busy) nav.update(dt, ctx.player, ctx.player.vehicle, false); return }
     day.update(_dt); hud.update(dt, ctx, now); touch?.foot(foot.on, foot.can, foot.bat, Math.abs(ctx.player.speed) < .6); tick5 += dt; const slow = tick5 > .2; if (slow) tick5 = 0
     if (nav.dest && !game.goal && ctx.input.pressed('KeyX')) hud.drop()
     if (nav.dest && nav.update(dt, ctx.player, ctx.player.vehicle, slow)) { const n = nav.dest.name; go(ctx, null); if (!game.ready) hud.arrive(n); else hud.toast(`You have reached ${n}`) }
     if (later && began) { const f = later; later = null; setTimeout(() => void f().catch(e => console.warn('[ui] names', e)), 3000) }
     if (!slow) return; const g = game.goal
+    postcards?.locate()
+    cricket?.locate()
     if ((g ? g.routeV * 2 + 1 : 0) !== goalV) { goalV = g ? g.routeV * 2 + 1 : 0; const l = g && g.routeN ? g.route.slice(0, g.routeN * 2) : null; map.send({ t: 'route', id: 0, pts: l, at: 0 }, l ? [l.buffer] : undefined); if (g || !nav.dest) map.send({ t: 'dest', x: g?.x ?? 0, z: g?.z ?? 0, on: !!g }) }
     if (game.v !== pinsV) { pinsV = game.v; map.pins(game.pins.map(p => ({ kind: p.kind, id: p.id, name: p.name, x: p.x, z: p.z, done: p.done }))) }
   },

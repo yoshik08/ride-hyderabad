@@ -1,7 +1,9 @@
 // Conversions between latitude/longitude and the game's local metres. Same constants as pipeline/geo.py.
-export const LAT0 = 17.438, LON0 = 78.383, MX = 106212, MZ = 110668, SEA = 560
+import { MIYAPUR } from '../districts/active.ts'
+import region from '../districts/miyapur.json' with { type: 'json' }
+export const LAT0 = MIYAPUR ? region.lat : 17.438, LON0 = MIYAPUR ? region.lon : 78.383, MX = 106212, MZ = 110668, SEA = 560
 export const TILE = 256
-export const BOUNDS = { x0: -2230, x1: 2230, z0: -2435, z1: 2435 }
+export const BOUNDS = MIYAPUR ? region.bounds : { x0: -2230, x1: 2230, z0: -2435, z1: 2435 }
 export const toX = (lon: number) => (lon - LON0) * MX
 export const toZ = (lat: number) => -(lat - LAT0) * MZ
 export const toLon = (x: number) => LON0 + x / MX

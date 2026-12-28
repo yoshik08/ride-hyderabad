@@ -18,7 +18,7 @@ const HELPER = new Set(['inorbit-east', 'pit-site', 'petrol-stations', 'tech-par
 /** What the sign at the gate says, where our table has a longer or an older name. */
 const SIGN: Record<string, string> = { deloitte: 'Meenakshi Tech Park', 'sarat-city': 'Sarath City Capital Mall' }
 /** What everybody in the city knows, best known first; then what people of the area know. */
-const KNOWN = ['cable-bridge', 'inorbit', 'ikea', 'knowledge-city', 't-hub', 'bhuja', 'cyber-towers', 'shilpakala-vedika', 'sarat-city', 'mindspace', 'durgam-cheruvu'], LOCAL = ['itc-kohenur', 'shilparamam', 'westin', 'trident', 't-works', 'biodiversity-park', 'cyber-gateway', 'deccan-park', 'tech-park', 'skyview', 'art-gallery', 'commissionerate', 'lemon-tree', 'timmidkunta']
+const KNOWN = ['mdav', 'miyapur-metro', 'miyapur-x', 'miyapur-cheruvu', 'cable-bridge', 'inorbit', 'ikea', 'knowledge-city', 't-hub', 'bhuja', 'cyber-towers', 'shilpakala-vedika', 'sarat-city', 'mindspace', 'durgam-cheruvu'], LOCAL = ['itc-kohenur', 'shilparamam', 'westin', 'trident', 't-works', 'biodiversity-park', 'cyber-gateway', 'deccan-park', 'tech-park', 'skyview', 'art-gallery', 'commissionerate', 'lemon-tree', 'timmidkunta']
 /** 1 known to everybody (and metro stations), 2 known in the area, 3 the rest, 4 only from close up. */
 export const tier = (p: Place) => KNOWN.includes(p.id) || p.kind === 'metro' ? 1 : LOCAL.includes(p.id) ? 2 : p.minor ? 4 : 3
 /** the order in which places win the room for their name */

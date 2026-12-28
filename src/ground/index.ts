@@ -2,6 +2,7 @@ import { Box2, BufferAttribute, BufferGeometry, DataTexture, LinearFilter, Mesh,
 import { LAYER, type Ctx, type System } from '../core/types'
 import { groundMaterials, type GroundMats } from './material'
 import { FarGround } from './far'
+import { workerName } from '../districts/active.ts'
 import type { Packed } from './worker'
 import { TEX_SETS, TexArrays } from '../core/texindex'
 import { Spray } from './spray'
@@ -38,8 +39,8 @@ const sys: System = {
   async init(ctx) {
     synth = ctx.params.has('synth'); sorted = ctx.params.has('gsort'); { const g = ctx.params.get('ground'), trial = (import.meta.glob<typeof import('./material')>('./material2.ts') as Record<string, (() => Promise<typeof import('./material')>) | undefined>)['./material2.ts'], make2 = trial && g ? (await trial()).groundMaterials : groundMaterials; mats = g === '2' ? make2(ctx) : groundMaterials(ctx)
       if (g === 'both') (window as any).__ground = { mats, add: (gx: string, shipped = false) => { ctx.params.set('gx', gx); const m = (shipped ? groundMaterials : make2)(ctx); ctx.params.delete('gx'); if (noise) m.setNoise(noise); ctx.renderer.copyTextureToTexture(mats.info as any, m.info as any); m.u.info.value = mats.u.info.value; m.full(true); return m }, use: (m: GroundMats | null) => { alt = m; for (const s of slots.values()) if (s.mesh) s.mesh.material = s.have === 0 ? nearOf() : midOf(); for (const c of chunks) c.mesh.material = c.fine || Math.hypot(c.x - ctx.player.x, c.z - ctx.player.z) - c.r < 180 ? deckOf() : midOf() } } }
-    far = new FarGround(ctx, mats); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-    const g = ctx.ground, base = new URL(ctx.assets.url(''), location.href).href, edges = ctx.roads.edges
+    far = new FarGround(ctx, mats); worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module', name: workerName('ground') })
+    const g = ctx.ground, base = ctx.assets.worldBase(), edges = ctx.roads.edges
     worker.onmessage = ev => {
       const m = ev.data
       if (m.t === 'noise') { noise = m.data; mats.setNoise(m.data) } else if (m.t === 'decks') {

@@ -10,6 +10,7 @@
   "engines": { "node": ">=24" },
   "type": "module",
   "scripts": {
+    "miyapur": "vite --port 5199 --strictPort --host 127.0.0.1 --open '/?district=miyapur'",
     "dev": "vite --port 5199 --strictPort --host 127.0.0.1",
     "build": "node tools/heavy.mjs cpu -- npx vite build --logLevel warn && node tools/heavy.mjs cpu -- node tools/pack-dist.mjs dist",
     "play": "node tools/play-dist.mjs",

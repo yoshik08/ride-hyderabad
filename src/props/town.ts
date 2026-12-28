@@ -1,4 +1,5 @@
 // Puts the placed things into the world as tiles come and go, and gives them their life: collision, opening hours, shutters, booms, lamps, knocks.
+import { MIYAPUR } from '../districts/active.ts'
 import { PROPS, PROP0 } from '../core/kinds'
 import { MOVER } from '../core/movers'
 import type { Ctx, TileKey } from '../core/types'
@@ -12,6 +13,7 @@ import { darkRun, dusk, moment, paintLamps, TWIN, type Lamp } from './lightgrid'
 import type { Meta } from './meta'
 import { Packed, type Row } from './pack'
 import { SignalPosts } from './signals'
+import { sitePicture } from './site-art'
 interface Shop extends Stall { /** in which half of the tile's list it stands */ part: 0 | 1; /** seconds until the shutter comes down: the seller goes out first */ lag: number; i: number; kind0: number; with: number[]; roll: number; shut: number; keep: boolean; rnd: number; lamps: Lamp[]; r: number; /** half width and half depth of its body */ hw: number; hd: number; cool: number; spill: Meta['spill'] }
 interface Boom extends Gate { arm: number; ax: number; az: number; ah: number; len: number; hold: number; wait: number; solid: boolean; want: number; /** a vehicle stood before it at the last look, eight frames apart */ car: boolean }
 /** ids, lamps, seats and stops are kept by part (0 seen from afar, 1 the rest), because part 1 comes and goes while part 0 stays. */
@@ -49,7 +51,13 @@ export class Town {
       const r = rows[q], n = PROPS[r[0] - PROP0] as string; if (n === 'wire') { if (!part === r[5] > 90) wires.push(r); continue }
       const k = F.id[n]; if (k === undefined) continue; const M = F.meta[k], far = (M.range?.[2] ?? (F.lib.bounds[n][1] > 5 ? 480 : 230)) > 260; if (far === !!part) { if (part) this.solid(r, M, S); if (part && n.startsWith('signal') && r[7]) { /* its lamps are set from part 0 */ } continue }
       const [, x, y, z, h, sc, seed] = r, u = hash(seed + 0.37), sig = n.startsWith('signal'), boom = n === 'boom_post', sx = !r[7] || sig || boom ? sc : r[7]; let tb = M.tintsB ? M.tintsB[Math.floor(hash(seed + 5.1) * M.tintsB.length)] : 0xffffff
-      if (n === 'name_board') tb = NAME0 + (r[8] ?? 0); else if (n === 'gantry_panel' || n === 'dir_board') tb = PIC.gan0 + (r[8] ?? 0); else if (M.pics) tb = PIC[M.pics[(r[8] ?? Math.floor(u * 997)) % M.pics.length]]; else if (sig) tb = 1; const dark = darkRun(n, x, z); if (dark) tb = -1 // its circuit is off: material.ts leaves the head dark
+      if (n === 'name_board') tb = NAME0 + (r[8] ?? 0)
+      else if (n === 'gantry_panel' || n === 'dir_board') tb = PIC.gan0 + (r[8] ?? 0)
+      else if (M.pics) {
+        const usual = M.pics[(r[8] ?? Math.floor(u * 997)) % M.pics.length]
+        tb = PIC[sitePicture(MIYAPUR, n, x, z, usual)]
+      } else if (sig) tb = 1
+      const dark = darkRun(n, x, z); if (dark) tb = -1 // its circuit is off: material.ts leaves the head dark
       const i = F.add(k, x, y, z, h, sc, sx, M.tints ? M.tints[Math.floor(u * M.tints.length)] : 0xffffff, tb); ids.push(i); if (part) this.solid(r, M, S); if (sig) posts.push({ i, x, z, h, node: r[7] ?? 0, edge: r[8] ?? 0 })
       if (M.lamp && !M.hours && !dark) this.lamp(T.lamps[part], r, M); if (HIDE.has(n)) small.push({ i, x, z, n }); if (SEATS.has(n)) T.seats[part].push({ x, y, z, heading: (h + 180) % 360, kind: n }); if (n.startsWith('bus_shelter')) T.stops[part].push({ x, y, z, heading: (h + 180) % 360, kind: n }); if (boom) this.boom(key, T, ids, r); if (M.hours) this.shop(key, T, part, r, i, k, M)
     }
@@ -132,7 +140,7 @@ export class Town {
   /** Lamps: a clock that runs up within a minute at dusk and down at dawn, and the map of their light on the ground. */
   /** Lamps of the landmarks (see landmark-lamps.ts), fetched at the first dusk. */
   lots: Lot[] | null = null
-  private landmarks() { this.lots = []; void landmarkLamps(import.meta.glob('../landmarks/*/lamps.ts') as Record<string, () => Promise<unknown>>, this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
+  private landmarks() { this.lots = []; void landmarkLamps(MIYAPUR ? import.meta.glob('../districts/miyapur/landmarks/*/lamps.ts') : import.meta.glob('../landmarks/*/lamps.ts'), this.ctx.ground, l => { this.lots!.push(l); this.lampVer++ }) }
   private light(dt: number) {
     const { ctx } = this, e = ctx.env, L = this.lampAt, p = ctx.player, was = dusk.value as number, jump = Math.abs(e.hour - L.hour) > 0.02; L.hour = e.hour
     if (e.night > 0.3) L.on = true; else if (e.night < 0.25) L.on = false

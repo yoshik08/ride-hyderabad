@@ -1,0 +1,10 @@
+{
+  "id": "highway",
+  "osm": ["node/1344080569"],
+  "parts": [],
+  "facts": [
+    {"what":"Locations","value":"Arches on NH 65 east and west of the Bollaram turn. Directions correspond to the game road graph.","evidence":"estimated","source":"https://www.openstreetmap.org/node/1344080569"},
+    {"what":"Structure","value":"Original bilingual wayfinding, estimated 5.7 m clearance over the road.","evidence":"guess"}
+  ],
+  "unknown": ["real board locations, formats and dimensions"]
+}

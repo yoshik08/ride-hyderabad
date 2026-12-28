@@ -29,6 +29,7 @@ export interface Ctx {
   /** seeded generator for a purpose; the same seed gives the same sequence */ rng(seed: number): Rng
   /** seconds of simulated time and frame number */ time: number; frame: number
   /** interpolation factor between the last two fixed steps */ alpha: number
+  /** Requested pixel ratio while inspecting a paused, stationary view. */ still?: number
   params: URLSearchParams
 }
 export interface System {

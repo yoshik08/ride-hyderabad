@@ -5,7 +5,8 @@ import { noses } from './wounds'
 import { Vector3 } from 'three/webgpu'
 import type { Ctx, System } from '../core/types'
 import { MOVER } from '../core/movers'
-import placeData from './places.json'
+import { MIYAPUR } from '../districts/active.ts'
+import cityData from './places.json'
 import { beds, cityWorld, type PlaceData } from './world'
 import { ACT, Crowd, CLIP, CLIPS, GEAR, MAXP, SAY, SELLS, ST, VEH, type Rider } from './sim'
 import { THING } from './gear'
@@ -155,14 +156,15 @@ const sys: System = {
   name: 'people', after: ['ground', 'props', 'traffic', 'bike'],
   async init(ctx) {
     test = ctx.params.get('people') ?? ''
+    const placeData = MIYAPUR ? await ctx.assets.json<PlaceData>('miyapur/crowd.json') : cityData as unknown as PlaceData
     // the plants are read while the systems start, so the first frame knows the flower beds, and the crowd that stands there at the start stays
     beds.at = await import('../veg/shrubs').then(m => m.shrubAt, () => null)
     { const g = await thePack(ctx); P = g.pack; things = g.things } table = clipTable(P); pivot = pivots(P); nose = noses(P)
-    C = new Crowd(cityWorld(ctx, placeData as unknown as PlaceData, K.signal), { max: Math.min(MAXP, Math.round(ctx.quality.p.people * 1.35)), radius: RADIUS[ctx.quality.level], seed: 1 + Math.abs(parseInt(ctx.params.get('seed') ?? '1')) })
+    C = new Crowd(cityWorld(ctx, placeData, K.signal), { max: Math.min(MAXP, Math.round(ctx.quality.p.people * 1.35)), radius: RADIUS[ctx.quality.level], seed: 1 + Math.abs(parseInt(ctx.params.get('seed') ?? '1')) })
     const k = P.skels[0], T = table[0]; for (let c = 0; c < CLIPS; c++) { const q = k.clips[T[c]]; C.clipDur[c] = q.dur; C.clipSpeed[c] = q.speed; C.clipLoop[c] = q.loop ? 1 : 0; C.travel[c] = q.path ?? null }
     const lamp = await import('../props/lightgrid').then(m => m.lampLight, () => null)
-    D = new (drawer(ctx))(ctx, P, 'people', { lamp, wounds: true }); D.start(); lend(D); S = new Spots(C, placeData as unknown as PlaceData, ctx.ground); await K.find(ctx, C)
-    if (ctx.params.get('beasts') !== '0') { A = new Animals(C, ctx.quality.level === 0 ? 0.5 : 1); A.shore = (placeData as unknown as PlaceData).shore; B = new BeastDraw(ctx, A, await read(ctx.assets, 'animals').catch(e => (console.warn('[people] plain animals:', e), null)), lamp) }
+    D = new (drawer(ctx))(ctx, P, 'people', { lamp, wounds: true }); D.start(); lend(D); S = new Spots(C, placeData, ctx.ground); await K.find(ctx, C)
+    if (ctx.params.get('beasts') !== '0') { A = new Animals(C, ctx.quality.level === 0 ? 0.5 : 1); A.shore = placeData.shore; B = new BeastDraw(ctx, A, await read(ctx.assets, 'animals').catch(e => (console.warn('[people] plain animals:', e), null)), lamp) }
     if (ctx.params.get('limp') !== '0') limp(ctx, C, D)
     const c = C; void import('../traffic/api').then(t => { rows = new Quarrels(c, { car: t.carOf, hold: t.holdCar, release: t.releaseCar, empty: t.emptyCar, lift: t.liftBike, bail: t.bailOut }, s => ctx.bus.emit('chat', s)); rows.cry = (id, x, y, z, gain) => ctx.bus.emit('sound', { id, x, y, z, gain }); rows.bleed = (...a) => blood?.burst(...a) }).catch(() => {}); blood = new Blood(ctx); ctx.bus.on('blast', e => rows?.panic(e.x, e.z, 45))
     ctx.bus.on('bat', e => { if (e.person !== undefined) rows?.hitPerson(e.person, e.dx, e.dz, e.x, e.z, e.y, e.power, e.fist); else { c.scare(e.x, e.z, 6); if (e.car && !e.thrown?.length) rows?.hitCar(e.car, e.x, e.z); if (e.thrown?.length) rows?.unseat(e.car ?? 0, e.thrown as Thrown[], { x: e.x, y: e.y, z: e.z, dx: e.dx, dy: 0, dz: e.dz, power: e.power ?? 1 }) } })

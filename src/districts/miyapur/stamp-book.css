@@ -1,0 +1,71 @@
+/* The book is printed in two columns on a single sheet. */
+#ui .menu:has([data-tab="stamps"]) .tabs button { padding-inline: 7px; }
+#ui .stamp-title { display: grid; gap: 8px; flex-shrink: 0; }
+#ui .stamp-title div { display: flex; justify-content: space-between; align-items: baseline; }
+#ui .stamp-title h2 { color: var(--text); text-transform: none; font-size: 24px; letter-spacing: normal; margin: 0; }
+#ui .stamp-title p { line-height: 1.35; color: var(--dim); font-size: 15.5px; margin: 0; }
+#ui .stamp-title b { color: var(--accent); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#ui .stamp-sheet {
+  --ink: #746d62;
+  display: grid;
+  flex-shrink: 0;
+  color: #193439;
+  background: #fff7e5;
+  border-radius: 8px;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  padding: 5px;
+  overflow: hidden;
+}
+#ui .stamp-sheet button {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-height: 86px;
+  background: none;
+  border: none;
+  color: inherit;
+  text-align: left;
+  gap: 9px;
+  padding: 12px 8px;
+  line-height: 1.09;
+  border-radius: 0;
+  white-space: normal;
+}
+#ui .stamp-sheet button:nth-child(even) { border-left: 1px dashed #b6b2a7; }
+#ui .stamp-sheet button:nth-child(n+3) { border-top: 1px dashed #b6b2a7; }
+#ui .stamp-sheet canvas { flex: none; width: 61px; height: 61px; }
+#ui .stamp-sheet span { display: grid; gap: 6px; }
+#ui .stamp-sheet strong { font-size: 16px; font-weight: 650; }
+#ui .stamp-sheet small { font-size: 13px; color: var(--ink); font-weight: 530; }
+#ui .stamp-sheet i {
+  position: absolute;
+  bottom: 12px;
+  left: 53px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-family: system-ui,sans-serif;
+  font-style: normal;
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  line-height: 16px;
+  border: 2px solid #fff7e5;
+  color: white;
+  background: var(--ink);
+}
+#ui .stamp-sheet button:focus-visible { outline: 3px solid #a4532b; outline-offset: -4px; }
+#ui .stamp-sheet button:hover, #ui .stamp-sheet button:active { background: #f6e8cb; }
+/* Size the stamp book by its own column, including after a phone turns.
+   WebKit can still report landscape media queries after the turn. */
+#ui dialog.menu[open]:has([data-tab="stamps"]) {
+  max-width: calc(100% - 2 * max(8px, env(safe-area-inset-left)));
+  grid-template-columns: minmax(0, 1fr);
+}
+#ui .menu .body:has(.stamp-sheet) { container: book / inline-size; }
+@container book (max-width: 430px) {
+  #ui .stamp-title h2 { font-size: 21px; }
+  #ui .stamp-sheet button { flex-direction: column; text-align: center; gap: 5px; padding-block: 11px; }
+  #ui .stamp-sheet span { gap: 4px; }
+  #ui .stamp-sheet strong { font-size: 15px; }
+  #ui .stamp-sheet i { left: calc(50% + 13px); bottom: auto; top: 55px; }
+}

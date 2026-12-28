@@ -1,0 +1,12 @@
+{
+  "id": "cine-town",
+  "osm": ["node/1344433412"],
+  "parts": [],
+  "facts": [
+    {"what":"Name and use","value":"Cine Town & Miraj Cinemas on Cine Town Lane","evidence":"measured","source":"https://www.openstreetmap.org/node/1344433412"},
+    {"what":"Massing","value":"Approximate pentagonal building and adjacent southern commercial block from the two major contiguous roof signatures over 5 m in Open Buildings Temporal 2.5D (2023). Main roof about 12 m.","evidence":"estimated","source":"https://sites.research.google/gr/open-buildings/temporal/"},
+    {"what":"Exhibition","value":"Cinetown in Miyapur is listed as a Miraj cinema.","evidence":"estimated","source":"https://ticketnew.com/movies/hyderabad/miraj-cinemas-cinetown-miyapur-c/24951"},
+    {"what":"Street view","value":"Original coloured panels, canopies and signs. This is an artistic treatment of a real stop.","evidence":"guess"}
+  ],
+  "unknown": ["precise footprints","current branding and facade","queue rails","actual advertising"]
+}

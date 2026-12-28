@@ -4,6 +4,14 @@ import json, os, sys, time, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 OUT = f'{ROOT}/data/raw/ring'; os.makedirs(OUT, exist_ok=True)
 S, W, N, E = 17.362, 78.303, 17.514, 78.463
+LAT0, LON0 = 17.4380, 78.3830
+MIYAPUR = os.environ.get('HYD_DISTRICT') == 'miyapur'
+if MIYAPUR:
+    sys.path.insert(0, f'{ROOT}/pipeline')
+    from geo import LAT0, LON0, RAW
+    OUT = f'{RAW}/ring'
+    os.makedirs(OUT, exist_ok=True)
+    S, W, N, E = LAT0 - .076, LON0 - .080, LAT0 + .076, LON0 + .080
 BB = f'{S},{W},{N},{E}'
 Q = {
     'roads': f'(way["highway"~"^(motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link|unclassified|residential)$"]({BB});way["railway"~"^(rail|subway|light_rail)$"]({BB}););out tags geom;',
@@ -26,6 +34,15 @@ def osm():
 def overture():
     """Boxes only (position, size, height): enough for blocks seen from kilometres away. Borrows the range reader of the building pipeline."""
     import duckdb; sys.path.insert(0, f'{ROOT}/pipeline'); import buildings_fetch_overture as F
+    if MIYAPUR:
+        c = duckdb.connect()
+        c.execute("SET memory_limit='1200MB'; SET threads=4; INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2'")
+        c.execute(f"""COPY (SELECT (bbox.xmin+bbox.xmax)/2 AS lon, (bbox.ymin+bbox.ymax)/2 AS lat,
+          (bbox.xmax-bbox.xmin)*106212 AS w, (bbox.ymax-bbox.ymin)*110668 AS d, height AS h, num_floors AS f
+          FROM read_parquet('s3://overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/type=building/*', hive_partitioning=1)
+          WHERE bbox.xmin < {E} AND bbox.xmax > {W} AND bbox.ymin < {N} AND bbox.ymax > {S})
+          TO '{OUT}/ov_boxes_0.parquet' (FORMAT PARQUET)""")
+        return
     F.W, F.S, F.E, F.N = W, S, E, N; t0 = time.time(); c = duckdb.connect(); c.execute("SET memory_limit='1500MB'; SET threads=4;"); n = 0
     for i, u in enumerate(F.files('building')):
         f = f'{OUT}/ov_{i}.parquet'; print(u.split('/')[-1], F.sparse(c, u, f), round(time.time() - t0), 's', flush=True)
@@ -37,7 +54,7 @@ def heights():
     import struct, zlib, numpy as np; from pyproj import Transformer; from concurrent.futures import ThreadPoolExecutor
     sys.path.insert(0, f'{ROOT}/pipeline'); import buildings_fetch_heights as F
     man = json.load(open(F.OUT + '/manifest_2023.json')); to = Transformer.from_crs(4326, 32644, always_xy=True); t0 = time.time(); R, STEP = 8192, 4
-    g = np.arange(-R + STEP / 2, R, STEP); cx = np.linspace(-R, R, 65); X, Z = np.meshgrid(cx, cx); lat, lon = 17.4380 - Z / 110668.0, 78.3830 + X / 106212.0; ce, cn = to.transform(lon, lat)
+    g = np.arange(-R + STEP / 2, R, STEP); cx = np.linspace(-R, R, 65); X, Z = np.meshgrid(cx, cx); lat, lon = LAT0 - Z / 110668.0, LON0 + X / 106212.0; ce, cn = to.transform(lon, lat)
     from scipy.ndimage import map_coordinates; ij = (g + R) / (cx[1] - cx[0]); I, J = np.meshgrid(ij, ij, indexing='ij'); E2, N2 = map_coordinates(ce, [I, J], order=1), map_coordinates(cn, [I, J], order=1)
     out = np.zeros(E2.shape, np.float32); size = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 12: 8}
     for s in man['tilesets'][0]['sources']:

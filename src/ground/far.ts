@@ -1,6 +1,8 @@
 // Everything past the detailed tiles. (1) One instanced patch per far tile of the play area, heights from the height grid, colour from a
 // picture of the whole area seen from above. (2) A ring of plain ground out to 8 km. (3) The skyline: real buildings as plain boxes.
 // All three are baked by bake/far_bake.py; sources are listed there.
+import { unpackBin } from '../core/unpack.ts'
+import { MIYAPUR } from '../districts/active.ts'
 import { early } from '../core/early'
 import { BoxGeometry, BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, FloatType, Frustum, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardNodeMaterial, NearestFilter, RedFormat, SRGBColorSpace, Sphere, Texture, Vector3 } from 'three/webgpu'
 import { attribute, float, floor, Fn, fract, int, ivec2, max, mix, normalize, normalGeometry, positionGeometry, sin, smoothstep, step, texture, transformNormalToView, varying, vec2, vec3 } from 'three/tsl'
@@ -18,16 +20,24 @@ const T = (v: any): any => v
 const NIGHT = vec3(0.19, 0.17, 0.145)
 const I0 = Math.floor(BOUNDS.x0 / TILE), I1 = Math.floor(BOUNDS.x1 / TILE), J0 = Math.floor(BOUNDS.z0 / TILE), J1 = Math.floor(BOUNDS.z1 / TILE), NI = I1 - I0 + 1, NJ = J1 - J0 + 1
 /** Ring: half size and lattice step in metres; must match far_bake.py. */
-const R = 8192, RS = 128, TX = 2304, TZ = 2560
+const R = 8192, RS = 128, TX = (I1 + 1) * TILE, TZ = (J1 + 1) * TILE
 const picture = async (url: string) => { const b = await (await fetch(url)).blob(), im = await createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new Texture(im as any); t.colorSpace = SRGBColorSpace; t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; t.premultiplyAlpha = false; t.needsUpdate = true; return { t, bytes: b.size } }
-const binary = async (url: string) => (await fetch(url)).arrayBuffer()
+const binary = async (url: string) => {
+  const res = await fetch(url)
+  if (!res.ok) throw Error(url + ' ' + res.status)
+  return unpackBin(await res.arrayBuffer())
+}
 export class FarGround {
   private covered = new Uint8Array(NI * NJ); private lo = new Float32Array(NI * NJ); private hi = new Float32Array(NI * NJ); private off!: InstancedBufferAttribute; private mesh: Mesh | null = null; private fr = new Frustum(); private pm = new Matrix4(); private sp = new Sphere(new Vector3(), 1); visible = 0; blocks = 0
   private ctx: Ctx; private mats: GroundMats
   constructor(ctx: Ctx, mats: GroundMats) { this.ctx = ctx; this.mats = mats }
   cover(i: number, j: number, on: boolean) { const a = i - I0, b = j - J0; if (a >= 0 && b >= 0 && a < NI && b < NJ) this.covered[b * NI + a] = on ? 1 : 0 }
   async init() {
-    const g = this.ctx.ground, hand = !!this.ctx.quality.small; if (!g.nx) return; const [over, ring, rb, bb] = await Promise.all([picture(hand ? overviewSmall : overviewUrl), picture(hand ? ringSmall : ringUrl), binary(ringBin), binary(blocksBin)]); this.ctx.assets.bytes += over.bytes + ring.bytes + rb.byteLength + bb.byteLength; early(this.ctx, over.t, ring.t)
+    const g = this.ctx.ground, hand = !!this.ctx.quality.small; if (!g.nx) return; const local = (p: string, fallback: string) => MIYAPUR ? this.ctx.assets.url('world/far/' + p) : fallback
+    const [over, ring, rb, bb] = await Promise.all([
+      picture(local(hand ? 'overview.s.webp' : 'overview.webp', hand ? overviewSmall : overviewUrl)),
+      picture(local(hand ? 'ring.s.webp' : 'ring.webp', hand ? ringSmall : ringUrl)),
+      binary(local('ring.bin', ringBin)), binary(local('blocks.bin', blocksBin))]); this.ctx.assets.bytes += over.bytes + ring.bytes + rb.byteLength + bb.byteLength; early(this.ctx, over.t, ring.t)
     const f = new Float32Array(g.nx * g.nz); for (let k = 0; k < f.length; k++) f[k] = g.h[k] * 0.01
     const ht = new DataTexture(f, g.nx, g.nz, RedFormat, FloatType); ht.minFilter = ht.magFilter = NearestFilter; ht.needsUpdate = true
     for (let b = 0; b < NJ; b++) for (let a = 0; a < NI; a++) { let l = 1e9, h = -1e9; for (let z = 0; z <= 64; z += 4) for (let x = 0; x <= 64; x += 4) { const u = Math.min(g.nx - 1, Math.round((((a + I0) * TILE + x * 4) - g.x0) / g.step)), v = Math.min(g.nz - 1, Math.round((((b + J0) * TILE + z * 4) - g.z0) / g.step)), y = f[Math.max(0, v) * g.nx + Math.max(0, u)]; l = Math.min(l, y); h = Math.max(h, y) } this.lo[b * NI + a] = l; this.hi[b * NI + a] = h }

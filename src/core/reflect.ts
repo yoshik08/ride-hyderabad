@@ -3,6 +3,7 @@
 // where the houses stand, nothing is redrawn while riding, and the picture never jumps. docs/research/materials.md
 import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, LinearFilter, NearestFilter, NoColorSpace, RedFormat, RGBAFormat, UnsignedByteType, Vector4, type Mesh, type Texture } from 'three/webgpu'
 import * as TSL from 'three/tsl'
+import { workerName } from '../districts/active.ts'
 import { COARSE, DIST, HIGH, LOOKS, MAP, STACK, STEP, type CityMap } from './citymap'
 import { MOVER } from './movers'
 import { SOLIDS } from './texindex.ts'
@@ -44,7 +45,7 @@ export class CityMirror {
   keep(m: Mesh, b: Built, glass: boolean) { if (!this.asked) this.kept.push({ m, b, glass }) }
   /** Fetches and bakes in a worker; the first ride does not wait for it. */
   load(ctx: Ctx) {
-    if (this.asked) return; this.asked = true; import('../traffic/api').then(a => { this.paintOf = a.paintOf }).catch(() => {}); const g = ctx.ground, t0 = performance.now(), w = new Worker(new URL('./citymap.worker.ts', import.meta.url), { type: 'module', name: 'citymap' })
+    if (this.asked) return; this.asked = true; import('../traffic/api').then(a => { this.paintOf = a.paintOf }).catch(() => {}); const g = ctx.ground, t0 = performance.now(), w = new Worker(new URL('./citymap.worker.ts', import.meta.url), { type: 'module', name: workerName('citymap') })
     w.onmessage = (e: MessageEvent<CityMap & { error?: string }>) => { w.terminate(); if (e.data.error) { console.error('[glass] map:', e.data.error); return } this.got = e.data; this.times = { ...e.data.ms, worker: performance.now() - t0 } }
     w.onerror = e => { w.terminate(); console.error('[glass] map:', e.message) }
     w.postMessage({ base: new URL(ctx.assets.url('world/'), location.href).href, g: { x0: g.x0, z0: g.z0, nx: g.nx, nz: g.nz, step: g.step, h: g.h }, natural: SOLIDS.map(s => s.mean), models: this.kept.map(({ m, b, glass }) => ({ id: m.name.replace(/:far.*/, ''), at: m.matrixWorld.elements.slice(12, 15), glass, pos: b.pos, att: b.att, index: b.index })) }); this.kept = []

@@ -1,6 +1,6 @@
 // The full map (M): pan, zoom, search, choose where to go, go there at once. The picture is painted by map/painter.ts.
 import type { Ctx } from '../core/types'
-import { BOUNDS, clamp, toLat, toLon } from '../core/geo'
+import { BOUNDS, clamp } from '../core/geo'
 import { game } from '../game/store'
 import { dist, h, svg } from './dom'
 import { ICON } from './hud'
@@ -13,7 +13,7 @@ import type { Dest, Nav } from './nav'
 import { tier } from './places'
 import { prefs } from './prefs'
 
-const KIND: Record<string, string> = { bridge: 'Bridge', lake: 'Lake', mall: 'Mall', office: 'Offices', hotel: 'Hotel', culture: 'Arts', homes: 'Homes', park: 'Park', temple: 'Temple', metro: 'Metro', food: 'Food and coffee', junction: 'Junction', point: 'Point on the map', seen: 'Place' }
+const KIND: Record<string, string> = { school: 'School', bus: 'Bus stop', arch: 'Arch', bridge: 'Bridge', lake: 'Lake', mall: 'Mall', office: 'Offices', hotel: 'Hotel', culture: 'Arts', homes: 'Homes', park: 'Park', temple: 'Temple', metro: 'Metro', food: 'Food and coffee', junction: 'Junction', point: 'Point on the map', seen: 'Place' }
 /** The game's name for a place that is already on our map: its id there, our id here. */
 const SAME: Record<string, string> = { sattva: 'knowledge-city', inorbit: 'inorbit', bridge: 'cable-bridge', lake: 'durgam-cheruvu', itc: 'itc-kohenur', thub: 't-hub', tworks: 't-works', raidurg: 'metro-raidurg', ikea: 'ikea', mindspace: 'mindspace', towers: 'cyber-towers', gateway: 'cyber-gateway', 'hitec-metro': 'metro-hitec', shilparamam: 'shilparamam', shilpakala: 'shilpakala-vedika', timmidi: 'timmidkunta', sarath: 'sarat-city', police: 'commissionerate', biopark: 'biodiversity-park', 'dc-metro': 'metro-durgam', 'madhapur-metro': 'metro-madhapur', art: 'art-gallery', qualcomm: 'commerzone', vpark: 'tech-park' }
 export class FullMap implements Layer {
@@ -30,11 +30,15 @@ export class FullMap implements Layer {
   }
   setFile(f: MapFile) { this.file = f; if (this.open) { this.fill(); this.draw() } }
   /** our places, and the ones the game knows that are not already there */
-  private all(): Place[] { const own = this.file.places, more = game.pins.filter(p => p.kind === 'place' && !own.some(o => o.id === SAME[p.id])).map(p => ({ id: 'g-' + p.id, name: p.name, te: game.places.find(s => s.id === p.id)?.te, x: p.x, z: p.z, r: 40, kind: 'seen' })); return [...own, ...more] }
-  show() {
+  private all(): Place[] { const own = this.file.places, more = game.pins.filter(p => p.kind === 'place' && !own.some(o => o.id === (SAME[p.id] ?? p.id))).map(p => ({ id: 'g-' + p.id, name: p.name, te: game.places.find(s => s.id === p.id)?.te, x: p.x, z: p.z, r: 40, kind: 'seen' })); return [...own, ...more] }
+  show(id?: string) {
     if (this.open) return; this.open = true; const p = this.ctx.player; if (!this.given) { this.given = true; this.map.full(this.canvas) }
     this.root.showModal(); this.s = Math.max(this.fit(), innerWidth > 760 ? .27 : .2); this.x = p.x; this.z = p.z; if (this.nav.dest) this.span(p.x, p.z, this.nav.dest.x, this.nav.dest.z); this.q.value = ''; this.pick = null; this.fill(); this.chosen(); this.draw(); if (matchMedia('(pointer: fine)').matches) this.stage.focus?.()
     ;(document.activeElement as HTMLElement)?.blur?.(); addEventListener('resize', this.draw)
+    if (id) {
+      const p = this.file.places.find(p=>p.id===id)
+      if (p) this.choose(p)
+    }
   }
   close() { if (!this.open) return; this.open = false; this.keys.clear(); cancelAnimationFrame(this.glide); removeEventListener('resize', this.draw); this.root.close(); this.map.send({ t: 'view', w: 1, h: 1, dpr: 1, x: 0, z: 0, s: 1, on: false, pick: '', pad: 0 }); this.done() }
   key(code: string, e: KeyboardEvent) {
@@ -72,22 +76,16 @@ export class FullMap implements Layer {
   private chosen() {
     const p = this.pick, d = this.nav.dest; this.root.classList.toggle('has', !!p || !!d); if (!p && !d) return this.card.replaceChildren()
     const t = p ?? { id: d!.id, name: d!.name, x: d!.x, z: d!.z, r: d!.r, kind: this.file.places.find(q => q.id === d!.id)?.kind ?? 'point', te: this.file.places.find(q => q.id === d!.id)?.te }, me = this.ctx.player, way = d?.id === t.id && d.x === t.x, len = way && this.nav.route ? `${dist(this.nav.left, prefs.units === 'mi')} by road` : `${dist(Math.hypot(t.x - me.x, t.z - me.z), prefs.units === 'mi')} away`
-    const fact = game.places.find(s => (SAME[s.id] ?? 'g-' + s.id) === t.id); this.card.replaceChildren(h('h2', t.name), t.te ? h('p.te', { lang: 'te' }, t.te) : '', h('p', `${KIND[t.kind] ?? 'Place'}, ${way && this.nav.lost ? 'no road leads there from here' : len}`), fact?.seen && fact.fact ? h('p', fact.fact) : '',
+    const fact = game.places.find(s => s.id === t.id || (SAME[s.id] ?? 'g-' + s.id) === t.id); this.card.replaceChildren(h('h2', t.name), t.te ? h('p.te', { lang: 'te' }, t.te) : '', h('p', `${KIND[t.kind] ?? 'Place'}, ${way && this.nav.lost ? 'no road leads there from here' : len}`), fact?.seen && fact.fact ? h('p', fact.fact) : '',
       h('div.row', way ? h('button.main', { type: 'button', onclick: () => this.close() }, 'Ride') : h('button.main', { type: 'button', onclick: () => { this.go({ x: t.x, z: t.z, name: t.name, id: t.id, r: t.r || 14 }); this.span(me.x, me.z, t.x, t.z); this.chosen() } }, 'Show me the way'), way ? h('button', { type: 'button', onclick: () => { this.go(null); this.pick = null; this.chosen(); this.fill(); this.draw() } }, 'Clear') : '', h('button', { type: 'button', onclick: async (e: Event) => { const b = e.currentTarget as HTMLButtonElement; b.disabled = true; b.textContent = 'On the way'; await this.travel(t); this.close() } }, 'Go there now')))
   }
   /** Redraws the card once the way is found. */ routed() { if (this.open) this.chosen() }
   private fill() {
     const q = this.q.value.trim().toLowerCase(), me = this.ctx.player, first = (p: Place) => q && p.name.toLowerCase().startsWith(q) ? 0 : 1
-    const all = this.all().filter(p => !q || p.name.toLowerCase().includes(q) || (p.te ?? '').includes(q) || (KIND[p.kind] ?? '').toLowerCase().includes(q)).map(p => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => first(a.p) - first(b.p) || a.d - b.d)
+    const all = this.all().filter(p => !q || p.name.toLowerCase().includes(q) || (p.te ?? '').includes(q) || p.keywords?.includes(q) || (KIND[p.kind] ?? '').toLowerCase().includes(q)).map(p => ({ p, d: Math.hypot(p.x - me.x, p.z - me.z) })).sort((a, b) => first(a.p) - first(b.p) || a.d - b.d)
     const row = ({ p, d }: { p: Place; d: number }) => h('li', h('button', { type: 'button', 'data-place': p.id, 'aria-pressed': String(this.pick?.id === p.id), onclick: () => this.choose(p) }, h('b', p.name), h('em', dist(d, prefs.units === 'mi')))), known = all.filter(a => tier(a.p) === 1), more = all.filter(a => tier(a.p) > 1)
     // Two groups, each from near to far; what somebody looked for comes in one.
     this.list.replaceChildren(...(!all.length ? [h('li.none', `Nothing here is called “${this.q.value.trim()}”. Click any road on the map to go there.`)] : q ? all.map(row) : [h('li.head', 'Well known'), ...known.map(row), h('li.head', 'More places'), ...more.map(row)]))
   }
   get hint() { return `${keyName(keyOf('map'))} closes the map` }
-}
-/** Where a rider is put down for a place: on the nearest road that takes traffic, some metres before the place, on the left, facing along the road. */
-export function dropPoint(ctx: Ctx, p: { x: number; z: number }) {
-  const R = ctx.roads, ok = (e: { cls: string; tunnel: boolean; len: number }) => !/foot|service/.test(e.cls) && !e.tunnel && e.len > 12, r = R.nearest(p.x, p.z, 260, undefined, ok) ?? R.nearest(p.x, p.z, 600, undefined, e => e.cls !== 'foot'); if (!r) return { lat: toLat(p.z), lon: toLon(p.x), heading: 0, y: undefined as number | undefined }
-  const e = R.edges[r.edge], back = Math.min(45, e.len / 2), fwd = e.oneway || r.s > e.len / 2, s = clamp(fwd ? r.s - back : r.s + back, 2, e.len - 2), lane = e.oneway ? -e.w * .22 : (fwd ? -1 : 1) * e.w * .25, o = { edge: 0, s: 0, side: 0, dist: 0, x: 0, y: 0, z: 0, heading: 0 }; R.point(r.edge, s, lane, o)
-  return { lat: toLat(o.z), lon: toLon(o.x), heading: (o.heading * 180 / Math.PI + (fwd ? 0 : 180) + 360) % 360, y: o.y + 1 }
 }

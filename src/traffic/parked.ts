@@ -2,6 +2,9 @@
 // Nothing stands on the driven part, so the simulation does not have to know; only some at landmarks do (`blocks`, stands.ts). Worked out piece by piece
 // as the player comes near.
 import type { Ctx } from '../core/types'
+import { MIYAPUR } from '../districts/active.ts'
+import { reserveCurbs } from '../districts/miyapur/curbs.ts'
+import { Atlas } from '../game/atlas'
 import { hash2 } from '../core/rng'
 import { SURF } from '../core/surfaces'
 import { open } from '../people/marks'
@@ -15,8 +18,11 @@ interface Piece { x: number; z: number; slots: Slot[]; key: string }
 const STEP = 26, REACH = 150
 export class Parked {
   private s: TrafficSim; private ctx: Ctx; private made = new Map<number, Piece>(); private stamp: Int32Array; private tick = 0; private near: number[] = []; private at = { x: 1e9, z: 1e9 }; private todo: { l: number; k: number; d: number }[] = []; /** nearest first */ list: Slot[] = []; version = 0; max: number
+  private reserved?: (x:number,z:number)=>boolean
   private okay = new Set<number>(); /** rows the landmarks ask for */ rows: Row[] = []; /** those of the list that stand on the driven part */ blocks: Slot[] = []
-  constructor(ctx: Ctx, s: TrafficSim, max: number) { this.ctx = ctx; this.s = s; this.max = max; this.stamp = new Int32Array(s.net.nLinks); for (const k of ['dirt', 'shoulder', 'footpath', 'path', 'plaza', 'plot', 'soil']) this.okay.add(SURF[k]) }
+  constructor(ctx: Ctx, s: TrafficSim, max: number) { this.ctx = ctx; this.s = s; this.max = max; this.stamp = new Int32Array(s.net.nLinks); for (const k of ['dirt', 'shoulder', 'footpath', 'path', 'plaza', 'plot', 'soil']) this.okay.add(SURF[k])
+    if (MIYAPUR) this.reserved=reserveCurbs(Atlas.of(ctx.roads).halts.values())
+  }
   update(x: number, z: number) {
     const { net } = this.s; let news = false
     if (Math.hypot(x - this.at.x, z - this.at.z) > 22) {
@@ -48,6 +54,7 @@ export class Parked {
     const what = u(2), row = what < 0.62 ? 0 : what < 0.88 ? 1 : 2, gap = row === 0 ? 0.78 : row === 1 ? 5.3 : 3.3, deep = row === 0 ? 1.7 : row === 1 ? 1.95 : 1.5, n = Math.floor((STEP - 3) / gap * (0.4 + 0.6 * u(3))), from = 8 + k * STEP + 1.5 + u(4) * (STEP - 3 - n * gap), turned = row === 0 ? 1.05 + 0.5 * u(5) : 0
     for (let i = 0; i < n; i++) {
       if (u(20 + i) < 0.14) continue; const s = from + (i + 0.5) * gap; if (s > net.len[l] - 8) break; net.at(l, s, 0, p); const d = p.lo - 0.35 - deep / 2 - u(50 + i) * 0.15, x = p.x - p.tz * d, z = p.z + p.tx * d
+      if (this.reserved?.(x,z)) continue
       if (!this.okay.has(G.surfaceAt(x, z)) || !this.okay.has(G.surfaceAt(x - p.tz * -deep / 2, z + p.tx * -deep / 2))) continue; const g = G.at(x, z, p.y + 0.6), y = g.y; if (g.deck >= 0 || Math.abs(y - p.y) > 0.9) continue
       if (this.blocked(x, z, y, row === 1 ? 2.1 : 0.85) || this.rows.some(q => Math.hypot(q.x - x, q.z - z) < 40 && q.list.some(o => Math.hypot(o.x - x, o.z - z) < 3.5))) continue
       const v = u(80 + i), type = row === 0 ? (v < 0.5 ? K.SCOOTER : v < 0.93 ? K.BIKE : K.BIKE + 1) : row === 1 ? (v < 0.4 ? K.HATCH : v < 0.62 ? K.SEDAN : v < 0.72 ? K.SEDAN + 1 : v < 0.86 ? K.SUV : K.SUV + 1) : K.AUTO

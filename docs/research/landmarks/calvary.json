@@ -1,0 +1,13 @@
+{
+  "id": "calvary",
+  "osm": ["way/844903211","way/844903212","way/844902506","way/844903771"],
+  "parts": [],
+  "facts": [
+    {"what":"Frontage","value":"108.6 m, long axis parallel to the line connecting the two southern corners of the main block.","evidence":"measured","source":"https://www.openstreetmap.org/way/844903211"},
+    {"what":"Front elevation","value":"Blue glazing below a prominent red arch, white cross, two side wings, round windows, curved balcony, palms and a diamond walk.","evidence":"counted","source":"https://www.gpsmycity.com/img/gd_sight/64274.jpg"},
+    {"what":"Height","value":"The main hall and western block use the public 2.5D roof estimates. The entrance arch is estimated visually and rises above the roof.","evidence":"estimated","source":"https://sites.research.google/gr/open-buildings/temporal/"},
+    {"what":"Secondary hall","value":"A second large footprint is labelled Bethlehem Block.","evidence":"measured","source":"https://www.openstreetmap.org/way/844903212"},
+    {"what":"Site furnishings","value":"Lamps, porch fittings, rails, garden planting and lettering are interpretations.","evidence":"guess"}
+  ],
+  "unknown": ["Modern finish, exact arch dimensions, secondary elevations and planting"]
+}

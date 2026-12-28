@@ -1,0 +1,63 @@
+{
+  "id": "miyapur-metro",
+  "solidAbove": 12.5,
+  "solidAboveWhy": "Way 635386172 is the elevated station hall. The plane below the rail slab includes the track under the ventilation slot and the full roof. The lower stairs, signs and access bridges are separate from the station outline.",
+  "osm": [
+    "way/635386172",
+    "node/11737669097",
+    "node/4343036182",
+    "node/10944314449",
+    "way/1410831810",
+    "way/1410831811",
+    "way/1410831812",
+    "way/1411063611",
+    "way/1411063612",
+    "way/1411063613"
+  ],
+  "parts": [
+    {
+      "name": "Miyapur Metro",
+      "osm": "way/635386172",
+      "height": 22.32,
+      "evidence": "estimated",
+      "source": "Platform floor 1.32 m above the baked viaduct. Crown 7.3 m over the platform using the project's metro station section."
+    }
+  ],
+  "facts": [
+    {
+      "what": "Street to station connections",
+      "value": "Stairways on four arms, two external lifts at A and C, two external escalators at B and D. AB side to Miyapur X Roads, CD to JNTU.",
+      "evidence": "counted",
+      "source": "https://ltmetro.com/stations/miyapur/"
+    },
+    {
+      "what": "Wall finish, proportions, canopy, planters and access covers",
+      "value": "Off-white concrete, silver sheets, open end arch with daylight strip overhead, metal railings, palm and low hedge edging.",
+      "evidence": "estimated",
+      "source": "https://sripani.hatenablog.com/entry/2020/10/27/103830"
+    },
+    {
+      "what": "End nameplate layout and highway crossbar",
+      "value": "Two rows, two columns to the left of the track viewed from outside, low red-and-white clearance barrier.",
+      "evidence": "counted",
+      "source": "https://www.constructionworld.in/assets/uploads/d61e4cb3b845d997bdd97c8f758f1280.webp"
+    },
+    {
+      "what": "Roof underside and platform",
+      "value": "Grey arched ribs, yellow-edged platforms, hanging blue signs.",
+      "evidence": "estimated",
+      "source": "https://files.yappe.in/place/full/miyapur-metro-station-8953430.webp"
+    },
+    {
+      "what": "Operating hours from the station information page",
+      "value": "6 am to 11 pm. Train intervals and turnaround compressed for the game.",
+      "evidence": "measured",
+      "source": "https://ltmetro.com/stations/miyapur/"
+    }
+  ],
+  "unknown": [
+    "Exact roof height, vent and pier counts, paving and colour samples",
+    "Individual gate letters within each pair and auxiliary details on the east end",
+    "Static signage and furnishings in the game do not represent current commercial tenants or service information."
+  ]
+}
