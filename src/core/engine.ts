@@ -1,8 +1,9 @@
-import { DoubleSide, DirectionalLight, DynamicDrawUsage, GPUTimer, NoToneMapping, PCFShadowMap, PerspectiveCamera, RenderPipeline, Scene, StaticDrawUsage, WebGPURenderer, type PassNode } from 'three/webgpu'
+import { DoubleSide, DirectionalLight, GPUTimer, NoToneMapping, PCFShadowMap, PerspectiveCamera, RenderPipeline, Scene, StaticDrawUsage, WebGPURenderer, type PassNode } from 'three/webgpu'
 import { pass, uniform, vec4 } from 'three/tsl'
 import type { Ctx } from './types'
 import { CityShadow, shadowSpec } from './shadows.ts'
 import { Ao } from './ao.ts'
+import { sendOnce } from './upload.ts'
 import { around } from './around.ts'
 import { develop, film } from '../sky/tone.ts'
 import { Glow } from '../sky/glow.ts'
@@ -33,7 +34,7 @@ export class Engine {
     if (ctx.params.get('shade') !== '0') around(this.scene, ctx.env, ctx.params.get('shade'))
     this.scene.matrixWorldAutoUpdate = true; this.build(q.samples, q.bloom && !cut.includes('bloom'))
     if (this.backend === 'webgpu' && !cut.includes('lean')) this.lean(); if (ctx.quality.device) this.shed()
-    if (ctx.params.get('once') === '1') this.once()
+    if (ctx.params.get('once') !== '0') sendOnce((r as any)._attributes) // ?once=0 is three.js' own way, for measuring
     try { this.timer = this.backend === 'webgpu' ? new (GPUTimer as any)(r) : null } catch { this.timer = null }
     this.resize(ctx.quality.p.pixelRatio * ctx.quality.scale)
   }
@@ -81,14 +82,6 @@ export class Engine {
     try { r.setRenderTarget(P.renderTarget); r.setMRT(P._mrt); if (P.contextNode !== null) r.contextNode = P._getContextNode(r); done = r.compileAsync(root, this.camera, this.scene) } // takes what it needs from the state at once, the rest runs later
     finally { r.setRenderTarget(t); r.setMRT(mrt); r.contextNode = node; for (const o of cull) o.frustumCulled = true }
     try { await done } catch (e) { console.warn('[engine] made at first use instead:', root.name, e) } finally { this.pending-- }
-  }
-  /**
-   * three.js sends every buffer marked DynamicDrawUsage again whole in every pass, changed or not: props, grass, plants and their shadow lists made 2.4 MB in every frame (25 December), and the long
-   * pictures sat in `writeBuffer`. Here a buffer goes up only when its version has risen, so whoever writes into one sets `needsUpdate`, as everybody does already. A trial, `?once=1`; pictures and times in docs/research/perf-log.md.
-   */
-  private once() {
-    const A = (this.renderer as any)._attributes; if (!A?.update || !A.has) return; const up = A.update.bind(A)
-    A.update = (b: any, type: number) => { if (b.usage === DynamicDrawUsage && A.has(b) && A.get(b).version === b.version) return; up(b, type) }
   }
   /**
    * Geometry stays on the GPU once uploaded, so its copy in memory is let go a few seconds later: about 100 MB. Buffers that change, that
