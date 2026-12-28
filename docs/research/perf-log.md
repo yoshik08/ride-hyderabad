@@ -271,3 +271,13 @@ Counted in the page (`.run/perf-final/who.mjs`, `up.mjs`, git-ignored; counts ho
 - A box test instead of three.js' sphere for casters: 240k to 227k in the near map at the start, 156k to 103k at hitec. Not built.
 - **Open: tests/landmark-plan.test.ts fails** (489k standing at 17.4349,78.3834, 505k riding, allowed 480k). Tried in a copy: shorter head start, none for what is out of the picture, giving way above 470k. All reach 466k standing and
   most 466k at 14 m/s, but at 25 m/s places then turn to detail in the picture at 125 to 149 m, against the 150 m rule. plan.ts is unchanged. The cause is there: Mindspace south has 69k and Knowledge City 56k against a share of 45k.
+
+## 28 December 2026: uploads and plants in the near shadow map (cloud machine without a graphics card: counts only, **no frame times yet**)
+Counted on the WebGL 2 path with the draw calls left out, quality 2, free camera riding.
+
+- **`once` is on by default** (src/core/upload.ts; `?once=0` is the old way). Every dynamic buffer in use was compared with what had been sent, some 500 frames each by day and through dusk: none changed without a new version. Of 722 sends of
+  the plants' shadow list 22 were needed. So the lit spots of 25 December did not come from here. Only the scorched ground wrote without saying so (src/blast/scorch.ts, repaired).
+- **`veg=cull` is on by default** (`?veg=all` is the old way), after a repair: it took the size of a plant from its height alone and left out the turning sun. On the bridge at 17:18 it lost 13 plants in 792 frames, up to 1.9 m inside
+  the near map; now none in 772. Pieces of plants in the near map: 3,301 to 1,148.
+- **Open, for a real card:** frame times of both (`npm run perf -- --route hitec --ab "once=0&veg=all"`), pictures side by side, the start quality (it asks only for the number of processor cores, never for the graphics chip), and Chrome on
+  Windows taking the weaker of two chips.
