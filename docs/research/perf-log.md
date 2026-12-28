@@ -292,3 +292,20 @@ The first numbers from another chip than the M4. Quality 2 draws 2880x1429 there
   What is left of the near plants at hitec: about 3.2 ms for the shapes and 5.2 for the light.
 - Frozen pictures, old against new, largest difference of 255 and share of values off by more than 16: hitec 16:24 2 and 0 % (shapes only), bridge 18:18 7 and 0 %, start 16:24 3 and 0 %. Two pictures the old way differ by 1.
 - Read in three.js: `context({ invariant: true })` as a material's `contextNode` puts `@invariant` on the position, without which two shaders with the same positions may differ in the last bit and `EqualDepth` leaves holes.
+
+**The ride as a player has it** (28 December, 20:00): a Chrome window tied to the screen of 180 Hz, the bike from the start at 0.8 throttle, interface on, resolution free to adapt, 12 to 13 s from the moment the loading screen goes.
+Times between the callbacks of the browser.
+
+| | pictures a second | p99 | longest | pictures over 20 ms in the first 3 s |
+|---|---|---|---|---|
+| before (db04809), one ride | 81 | 23.9 | 101 | 13 |
+| now, three rides | 90, 89, 89 | 18.0, 19.0, 16.9 | 30, 29, 26 | 4, 6, 4 |
+
+- Free camera, one ride each: hitec 76 before, 97 after; start 80 before, 96 and 93 after. These were taken before the last three changes to the loading screen.
+- What stopped the ride, each always at the same moment: the look whether the picture is black (95 ms, 1 s into the ride), the interface painted for the first time when it came in from opacity 0 (75 ms, 1.6 s), the picture boards of
+  the tube bridge (40 and 75 ms, 11 s). In all three the main thread was idle: the time went by in the browser's GPU process, so a CPU profile shows nothing. A log of what was sent there just before did.
+- The price: "ready" 14.5 to 14.8 s instead of 12.7 (warm).
+- Frozen pictures against db04809, traffic and people off: start 16:24 0.001 % of the values off by more than 16, bridge 18:18 0.006 %.
+- **Tried and dropped:** sending geometry to the chip a little each frame before it is first seen (start: longest 63 ms with it, 49 and 44 without); discarding the samples after the resolve (11.2 against 11.2 ms, bridge); near
+  ground tiles first (`gsort`, no difference). Pass times at the bridge: main pass 7.45 of 7.94 ms.
+- **Not done:** the main thread takes 6.8 ms a picture here, spread over many small things, so 180 a second is out of reach on this processor; 90 is what the resolution aims for. Loading: branch with a fourth building worker, no gain in "ready" shown.
