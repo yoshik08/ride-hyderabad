@@ -13,7 +13,7 @@ test('every action stands on the page once, with all its keys and its gamepad bu
   assert.deepEqual(of('go'), ['W', 'Up']); assert.deepEqual(of('left'), ['A', 'D', 'Left', 'Right']); assert.deepEqual(of('sprint'), ['Shift']); assert.deepEqual(of('pause'), ['Esc', 'P'])
 })
 test('a changed key shows, and the action that had it shows the other one', () => {
-  bind('horn', 'KeyC'); assert.deepEqual(of('horn'), ['C']); assert.deepEqual(of('camera'), ['H']); bind('pause', 'KeyQ'); assert.deepEqual(of('pause'), ['Q']); unbind(); assert.deepEqual(of('horn'), ['H'])
+  bind('horn', 'KeyV'); assert.deepEqual(of('horn'), ['V']); assert.deepEqual(of('camera'), ['H']); bind('pause', 'KeyQ'); assert.deepEqual(of('pause'), ['Q']); unbind(); assert.deepEqual(of('horn'), ['H'])
 })
 test('the buttons are there when they may be needed and gone on the ride', () => {
   const n = { held: false, touched: false, fallen: false, began: 0, still: Infinity, last: -Infinity }

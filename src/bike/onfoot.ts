@@ -5,7 +5,7 @@ import { B, SAVED, type Rig } from './rig.ts'
 import { hand } from './getup.ts'
 const clamp = (v: number, a: number, b: number) => v < a ? a : v > b ? b : v, ease = (t: number) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t) }, mix = (a: number, b: number, k: number) => a + (b - a) * k
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
-export const JOG = 2.4, RUN = 5.4, R = .28, /** highest kerb or step he walks up, m */ STEP = .45, /** the bat: length, m */ BAT = .84, /** from the middle of the body to where the barrel lands */ REACH = 1.75
+export const JOG = 2.6, RUN = 6.4, /** m/s upward: over a low wall, onto a bonnet */ JUMP = 4.3, R = .28, /** highest kerb or step he walks up, m */ STEP = .45, /** the bat: length, m */ BAT = .84, /** from the middle of the body to where the barrel lands */ REACH = 1.75
 /** seconds: a whole swing, the moment of the blow, from when on the next one may start; to take the bat out or put it away */
 export const SWING = .62, BLOW = .25, NEXT = .46, DRAW = .45
 /** the same for a punch, and how far a fist gets from the middle of the body, m; he may lunge LUNGE further */
@@ -56,6 +56,9 @@ export class OnFoot {
   }
   /** The bat was used a moment ago or is on its way. */ get angry() { return this.hot > 0 }
 
+  /** Off the ground, with the way he has. */
+  jump() { if (!this.on || this.air || this.swing >= 0) return; this.air = true; this.vy = JUMP }
+
   /** One fixed step. True at the moment the bat lands. */
   step(dt: number, w: Wish, W: FootWorld, face = NaN): boolean {
     this.hot = Math.max(0, this.hot - dt); this.out = clamp(this.out + (this.want ? dt : -dt) / DRAW, 0, 1); if (this.queued && (this.want ? this.out >= 1 : this.out <= 0) && (this.swing < 0 || this.t >= (this.swing > 2 ? AGAIN : NEXT))) this.hit()
@@ -64,7 +67,7 @@ export class OnFoot {
     let a = w.ahead, r = w.right; const l = Math.hypot(a, r), busy = this.swing >= 0; if (l > 1) { a /= l; r /= l } const go = Math.min(1, l) * (busy ? 1.1 : w.run ? RUN : JOG) * (w.lock && w.ahead < 0 ? .6 : 1)
     const dir = this.cam + (l > .05 ? Math.atan2(r, a) : 0), tx = Math.sin(dir) * go * +(l > .05), tz = -Math.cos(dir) * go * +(l > .05)
     // shoes on the road: he gets going and stops within a step
-    if (!this.air) { const k = (l > .05 ? 13 : 16) * dt, ex = tx - this.vx, ez = tz - this.vz, d = Math.hypot(ex, ez); if (d <= k) { this.vx = tx; this.vz = tz } else { this.vx += ex / d * k; this.vz += ez / d * k } }
+    if (!this.air) { const k = (l > .05 ? 13 : 16) * dt, ex = tx - this.vx, ez = tz - this.vz, d = Math.hypot(ex, ez); if (d <= k) { this.vx = tx; this.vz = tz } else { this.vx += ex / d * k; this.vz += ez / d * k } } else if (l > .05) { const k = 5 * dt; this.vx += clamp(tx - this.vx, -k, k); this.vz += clamp(tz - this.vz, -k, k) } // a little say in the air
     const aim = face === face ? face : w.lock ? this.cam : l > .05 && !busy ? dir : this.yaw, D = wrap(aim - this.yaw) * (1 - Math.exp(-dt * (busy ? 18 : 11))), top = (busy ? 14 : 9) * dt; this.yaw = wrap(this.yaw + clamp(D, -top, top)); this.turn += (clamp(D / dt, -3, 3) - this.turn) * (1 - Math.exp(-dt * 8))
     const into = fist && this.t < LAND ? this.dash / LAND * dt : 0; this.shove = 0; let nx = this.x + this.vx * dt + Math.sin(aim) * into, nz = this.z + this.vz * dt - Math.cos(aim) * into; const o = this.o; o[0] = nx; o[1] = nz; this.free(W, o); nx = clamp(o[0], W.bounds.x0 + 3, W.bounds.x1 - 3); nz = clamp(o[1], W.bounds.z0 + 3, W.bounds.z1 - 3)
     // a step too high or water too deep stops him; a drop lets him fall

@@ -182,7 +182,7 @@ let after = 0
 function firstStep(dt: number, p: Ctx['player']) {
   const i = C.input, f = first!; hands.throttle = i.throttle; hands.brake = i.brake; hands.steer = i.steer; hands.horn = belled || i.pressed('KeyH'); belled = false; const was = f.i, ev = f.update(dt, p, hands)
   if (hourTo !== hourTo) { const g = Math.max(0, Math.min(1, 1 - (f.far - 20) / 390)), d = hourGap(homeHour + (GOLD - homeHour) * g); if (homeHour > 14 && homeHour < GOLD && d > 0) C.env.hour += Math.min(d, dt * 0.05) }
-  if (f.i !== was && f.view.teach === 'ride') { const g = goal = newGoal('first', 'first', DESTINATION.icon, DESTINATION.name, ''); g.task = DESTINATION.task; put(g, END.x, MIYAPUR ? atlas.get(DESTINATION.id).y : C.ground.at(END.x, END.z, 30).y, END.z, DESTINATION.name); game.goal = g; plan.ask(p, END, p.vehicle, r => { if (goal === g) { lay(g, r); way.set(r) } }, p.heading) }
+  if (!goal && (!MIYAPUR || f.i !== was && f.view.teach === 'ride')) { const g = goal = newGoal('first', 'first', DESTINATION.icon, DESTINATION.name, ''); g.task = DESTINATION.task; put(g, END.x, MIYAPUR ? atlas.get(DESTINATION.id).y : C.ground.at(END.x, END.z, 30).y, END.z, DESTINATION.name); game.goal = g; plan.ask(p, END, p.vehicle, r => { if (goal === g) { lay(g, r); way.set(r) } }, p.heading) }
   if (goal) { way.update(p.x, p.y, p.z); goal.routeAt = way.i; goal.left = way.route ? way.left : f.far }
   if (ev === 'next') { sound('ui_gate', 0.5); changed() } else if (ev === 'end' || ev === 'away') endFirst(ev)
 }

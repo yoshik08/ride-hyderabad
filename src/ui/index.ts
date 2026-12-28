@@ -19,7 +19,7 @@ import { Menu } from './menu'
 import { Nav, type Dest } from './nav'
 import { Photo } from './photo'
 import { join, type Folder, type FolderPlace } from './places'
-import { prefs } from './prefs'
+import { prefs, onPrefs } from './prefs'
 import { TopBar } from './topbar'
 
 let day: Day, hud: Hud, menu: Menu, full: FullMap, photo: Photo, nav: Nav, map: MapClient, touch: Touch | null = null, off = false, began = false, told = false, last = 0, tick5 = 0, goalV = -1, pinsV = -1, veil: HTMLElement
@@ -45,7 +45,7 @@ async function fill() {
 }
 
 /** Stops the world while a screen is open. */
-const hold = (ctx: Ctx, on: boolean, l: Layer | null) => { setLayer(l); bar.at(l); ctx.input.enabled = !on; touch?.release(); api()?.freeze(on || ctx.params.get('freeze') === '1'); hud.root.classList.toggle('away', on); touch?.root.classList.toggle('away', on); if (!on) { hud.wake(); (document.getElementById('view') as HTMLElement).focus({ preventScroll: true }) } }
+const hold = (ctx: Ctx, on: boolean, l: Layer | null) => { setLayer(l); bar.at(l); ctx.input.enabled = !on; if (on) ctx.input.unlock(); else ctx.input.lock(); touch?.release(); api()?.freeze(on || ctx.params.get('freeze') === '1'); hud.root.classList.toggle('away', on); touch?.root.classList.toggle('away', on); if (!on) { hud.wake(); (document.getElementById('view') as HTMLElement).focus({ preventScroll: true }) } }
 const openMap = (ctx: Ctx, place?: string) => { if (layer()) return; hud.learn('map'); hold(ctx, true, full); full.show(place) }
 const openMenu = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, menu); menu.start() }
 const openPhoto = (ctx: Ctx) => { if (layer()) return; hold(ctx, true, photo); ctx.input.enabled = true; photo.start() }
@@ -59,13 +59,13 @@ async function travel(ctx: Ctx, p: { x: number; z: number; name: string; r: numb
 }
 
 // ---- gamepad: only asked for once one is there
-let pads = false; const was: boolean[] = [], KEY: Record<number, string> = { 0: 'Space', 1: 'KeyE', 2: 'KeyH', 3: 'KeyC', 4: 'KeyB', 5: 'KeyV', 10: 'ShiftLeft', 11: 'KeyF', 13: 'KeyX', 14: 'KeyR' }; let moved = 0
+let pads = false; const was: boolean[] = [], KEY: Record<number, string> = { 0: 'Space', 1: 'KeyE', 2: 'KeyH', 3: 'KeyV', 4: 'KeyC', 5: 'KeyB', 10: 'ShiftLeft', 11: 'KeyF', 13: 'KeyX', 14: 'KeyR' }; let moved = 0
 function pad(ctx: Ctx, dt: number) {
   const g = navigator.getGamepads().find(p => p?.connected); if (!g) return; const top = layer(), ax = g.axes[0] ?? 0, ay = g.axes[1] ?? 0
   if (Math.abs(ax) > .3 || g.buttons.some(b => b.pressed)) { hud.setDevice('pad'); hud.wake() }
   for (let i = 0; i < g.buttons.length; i++) {
     const d = g.buttons[i].pressed; if (d === !!was[i]) continue; was[i] = d
-    if (!top) { if (KEY[i]) press(i === 1 && foot.on && !game.prompt ? 'KeyQ' : KEY[i], d); if (d && i === 8) openMap(ctx); if (d && i === 9) openMenu(ctx); if (d && i === 12) openPhoto(ctx); if (d && i === 15) nextTime(); continue } if (!d) continue
+    if (!top) { if (KEY[i]) press(foot.on && i === 1 && !game.prompt ? 'KeyQ' : foot.on && i === 2 ? 'KeyG' : KEY[i], d); if (d && i === 8) openMap(ctx); if (d && i === 9) openMenu(ctx); if (d && i === 12) openPhoto(ctx); if (d && i === 15) nextTime(); continue } if (!d) continue
     if (top === bar.page && (i === 1 || i === 8 || i === 9)) { bar.page.close(); continue }
     if (top === postcards) { postcards.pad(i); continue }
     if (top === cricket) { cricket.pad(i); continue }
@@ -107,6 +107,7 @@ const sys: System = {
     const phone = matchMedia('(pointer: coarse)').matches, dpr = () => Math.min(devicePixelRatio || 1, 2), asTouch = () => { if (touch) return; touch = new Touch(ctx, { map: () => openMap(ctx), pause: () => openMenu(ctx), time: nextTime, wake: () => bar.nudge(), learn: id => hud.learn(id), kind: one => hud.thumb(one), full: canFill() ? fill : undefined }, () => { hud.setDevice('touch'); hud.wake() }); hud.arcs.push(touch.arc); root.prepend(touch.root); root.classList.add('thumbs'); document.addEventListener('gesturestart', e => e.preventDefault()) /* Safari zooms the page whatever the viewport tag says */; menu.touch = true; hud.setDevice('touch'); hud.resize(true); map.send({ t: 'miniSize', size: hud.size, dpr: dpr() }) }
     await map.start(import.meta.env.BASE_URL); hud.resize(phone); map.mini(hud.canvas, hud.size, dpr()); if (phone) asTouch(); else addEventListener('touchstart', asTouch, { once: true, passive: true })
     addEventListener('resize', () => { hud.resize(!!touch); map.send({ t: 'miniSize', size: hud.size, dpr: dpr() }) }); addEventListener('gamepadconnected', () => { pads = true })
+    const mouse = () => { ctx.input.sense = prefs.mouseSense; ctx.input.flipY = prefs.mouseFlip }; mouse(); onPrefs((_, what) => { if (what === 'mouseSense' || what === 'mouseFlip') mouse() }); ctx.input.freed = () => { if (!layer() && began) openMenu(ctx) } // Esc gives the cursor back and pauses, as everywhere
     listen((code, e) => { hud.setDevice('keys'); hud.wake(); if (bar.key(code, e)) return true; if (code === codeOf('map')) { openMap(ctx); return true } if (code === codeOf('time')) { nextTime(); return true } if (code === codeOf('pause') || (code === 'KeyP' && !prefs.keys.pause)) { openMenu(ctx); return true } if (code === codeOf('photo')) { openPhoto(ctx); return true } return false }); addEventListener('pointermove', () => hud.wake(), { passive: true })
     ctx.bus.on('chat', e => hud.chat(e, ctx)); ctx.bus.on('toast', e => hud.toast(e.text, e.sub)); ctx.bus.on('place', e => { if (!game.ready) { const p = file?.places.find(q => q.id === e.id || q.name === e.name); hud.arrive(p?.name ?? e.name, p?.te ?? '') } })
     for (const [b, v] of Object.entries(prefs.vol)) audio.volume(b as any, v)

@@ -37,7 +37,7 @@ export class CameraRig {
   private a = view(); private lx = 0; private ly = 0; private idle = 9; private backB = 0; private fresh = true; private shot = 0; private shotT = 0; private spot = { x: 0, y: 0, z: 0, on: false }; private crashed = false; private cx = 0; private cz = 0
   get mode() { return this.m }
   set mode(m: ViewMode) { if (m === this.m) return; this.m = m; this.lx = this.ly = 0; this.carry = !this.fresh && m !== 'cine'; this.shotT = 0; this.spot.on = false } private carry = false
-  look(dx: number, dy: number) { if (dx === 0 && dy === 0) return; this.lx = clamp(this.lx + dx, -3.1, 3.1); this.ly = clamp(this.ly - dy, -.9, .7); this.idle = 0 }
+  look(dx: number, dy: number) { if (dx === 0 && dy === 0) return; const all = this.m !== 'ride' || this.foot; this.lx = all ? wrap(this.lx + dx) : clamp(this.lx + dx, -2.5, 2.5); this.ly = clamp(this.ly - dy, all ? -1.25 : -.9, all ? .95 : .7); this.idle = 0 }
   /** After a teleport: start again, no gliding across the map. */ snap() { this.fresh = true }
   /** Keep the picture and glide to the new place (short jumps). */ glide() { this.carry = true }
   /** In the saddle again: looks ahead, whatever the hand had turned; the picture swings there. */ ahead() { this.lx = this.ly = 0; this.carry = true }
@@ -70,8 +70,8 @@ export class CameraRig {
 
   private behind(a: View, dt: number, p: CamPose, o: BikeOut, w: CamWorld, glance: number, climb: number, v: number, crash: boolean) {
     const [len, aim, rise, right, lens] = this.want(), W = this.foot ? 18 : 4.2 + 2.4 * smooth(2, 10, v); let to = p.heading
-    if (!crash) { if (v > 2.5) { const course = Math.atan2(o.vx, -o.vz); to += clamp(wrap(course - p.heading), -.6, .6) * .5 } to += this.lead.to(clamp(o.yawRate * .3, -.38, .38), 5, dt); this.yaw.turn(to, W, dt) }
-    const h = this.yaw.x + glance, low = clamp(this.ly, -.5, .75), ty = this.cy.to((crash ? Math.min(p.y, o.riderY) : p.y) + climb * 2 / 11, 11, dt) + aim, far = len * (1 + .010 * v) + (crash ? 1.2 : 0), tilt = clamp(Math.atan2(rise, len) - low * .9, -.12, 1.2), cs = Math.cos(tilt), sn = Math.sin(tilt)
+    if (!crash) { if (v > 2.5) { const course = Math.atan2(o.vx, -o.vz); to += clamp(wrap(course - p.heading), -.6, .6) * .5 } to += this.lead.to(clamp(o.yawRate * .3, -.38, .38), 5, dt); if (this.foot) this.yaw.set(to) /* on foot the mouse is the camera: not a frame of lag */; else this.yaw.turn(to, W, dt) }
+    const h = this.yaw.x + glance, low = clamp(this.ly, -1.2, .95), ty = this.cy.to((crash ? Math.min(p.y, o.riderY) : p.y) + climb * 2 / 11, 11, dt) + aim, far = len * (1 + .010 * v) + (crash ? 1.2 : 0), tilt = clamp(Math.atan2(rise, len) - low * .9, this.foot ? -.45 : -.3, 1.3), cs = Math.cos(tilt), sn = Math.sin(tilt)
     const sh = Math.sin(h), ch = Math.cos(h), off0 = this.side.to(right * (crash ? 0 : 1), this.foot && this.fight ? 11 : 5, dt), fx = this.cx, fz = this.cz, dx = -sh, dz = ch, q = far * cs
     let off = off0
     // walls: three rays side by side; the middle answer counts, so a lamp post does not pull the camera in

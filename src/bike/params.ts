@@ -103,6 +103,17 @@ export const VEHICLES: Record<VehicleId, VehicleParams> = {
   },
 }
 
+
+/**
+ * The same machines as the game rides them. The plain ones above are true to road tests, and a key pressed in them turns the bike by ten degrees after 0.6 to 0.9 s: right for a real motorcycle, dead for a player who
+ * knows bikes from games (player's report, 28 December 2026). So here the rider throws the machine over faster and further, the tyres hold more and the engine pulls harder. Everything else, walls, kerbs, ground, stays as it is.
+ */
+export const forGame = (p: VehicleParams): VehicleParams => {
+  const d = p.drive, k = p.id === 'bullet' ? 1.55 : 1.5
+  return { ...p, wRef: p.wRef * 1.75, pMax: p.pMax * 2, aMax: p.aMax * 3, wCtl: p.wCtl * 1.35, effort: p.effort * .5, rGrow: p.rGrow * .72, leanStrike: 47 * D, leanCrash: 66 * D, grip: p.grip * 1.32, steerTorque: p.steerTorque * 1.6,
+    drive: d.type === 'pedal' ? { ...d, sprint: d.sprint * 1.25, start: 520, torque: d.torque * 1.6 } : { ...d, torque: d.torque.map(t => t * k) } }
+}
+
 /** What the tests hold the model to. */
 export interface Target { what: string; value: number; tol: number; unit: string; src: string }
 export const TARGETS: Record<VehicleId, { top: Target; t60?: Target; t100?: Target; t40?: Target; stop: Target; from: number }> = {

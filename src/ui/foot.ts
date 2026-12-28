@@ -15,7 +15,7 @@ export class OnFootSign {
     this.on.set(foot.on); if (!foot.on) { this.t = 0; return } this.t += t; const K = (id: string) => keyName(keyOf(id)), pad = dev === 'pad', touch = dev === 'touch'
     this.key.set(touch ? '' : pad ? 'D-pad left' : K('up')); this.sub.set(foot.far < 4 ? 'It stands right beside you' : `Jump back from here, it is ${dist(foot.far, mi)} away`)
     // what else one can do: told for a while, and again whenever the bat comes out or goes away
-    const say: [string, string][] = touch ? [] : foot.bat ? [[pad ? 'A' : 'Click', 'Swing'], [pad ? 'B' : K('bat'), 'Put the bat away']] : [[pad ? 'A' : 'Click', 'Punch'], [pad ? 'B' : K('bat'), 'Take out the bat'], [pad ? 'Left stick press' : K('sprint'), 'Run']]; if (!touch && foot.near) say.push([pad ? 'Right stick press' : K('foot'), 'Get on'])
+    const say: [string, string][] = touch ? [] : foot.bat ? [[pad ? 'X' : 'Click', 'Swing'], [pad ? 'B' : K('bat'), 'Put the bat away']] : [[pad ? 'X' : 'Click', 'Punch'], [pad ? 'A' : 'Space', 'Jump'], [pad ? 'B' : K('bat'), 'Take out the bat'], [pad ? 'Left stick press' : K('sprint'), 'Run']]; if (!touch && foot.near) say.push([pad ? 'Right stick press' : K('foot'), 'Get on'])
     const id = say.map(s => s.join()).join('|'); if (id !== this.said) { this.said = id; this.t = 0; this.line.replaceChildren(...say.map(([k, what]) => h('span', h('kbd', k), what))) } this.full.set(!!say.length && this.t < 12)
   }
 }
