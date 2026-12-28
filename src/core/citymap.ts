@@ -9,8 +9,8 @@ import { HITEC_CITY } from '../districts/active.ts'
 import { PLANTS } from './kinds.ts'
 
 /** metres a texel */ export const STEP = 2
-/** as wide and as high as the city, rounded up so that both the map and the coarser stack have whole texels */ const X0 = BOUNDS.x1 - Math.ceil((BOUNDS.x1 - BOUNDS.x0) / 4) * 4, Z0 = BOUNDS.z1 - Math.ceil((BOUNDS.z1 - BOUNDS.z0) / 4) * 4
-export const MAP = { x0: X0, z0: Z0, w: (BOUNDS.x1 - X0) / STEP, h: (BOUNDS.z1 - Z0) / STEP }
+/** as wide and as high as the city, on multiples of 4 m wherever its border runs, so that both the map and the coarser stack have whole texels */ const X0 = Math.floor(BOUNDS.x0 / 4) * 4, Z0 = Math.floor(BOUNDS.z0 / 4) * 4, up = (v: number) => Math.ceil(v / 4) * 4
+export const MAP = { x0: X0, z0: Z0, w: up(BOUNDS.x1 - X0) / STEP, h: up(BOUNDS.z1 - Z0) / STEP }
 /** Byte codes. r: metres to the nearest wall, negative inside. g and b: height above sea level less 560 m. a: number of the look. */
 export const DIST = { lo: -8, per: 8 }, HIGH = { lo: -18, per: 4 / 3 }
 /** Cells of the coarse map of the highest roof, for leaving early. */ export const COARSE = 64

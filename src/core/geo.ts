@@ -7,7 +7,11 @@ export const TILE = 256
 /** The rectangle round everything one can ride in. It has empty corners: whether a place lies in the city says `rim`. */
 export const BOUNDS: Box = LAND.reduce((b, { bounds: a }) => ({ x0: Math.min(b.x0, a.x0), x1: Math.max(b.x1, a.x1), z0: Math.min(b.z0, a.z0), z1: Math.max(b.z1, a.z1) }), LAND[0].bounds)
 /** The areas themselves, and where two of them touch a rectangle over the seam, so that a seam is not a border. */
-export const PIECES: readonly Box[] = LAND.flatMap((a, i) => [a.bounds, ...LAND.slice(0, i).flatMap(b => over(a.bounds, b.bounds))])
+export const PIECES: readonly Box[] = joined(LAND.flatMap((a, i) => [a.bounds, ...LAND.slice(0, i).flatMap(b => over(a.bounds, b.bounds))]))
+/** Where three areas meet, two seams end in one point; the rectangles over them become one, or that point would count as border. */
+function joined(l: Box[]): Box[] {
+  const more: Box[] = []; l.forEach((a, i) => l.slice(0, i).forEach(b => { if (a.x0 === b.x0 && a.x1 === b.x1 && a.z0 <= b.z1 && b.z0 <= a.z1) more.push({ ...a, z0: Math.min(a.z0, b.z0), z1: Math.max(a.z1, b.z1) }); else if (a.z0 === b.z0 && a.z1 === b.z1 && a.x0 <= b.x1 && b.x0 <= a.x1) more.push({ ...a, x0: Math.min(a.x0, b.x0), x1: Math.max(a.x1, b.x1) }) })); return [...l, ...more]
+}
 function over(a: Box, b: Box): Box[] {
   const z0 = Math.max(a.z0, b.z0), z1 = Math.min(a.z1, b.z1), x0 = Math.max(a.x0, b.x0), x1 = Math.min(a.x1, b.x1), D = 400
   if (z1 > z0 && x1 - x0 >= 0 && x1 - x0 < 1) return [{ x0: x0 - D, x1: x1 + D, z0, z1 }]

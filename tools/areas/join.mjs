@@ -236,3 +236,4 @@ const files = (dir, at = '') => readdirSync(dir + at, { withFileTypes: true }).f
 { const m = json(HW + '/manifest.json'), some = Object.values(m.files)[0]; note('manifest entry', JSON.stringify(some)); for (const f of files(HW + '/')) { const k = f.replace(/^\//, ''); if (m.files[k] && m.files[k][0] !== statSync(`${HW}/${k}`).size || /^(ground|paint|surf)\/t_-9_/.test(k) || /decks|roads\.json|all\.json|plants_all|props\.bin/.test(k)) if (m.files[k]) m.files[k] = entry(`${HW}/${k}`) } writeFileSync(HW + '/manifest.json', JSON.stringify(m)) }
 writeJson(OUT + '/world/manifest.json', { files: Object.fromEntries(files(OUT + '/world').map(f => f.replace(/^\//, '')).filter(f => f !== 'manifest.json').sort().map(f => [f, entry(`${OUT}/world/${f}`)])) })
 const { joinNorth } = await import('./join-north.mjs'); await joinNorth('kondapur', 'hitec'); await joinNorth('hafeezpet', 'kondapur')
+const { joinEast } = await import('./join-east.mjs'); await joinEast('erragadda')

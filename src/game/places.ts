@@ -2,8 +2,9 @@
 // For large sites the point is a corner of the outline next to a public road; `n` numbers after the element are that node.
 // Every fact has its source and the quoted sentence in docs/research/places.md. Nothing here may be a guess.
 import { toX, toZ, toLat, toLon } from '../core/geo.ts'
-import { GACHIBOWLI, HAFEEZPET, HITEC_CITY, KONDAPUR, MIYAPUR, shiftOf, type Area } from '../districts/active.ts'
+import { ERRAGADDA, GACHIBOWLI, HAFEEZPET, HITEC_CITY, KONDAPUR, MIYAPUR, shiftOf, type Area } from '../districts/active.ts'
 import gachibowli from '../districts/gachibowli/places.json' with { type: 'json' }
+import erragadda from '../districts/erragadda/places.json' with { type: 'json' }
 import hafeezpet from '../districts/hafeezpet/places.json' with { type: 'json' }
 import kondapur from '../districts/kondapur/places.json' with { type: 'json' }
 import colony from '../districts/miyapur/places.json' with { type: 'json' }
@@ -87,16 +88,17 @@ const ROWS: Row[] = [
   ['braou', 'Dr B.R. Ambedkar Open University', '', 'learning', 17.4307821, 78.3969837, 'w277808163 n7955921746', 'The first open university in India, founded on 26 August 1982.'],
 ]
 const types: Record<string,PlaceKind> = { school:'learning', metro:'station', junction:'junction', lake:'lake', park:'park', temple:'culture', food:'food', culture:'culture', health:'health', bus:'landmark' }
-const by = (list: typeof gachibowli | typeof kondapur | typeof hafeezpet | typeof colony, [dx, dz]: readonly [number, number]): Place[] => list.map(({ id, name, te, src, x, z, kind, fact }) => ({ id, name, te, x: x + dx, z: z + dz, fact, osm: src, lat: toLat(z + dz), lon: toLon(x + dx), kind: types[kind] ?? 'landmark', deck: false }))
+const by = (list: typeof gachibowli | typeof kondapur | typeof hafeezpet | typeof erragadda | typeof colony, [dx, dz]: readonly [number, number]): Place[] => list.map(({ id, name, te, src, x, z, kind, fact }) => ({ id, name, te, x: x + dx, z: z + dz, fact, osm: src, lat: toLat(z + dz), lon: toLon(x + dx), kind: types[kind] ?? 'landmark', deck: false }))
 /** Places by the area they belong to; every id is used only once in the whole city. */
 export const OF_AREA: Partial<Record<Area['id'], readonly Place[]>> = {
   ...MIYAPUR ? { miyapur: by(colony, shiftOf('miyapur')) } : {},
   ...GACHIBOWLI ? { gachibowli: by(gachibowli, shiftOf('gachibowli')) } : {},
   ...KONDAPUR ? { kondapur: by(kondapur, shiftOf('kondapur')) } : {},
   ...HAFEEZPET ? { hafeezpet: by(hafeezpet, shiftOf('hafeezpet')) } : {},
+  ...ERRAGADDA ? { erragadda: by(erragadda, shiftOf('erragadda')) } : {},
   ...HITEC_CITY ? { hitec: ROWS.map(([id, name, te, kind, lat, lon, osm, fact, deck]) => ({ id, name, te, kind, lat, lon, osm, fact, deck: !!deck, x: toX(lon), z: toZ(lat) })) } : {},
 }
-export const PLACES: readonly Place[] = [...OF_AREA.hitec ?? [], ...OF_AREA.gachibowli ?? [], ...OF_AREA.kondapur ?? [], ...OF_AREA.hafeezpet ?? [], ...OF_AREA.miyapur ?? []]
+export const PLACES: readonly Place[] = [...OF_AREA.hitec ?? [], ...OF_AREA.gachibowli ?? [], ...OF_AREA.kondapur ?? [], ...OF_AREA.hafeezpet ?? [], ...OF_AREA.erragadda ?? [], ...OF_AREA.miyapur ?? []]
 const byId = new Map(PLACES.map(p => [p.id, p]))
 export const place = (id: string) => { const p = byId.get(id); if (!p) throw new Error('no place ' + id); return p }
 /** Icon by kind, from the marker atlas. */

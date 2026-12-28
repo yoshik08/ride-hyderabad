@@ -89,13 +89,15 @@ export class Net {
       // A run of small side streets must not grow into one giant junction: long ones may join only where big roads cross.
       const d = hypot2(u[2] - u[0], u[3] - u[1]); if (d > CLUSTER_DIAG || (ch[i].rank < 3 && d > 26)) continue; up[a] = b; box[b] = u
     }
-    this.group(find); for (const j of this.junctions) this.trim(j)
+    // A junction that the second round leaves as it was has the same stop lines.
+    const done = new Map<string, Float64Array>(), all = () => { for (const j of this.junctions) { const k = j.nodes.join(), l = [...j.ins, ...j.outs], n = j.ins.length, was = done.get(k); if (was) l.forEach((i, m) => { if (m < n) ch[i].t1 = was[m]; else ch[i].t0 = was[m] }); else { this.trim(j); done.set(k, Float64Array.from(l, (i, m) => m < n ? ch[i].t1 : ch[i].t0)) } } }
+    this.group(find); all()
     // What is left of some links is a stub on which nobody can turn (round Mindspace above all): its two ends are one junction.
     let more = false; ch.forEach(c => {
       if (c.inner || c.len - c.t0 - c.t1 > STUB || c.len > CLUSTER_LEN || c.from === c.to || deg[c.from] < 3 || deg[c.to] < 3) return; const a = find(c.from), b = find(c.to); if (a === b) return
       const p = box[a], q = box[b], u = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]; if (hypot2(u[2] - u[0], u[3] - u[1]) > 30) return; up[a] = b; box[b] = u; more = true
     })
-    if (more) { this.group(find); for (const j of this.junctions) this.trim(j) }
+    if (more) { this.group(find); all() }
   }
   private group(find: (a: number) => number) {
     const { nodes } = this.g, ch = this.chains; this.junctions.length = 0; for (const c of ch) { c.inner = false; c.t0 = c.t1 = 0 }
@@ -110,7 +112,7 @@ export class Net {
     const near = { d: 0, tx: 0, tz: 0, w: 0 }
     const dist = (c: Chain, end: number, x: number, z: number, inner: boolean) => {
       near.d = 1e9; const n = c.x.length; let run = 0
-      for (let k = 0; k + 1 < n; k++) { const a = end ? n - 2 - k : k, dx = c.x[a + 1] - c.x[a], dz = c.z[a + 1] - c.z[a], L2 = dx * dx + dz * dz || 1e-9; let t = ((x - c.x[a]) * dx + (z - c.z[a]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = hypot2(x - c.x[a] - dx * t, z - c.z[a] - dz * t); if (d < near.d) { const L = Math.sqrt(L2); near.d = d; near.tx = dx / L; near.tz = dz / L; near.w = c.w[a] } run += Math.sqrt(L2); if (run > 45 && !inner) break }
+      for (let k = 0; k + 1 < n; k++) { const a = end ? n - 2 - k : k, dx = c.x[a + 1] - c.x[a], dz = c.z[a + 1] - c.z[a], L2 = dx * dx + dz * dz || 1e-9; let t = ((x - c.x[a]) * dx + (z - c.z[a]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = x - c.x[a] - dx * t, ez = z - c.z[a] - dz * t, d = ex * ex + ez * ez > near.d * near.d * 1.000001 ? 1e9 : hypot2(ex, ez) /* exact only where it can count */; if (d < near.d) { const L = Math.sqrt(L2); near.d = d; near.tx = dx / L; near.tz = dz / L; near.w = c.w[a] } run += Math.sqrt(L2); if (run > 45 && !inner) break }
     }
     for (const q of all) {
       const c = ch[q.i], max = Math.min(TRIM_MAX, c.len * 0.42); let t = solo ? 0 : 1.5; const prev = new Float32Array(all.length + j.inner.length).fill(-1)

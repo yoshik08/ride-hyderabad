@@ -1,4 +1,4 @@
-You continue work on this game. HITEC City, Gachibowli, Kondapur and Hafeezpet are already joined into one city, tested and pushed. Go on from there as if there had been no break. Work on the branch `claude/intelligent-goodall-xyqhu1`.
+You continue work on this game. HITEC City, Gachibowli, Kondapur, Hafeezpet and Erragadda are already joined into one city, tested and pushed. Go on from there as if there had been no break. Work on the branch `claude/intelligent-goodall-xyqhu1`.
 
 ## Read first
 
@@ -11,22 +11,20 @@ The owner is not a programmer. Write to them in simple words, and say plainly wh
 
 | Step of the brief | State |
 | --- | --- |
-| 1 One coordinate system and tile grid | done for HITEC City, Gachibowli, Kondapur and Hafeezpet. Miyapur still has its own |
+| 1 One coordinate system and tile grid | done for HITEC City, Gachibowli, Kondapur, Hafeezpet and Erragadda. Miyapur still has its own |
 | 2 Areas as a list, loaded by distance | **half**: all areas of a page are loaded at the start; they do not come and go |
 | 3 The 65 m strip | done |
-| 4 One game on top | done for the four; one save for all; Miyapur opens as a page of its own |
-| 5 Kondapur with Kothaguda, Hafeezpet, then Miyapur | the first two done, Miyapur not begun |
-| 6 New areas | not begun |
+| 4 One game on top | done for the five; one save for all; Miyapur opens as a page of its own |
+| 5 Kondapur with Kothaguda, Hafeezpet, then Miyapur | the first two done; Miyapur not begun, the owner wanted Erragadda first |
+| 6 New areas | Erragadda with Moti Nagar and Borabanda (29 December) |
 
 Measured on the owner's RTX 3050 with WebGPU: both new seams and the western one are as smooth as the inside of an area (`docs/research/perf-log.md`). The map servers can be reached from that computer.
 
 ## What to do now, in this order
 
-1. **Let areas come and go during the ride.** Four are loaded now, and that was the limit of the brief. Keep roads, heights, places, errands and the map of the whole city; let buildings, plants, landmarks, furniture and decks come and go. Measure before and after with `tests/seam-smooth.mjs` and `tests/seam-cross.mjs --memory`.
-2. **The map for reflections** (`src/core/citymap.ts`) is 3474 x 3868 and may not pass 4096. With Miyapur it would be about 4900 high: it has to follow the rider, or become coarser far away.
-3. **The sheet of street names** (`src/props/atlas-layout.ts`) is full at 112 names.
-4. **Miyapur** on the common coordinates. Its middle lies at about (-2230.5, -6308), not whole tiles from HITEC City's, so its tiles have to be cut anew as `join.mjs` does for Gachibowli. It touches Hafeezpet at z = -5300. `MIYAPUR` in the code means "this page is Miyapur"; every use has to be looked at. Its postcards, cricket and school lesson must go on working.
-5. Then new areas, one finished area at a time.
+1. **Let areas come and go during the ride.** Five are loaded now, and that was the limit of the brief. Keep roads, heights, places, errands and the map of the whole city; let buildings, plants, landmarks, furniture and decks come and go. Measure before and after with `tests/seam-smooth.mjs` and `tests/seam-cross.mjs --memory`.
+2. **Miyapur** on the common coordinates. Its middle lies at about (-2230.5, -6308), not whole tiles from HITEC City's, so its tiles have to be cut anew as `join.mjs` does for Gachibowli. It touches Hafeezpet at z = -5300. `MIYAPUR` in the code means "this page is Miyapur"; every use has to be looked at. Its postcards, cricket and school lesson must go on working.
+3. Then new areas, one finished area at a time.
 
 ## Checks
 

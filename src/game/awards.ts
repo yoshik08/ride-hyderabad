@@ -1,10 +1,11 @@
 // Small honours with Hyderabadi humour. Pure: `earned` looks at numbers only.
-import { GACHIBOWLI, HAFEEZPET, KONDAPUR, MIYAPUR, SECTION } from '../districts/active.ts'
+import { ERRAGADDA, GACHIBOWLI, HAFEEZPET, KONDAPUR, MIYAPUR, SECTION } from '../districts/active.ts'
 import { JOBS, RULES } from './jobs.ts'
 import { OF_AREA, PLACES } from './places.ts'
 import type { Save } from './save.ts'
 import { SECRETS } from './secrets.ts'
 import { TRIALS } from './trials.ts'
+import { ERRAGADDA_JOBS } from '../districts/erragadda/jobs.ts'
 import { HAFEEZPET_JOBS } from '../districts/hafeezpet/jobs.ts'
 import { KONDAPUR_JOBS } from '../districts/kondapur/jobs.ts'
 import { GACHIBOWLI_JOBS } from '../districts/gachibowli/jobs.ts'
@@ -61,6 +62,10 @@ const FAR: AwardDef[] = [
   { id: 'h-placesAll', name: 'Beyond the railway', text: `All ${OF_AREA.hafeezpet?.length ?? 0} places of Hafeezpet and the west of KPHB Colony.`, test: s => all(s.places, OF_AREA.hafeezpet ?? []) },
   { id: 'h-all-jobs', name: 'Local train', text: 'Every errand in Hafeezpet. You stop everywhere, and people are glad.', test: s => HAFEEZPET_JOBS.every(j => s.jobs[j.id]?.n > 0) },
 ]
+const EASTWARD: AwardDef[] = [
+  { id: 'e-placesAll', name: 'Under the Red Line', text: `All ${OF_AREA.erragadda?.length ?? 0} places of Erragadda, Moti Nagar and Borabanda.`, test: s => all(s.places, OF_AREA.erragadda ?? []) },
+  { id: 'e-all-jobs', name: 'Known at the market', text: 'Every errand in Erragadda. They no longer weigh your vegetables, they guess, and in your favour.', test: s => ERRAGADDA_JOBS.every(j => s.jobs[j.id]?.n > 0) },
+]
 const LOCAL: AwardDef[] = [
   { id:'rings', name:'A little space', text:'You brought Saturn and its rings to the MDAV science fair.', test:s=>!!s.jobs['science-fair']?.n },
   { id:'batch', name:'Class reunion', text:'A school photo, a bus lane and a group chat that’s awake again.', test:s=>!!s.jobs['dav-reunion']?.n },
@@ -73,6 +78,6 @@ const LOCAL: AwardDef[] = [
 ]
 export const AWARDS: readonly AwardDef[] = MIYAPUR
   ? [...LOCAL,...BASE.filter(a=>!['places30','placesAll','dist100','sunrise','signal'].includes(a.id))]
-  : GACHIBOWLI ? [...BASE, ...WEST, ...KONDAPUR ? UP : [], ...HAFEEZPET ? FAR : []] : BASE
+  : GACHIBOWLI ? [...BASE, ...WEST, ...KONDAPUR ? UP : [], ...HAFEEZPET ? FAR : [], ...ERRAGADDA ? EASTWARD : []] : BASE
 /** First new honour, or null. */
 export function earned(s: Save, r: Ride): AwardDef | null { for (const a of AWARDS) if (!s.awards.includes(a.id) && a.test(s, r)) return a; return null }

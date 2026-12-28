@@ -54,7 +54,6 @@ async function init(m: Init) {
     const b = blockOf(c), q = blocks.get(b); if (q) q.push(n); else blocks.set(b, [n])
   })
   const names = env.names = lettering(city.recs, r => !away(r)); if (names.over && m.index === 0) console.warn(`[build] no room for ${names.over} of ${names.real.length} real names`)
-  if (m.index === m.of - 1 && m.letters > 0) try { const t = performance.now(), a = drawAtlas(names.big, names.small, names.real, m.letters); postMessage({ t: 'letters', ...a, real: names.real.length, ms: performance.now() - t } satisfies Letters, [a.data.buffer] as any) } catch (e) { console.warn('[build] lettering', e) }
   const out: Ready['blocks'] = []; let k = 0, bad = 0
   for (const [key, list] of [...blocks].sort((a, b) => b[1].length - a[1].length)) {
     if (k++ % m.of !== m.index) continue; const s = new Skin(), cs = new Set<number>(), split: number[] = []
@@ -68,6 +67,9 @@ async function init(m: Init) {
   }
   const msg: Ready = { t: 'ready', n: city.recs.length, left, ms: performance.now() - t1, cells, count, blocks: out }
   postMessage(msg, [cells.buffer, count.buffer, ...out.flatMap(b => buffersOf(b.skin))] as any)
+  // The sheet of all names takes 2.5 s and nobody needs it before the first picture, so it comes last: everything at the start waits for the houses.
+  if (m.index === m.of - 1 && m.letters > 0) try { const t = performance.now(), a = drawAtlas(names.big, names.small, names.real, m.letters); postMessage({ t: 'letters', ...a, real: names.real.length, ms: performance.now() - t } satisfies Letters, [a.data.buffer] as any) } catch (e) { console.warn('[build] lettering', e) }
+  postMessage({ t: 'free' })
 }
 function make(a: Ask) {
   const t0 = performance.now(); let skin: SkinOut | null = null, parts: PartsOut | null = null, walls: Float32Array | null = null, tris = 0

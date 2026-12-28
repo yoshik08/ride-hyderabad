@@ -348,3 +348,24 @@ Inside HITEC City, one after the other: whole city 90 pictures a second, `areas=
 | inside HITEC City | 95 | 16.7 | 45 | |
 
 "ready" 18.5 to 20.0 s; with two areas it was 17.9. 21 crossings of the western and of the northern seam leave nothing behind: 533 to 534 MB and 538 to 537 MB of memory in the page (after 6 and after 21, `GPU=1`).
+
+## 29 December 2026, 04:00: Erragadda joined in the east (22,556 more houses), same machine and test, five areas loaded
+
+| ride | pictures a second | p99 | longest | at the seam: pictures a second, longest |
+|---|---|---|---|---|
+| Allapur Road, east, three rides | 112, 112, 103 | 16.6, 16.6, 16.7 | 78, 33, 28 | 107, 78; 107, 33; 98, 28 |
+| road to Borabanda, east | 106 | 16.7 | 28 | 105, 22 |
+| highway under the Red Line | 107 | 16.6 | 17 | |
+| Moti Nagar Main Road | 110 | 16.7 | 28 | |
+| inside HITEC City, three rides | 91, 91, 92 | 16.8, 16.8, 16.7 | 128, 44, 28 | |
+
+The 78 and 128 ms came once each and not again in two more rides; the cause is not known.
+
+**The start.** With the new area "ready" went from 18.5 to 20.0 s up to 25.2 s. Three things held it up, and all of them were there before:
+- The third building worker drew the sheet of all shop names (2.5 s) before its houses, and everything waited for that worker. The sheet comes after the houses now.
+- `Stream.pump` took two tiles a picture, also those far away, for which nothing is fetched or drawn. 692 of them waited when the houses were up (284 with HITEC City alone), and the loading screen gave up after 4 s with half of them left. Far new tiles go through 96 at a time now.
+- The stop lines of all junctions were worked out twice, with exact distances throughout: 1.0 s, now 0.65 s in Node, the same result to the last bit.
+
+"ready" now: 18.0 to 18.3 s in the window, 18.4 s without one (21.9 before); HITEC City alone 15.3 s (16.4 before).
+
+21 crossings of the eastern seam: 701 MB in the page after 6, 702 after 21, geometries 345 and 343 (`GPU=1 ... seam-cross.mjs --memory --east`).

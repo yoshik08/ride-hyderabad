@@ -13,16 +13,19 @@ export function mergeHeights(list: { meta: HeightMeta; h: Int16Array }[]): { met
   const m = list[0].meta, edge = (q: HeightMeta) => [q.x0, q.z0, q.x0 + (q.nx - 1) * s, q.z0 + (q.nz - 1) * s] as const
   return { h, meta: { x0, z0, nx, nz, step: s, kerbClass: m.kerbClass, lakeY: m.lakeY, waters: list.flatMap(q => q.meta.waters ?? []), lakeBox: m.waters?.length ? undefined : [...edge(m), m.lakeY ?? -1e9] } }
 }
-export interface RoadFile { /** which area this is, and the one whose nodes `join` and `dead` name; without: the first */ id?: string; to?: string; nodes: [number, number, number, number][]; edges: any[]; /** nodes of this file that are nodes of the first area: [number here, number there] */ join?: [number, number][]; /** ends of the first area's roads at the seam that go on nowhere */ dead?: number[] }
+export interface RoadFile { /** which area this is, and the one whose nodes `join` and `dead` name; without: the first */ id?: string; to?: string; nodes: [number, number, number, number][]; edges: any[]; /** nodes of this file that are nodes of another area: [number here, number there, that area if it is not `to`] */ join?: [number, number, string?][]; /** ends of the first area's roads at the seam that go on nowhere */ dead?: (number | [number, string])[] }
 /** One network out of the files of all areas. The numbers of the first area stay as they are; `from` says where those of each area begin: [nodes, edges]. */
 export function mergeRoads(list: RoadFile[]): { nodes: RoadFile['nodes']; edges: any[]; from: [number, number][] } {
   const a = list[0], from: [number, number][] = [[0, 0]]; if (list.length === 1) return { nodes: a.nodes, edges: a.edges, from }
   const maps: number[][] = [a.nodes.map((_, i) => i)], nodes = a.nodes.map(n => n.slice() as typeof n), edges = a.edges.slice()
   for (const f of list.slice(1)) {
-    const N = nodes.length, E = edges.length, to = f.nodes.map((_, i) => N + i); from.push([N, E]); maps.push(to); const south = f.to ? list.findIndex(q => q.id === f.to) : 0, its = maps[south]; for (const n of f.nodes) nodes.push(n.slice() as typeof n)
-    if (!its) { for (const [here] of f.join ?? []) nodes[N + here][3] |= 8 /* the neighbour did not come: the roads end at the seam */; for (const e of f.edges) edges.push({ ...e, a: to[e.a], b: to[e.b] }); continue }
-    for (const [here, k] of f.join ?? []) { const there = its[k], p = f.nodes[here], q = nodes[there]; if (!q || Math.hypot(p[0] - q[0], p[2] - q[2]) > 0.5) throw new Error('roads of two areas do not fit together: run tools/areas/join.mjs'); to[here] = there; q[3] &= ~8 }
-    for (const k of (f.dead ?? []).map(k => its[k])) nodes[k][3] = nodes[k][3] & ~8 | 4
+    const N = nodes.length, E = edges.length, to = f.nodes.map((_, i) => N + i); from.push([N, E]); for (const n of f.nodes) nodes.push(n.slice() as typeof n)
+    maps.push(to); const its = (id = f.to) => maps[id && id !== 'hitec' ? list.findIndex(q => q.id === id) : 0]
+    for (const [here, k, id] of f.join ?? []) {
+      const m = its(id); if (!m) { nodes[N + here][3] |= 8 /* that neighbour did not come: the road ends at the seam */; continue }
+      const there = m[k], p = f.nodes[here], q = nodes[there]; if (!q || Math.hypot(p[0] - q[0], p[2] - q[2]) > 0.5) throw new Error('roads of two areas do not fit together: run tools/areas/join.mjs'); to[here] = there; q[3] &= ~8
+    }
+    for (const d of f.dead ?? []) { const [k, id] = typeof d === 'number' ? [d, undefined] : d, n = its(id)?.[k]; if (n !== undefined) nodes[n][3] = nodes[n][3] & ~8 | 4 }
     for (const e of f.edges) edges.push({ ...e, a: to[e.a], b: to[e.b] })
   }
   return { nodes, edges, from }

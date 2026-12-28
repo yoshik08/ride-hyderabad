@@ -1,0 +1,167 @@
+[
+ {
+  "id": "erragadda-bazar",
+  "name": "Erragadda Rythu Bazar",
+  "te": "",
+  "kind": "landmark",
+  "x": 1449,
+  "z": -229,
+  "r": 105,
+  "src": "w273916158",
+  "fact": "Rythu Bazar means farmers’ market: the people who grew the vegetables sell them here themselves."
+ },
+ {
+  "id": "erragadda-metro",
+  "name": "Erragadda metro station",
+  "te": "ఎర్రగడ్డ",
+  "kind": "metro",
+  "x": 1264,
+  "z": -859,
+  "r": 40,
+  "src": "n11738179196",
+  "fact": "A stop of the Red Line. The trains run above the middle of the highway to Mumbai."
+ },
+ {
+  "id": "gokul-theatre",
+  "name": "Gokul Theatre",
+  "te": "",
+  "kind": "culture",
+  "x": 1362,
+  "z": -444,
+  "r": 35,
+  "src": "w849250093",
+  "fact": "A cinema in a house of its own on the main road, not on the top floor of a mall."
+ },
+ {
+  "id": "chest-hospital",
+  "name": "Government General and Chest Hospital",
+  "te": "",
+  "kind": "health",
+  "x": 1410,
+  "z": 471,
+  "r": 50,
+  "src": "w417241491",
+  "fact": "A public hospital for the lungs. Two more public hospitals stand close by."
+ },
+ {
+  "id": "mental-health",
+  "name": "Institute of Mental Health",
+  "te": "",
+  "kind": "health",
+  "x": 1525,
+  "z": -77,
+  "r": 55,
+  "src": "w357069873",
+  "fact": "A public hospital beside the highway."
+ },
+ {
+  "id": "krishnakanth-park",
+  "name": "Krishnakanth Park",
+  "te": "కృష్ణకాంత్ పార్కు",
+  "kind": "park",
+  "x": 931,
+  "z": 1093,
+  "r": 240,
+  "src": "w108233467",
+  "fact": "The largest park between Yousufguda and Erragadda."
+ },
+ {
+  "id": "yousufguda-metro",
+  "name": "Yousufguda metro station",
+  "te": "యూసుఫ్‌గూడ",
+  "kind": "metro",
+  "x": 683,
+  "z": 1522,
+  "r": 40,
+  "src": "w310477385",
+  "fact": "A stop of the Blue Line, the same line that ends at Raidurg."
+ },
+ {
+  "id": "borabanda-rail",
+  "name": "Borabanda railway station",
+  "te": "",
+  "kind": "metro",
+  "x": -1455,
+  "z": -1052,
+  "r": 60,
+  "src": "n1437208985",
+  "fact": "A stop of the local trains, one station after HITEC City."
+ },
+ {
+  "id": "janapriya",
+  "name": "Janapriya Metropolis",
+  "te": "",
+  "kind": "landmark",
+  "x": 817,
+  "z": -685,
+  "r": 240,
+  "src": "w622642802",
+  "fact": "Block after block of flats at Moti Nagar, with a small park in between."
+ },
+ {
+  "id": "walkers-park",
+  "name": "Walkers Park",
+  "te": "",
+  "kind": "park",
+  "x": 294,
+  "z": -472,
+  "r": 65,
+  "src": "w281988735",
+  "fact": "A park made for one thing: going round it."
+ },
+ {
+  "id": "don-bosco",
+  "name": "Don Bosco School",
+  "te": "",
+  "kind": "school",
+  "x": 448,
+  "z": -458,
+  "r": 120,
+  "src": "w292385860",
+  "fact": "A school with wide grounds in the middle of narrow lanes."
+ },
+ {
+  "id": "vijetha",
+  "name": "Vijetha Cinemas",
+  "te": "",
+  "kind": "culture",
+  "x": -254,
+  "z": -533,
+  "r": 28,
+  "src": "w356261697",
+  "fact": "The cinema of the lanes behind Moti Nagar."
+ },
+ {
+  "id": "hill-top-park",
+  "name": "Hill Top Lake Park",
+  "te": "",
+  "kind": "park",
+  "x": -608,
+  "z": 573,
+  "r": 95,
+  "src": "w515411914",
+  "fact": "A park on the slope between Borabanda and Jubilee Hills."
+ },
+ {
+  "id": "mcrhrd-jubilee",
+  "name": "Dr MCR HRD Institute, Jubilee Hills",
+  "te": "",
+  "kind": "school",
+  "x": -1348,
+  "z": 822,
+  "r": 330,
+  "src": "w309030534",
+  "fact": "The state trains its officers here. It has a second ground at HITEC City."
+ },
+ {
+  "id": "obul-reddy",
+  "name": "P. Obul Reddy Public School",
+  "te": "",
+  "kind": "school",
+  "x": -1193,
+  "z": 1284,
+  "r": 170,
+  "src": "w311079961",
+  "fact": "A school with a basketball court of its own."
+ }
+]

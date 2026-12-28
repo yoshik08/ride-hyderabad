@@ -75,6 +75,7 @@ export function seamAt(axis, at, height) {
     /** Corners along the seam: a metre apart and wherever one of the sides has one. */ marksOf: (sides, j) => [...new Set([...sides.flat().flat().filter(on).map(v => v[o]), ...Array.from({ length: 257 }, (_, k) => fine(j * TILE + k, j))])],
     /** Both sides end on exactly the same line: at the height of the ground there, plus what the surface stands above it, with a corner at every mark. Otherwise a hairline shows. */
     welded: (tris, marks) => tris.flatMap(t => {
+      if (t.every(on)) return [] // a sliver of the cut that stands on the line: it has no area
       const k = [0, 1, 2].find(k => on(t[k]) && on(t[(k + 1) % 3]) && Math.abs(t[k][o] - t[(k + 1) % 3][o]) > .01); if (k === undefined) return [t]
       const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], lo = Math.min(a[o], b[o]), hi = Math.max(a[o], b[o]), cuts = marks.filter(z => z > lo + 1e-4 && z < hi - 1e-4).map(z => { const f = (z - a[o]) / (b[o] - a[o]), v = a.map((q, i) => i === 3 || i === 8 ? q : q + (b[i] - q) * f); v[axis] = at; v[o] = z; return [f, v] }).sort((p, q) => p[0] - q[0]).map(q => q[1]), line = [a, ...cuts, b]
       return line.slice(1).map((v, i) => [line[i], v, c])

@@ -1,0 +1,99 @@
+{
+ "name": "Erragadda",
+ "about": "What only this area knows, for pipeline/area_bake.py. Metres round the middle of the area.",
+ "turns": [],
+ "labels": [
+  [
+   "Erragadda",
+   "ఎర్రగడ్డ",
+   1290,
+   -300
+  ],
+  [
+   "Moti Nagar",
+   "మోతీ నగర్",
+   92,
+   -892
+  ],
+  [
+   "Borabanda",
+   "బోరబండ",
+   -1050,
+   -640
+  ],
+  [
+   "Yousufguda",
+   "యూసుఫ్‌గూడ",
+   600,
+   1330
+  ],
+  [
+   "Vengal Rao Nagar",
+   "",
+   1707,
+   722
+  ],
+  [
+   "Kalyan Nagar",
+   "",
+   1005,
+   205
+  ]
+ ],
+ "streets": {
+  "Mumbai Highway": "ముంబై హైవే",
+  "Moti Nagar Main road": "మోతీ నగర్ మెయిన్ రోడ్డు",
+  "Yousufguda Main Road": "యూసుఫ్‌గూడ మెయిన్ రోడ్డు"
+ },
+ "boards": [
+  [
+   "ఎర్రగడ్డ",
+   "Erragadda"
+  ],
+  [
+   "మోతీ నగర్",
+   "Moti Nagar"
+  ],
+  [
+   "బోరబండ",
+   "Borabanda"
+  ],
+  [
+   "యూసుఫ్‌గూడ",
+   "Yousufguda"
+  ],
+  [
+   "ముంబై హైవే",
+   "Mumbai Highway"
+  ]
+ ],
+ "boardOf": [
+  [
+   "Mumbai",
+   4
+  ],
+  [
+   "Yousufguda",
+   3
+  ],
+  [
+   "Moti",
+   1
+  ],
+  [
+   "Mothi",
+   1
+  ],
+  [
+   "orabanda",
+   2
+  ]
+ ],
+ "boardSmall": 0,
+ "boardElse": 0,
+ "works": [],
+ "noTrees": {
+  "lines": [],
+  "points": []
+ }
+}
