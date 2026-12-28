@@ -5,6 +5,7 @@ import { Net, beyond, isRoad, walkable, type NetWorld, type Pt, type Strip } fro
 import type { Blow } from './limp.ts'
 import type { Thrown } from '../traffic/api.ts'
 import { PLACE, PLACES, RATE, ROLE, busy, party, role, women } from './day.ts'
+import { hypot2 } from '../core/hypot.ts'
 
 export const MAXP = 220
 export const ST = { OFF: 0, WALK: 1, PATH: 2, WAIT: 3, AT: 4, DODGE: 5, FALL: 6, HELP: 7, SCATTER: 8, FOLLOW: 9, /** a driver who has a row with the player: quarrel.ts thinks */ ROW: 10 } as const
@@ -99,7 +100,7 @@ export class Crowd {
     // the clock races, as when one goes on to the evening: a time lapse, in which people fade in and out where they are instead of walking off for minutes. It runs at 1/60 h a second otherwise
     if (dt > 0) this.lapse = this.frame > 0 && Math.abs(((hour - this.hour + 36) % 24) - 12) / dt > 0.08 ? 1.6 : Math.max(0, this.lapse - dt)
     this.time += dt; this.frame++; this.hour = hour; this.rain = rain
-    if (Math.hypot(r.x - this.lx, r.z - this.lz) > 60) { this.clear(); this.fill = 2 } this.lx = r.x; this.lz = r.z
+    if (hypot2(r.x - this.lx, r.z - this.lz) > 60) { this.clear(); this.fill = 2 } this.lx = r.x; this.lz = r.z
     this.hash(); this.population(dt, r); if (dt <= 0) { this.anim(0); return }
     if (rain > 0.2 !== this.rainWas) { this.rainWas = rain > 0.2; if (this.rainWas) this.rained() }
     if (r.crash !== this.crashWas) { this.crashWas = r.crash; if (r.crash) this.fell(r) }
@@ -131,10 +132,10 @@ export class Crowd {
       if (end < 0.8) { this.turnCorner(i, s); return this.steer(i, this.gx[i], this.gz[i], dt, r) }
       if (this.net.closed(s, this.s[i] + this.dir[i] * Math.min(3, end)) && !this.net.closed(s, this.s[i])) this.dir[i] = -this.dir[i] as 1 | -1 // a wall right across: back again
       const q = this.net.point(s, this.s[i] + this.dir[i] * Math.min(1.8, end), this.road[i], this.q), w = this.lat[i] * q.half * (1 - this.road[i]) + this.aside[i] * (s.side || 1), nx = -q.tz, nz = q.tx, side = s.side || 1
-      gx = q.x + nx * w * side - this.x[i]; gz = q.z + nz * w * side - this.z[i]; const L = Math.hypot(gx, gz) || 1; gx *= v / L; gz *= v / L; this.face[i] = NaN
+      gx = q.x + nx * w * side - this.x[i]; gz = q.z + nz * w * side - this.z[i]; const L = hypot2(gx, gz) || 1; gx *= v / L; gz *= v / L; this.face[i] = NaN
       if (this.lead[i] === i) this.whims(i, s, dt)
     } else if (st === ST.PATH) {
-      const o = i * 18 + this.wi[i] * 3; gx = this.wp[o] - this.x[i]; gz = this.wp[o + 1] - this.z[i]; const L = Math.hypot(gx, gz) || 1e-3, last = this.wi[i] === this.wn[i] - 1, crossing = this.wi[i] > 0 && this.wp[o - 1] === 1
+      const o = i * 18 + this.wi[i] * 3; gx = this.wp[o] - this.x[i]; gz = this.wp[o + 1] - this.z[i]; const L = hypot2(gx, gz) || 1e-3, last = this.wi[i] === this.wn[i] - 1, crossing = this.wi[i] > 0 && this.wp[o - 1] === 1
       if (L < (last && this.then[i] === 1 ? 0.18 : 0.55)) { this.arrive(i); return this.steer(i, 0, 0, dt, r) }
       if (crossing) { v = Math.max(v, this.pace[i] * 1.12); const g = this.gap(i, this.x[i], this.z[i], this.wp[o], this.wp[o + 1], Math.max(v, 1.2)); if (this.inWay) { v = 3.2; this.hurry[i] = 1 } else if (g < 0.9) { if (L < 4.5 && g > 0) { v = 3; this.hurry[i] = 1 } else { this.hand[i] = 1.2; if (g < 0.15) v = 0 } } }
       if (last && L < 1.2) v = Math.max(0.35, v * L / 1.2); gx *= v / L; gz *= v / L; this.face[i] = NaN
@@ -145,7 +146,7 @@ export class Crowd {
       if (this.t[i] > 0.5 + (i % 5) * 0.15 && g > need) { this.st[i] = ST.PATH; this.crossings++; if (g < 2.6) this.hand[i] = 2.2 }
       else if (this.t[i] > 32) this.backToStrip(i)
       if (this.lookFor[i] <= 0) { const a = this.face[i] + (Math.floor(this.time * 0.6 + i * 0.37) & 1 ? 1.15 : -1.15); this.look(i, this.x[i] + Math.sin(a) * 20, this.z[i] - Math.cos(a) * 20, 1.4, 0) }
-    } else if (st === ST.AT) { this.attend(i, dt, r); const a = this.anc[i]; if (this.st[i] === ST.AT && a >= 0) { const A = this.anchors[a], k = this.slot[i] * 4; gx = (A.slot[k] - this.x[i]) * 1.6; gz = (A.slot[k + 1] - this.z[i]) * 1.6; const L = Math.hypot(gx, gz); if (L < 0.12) gx = gz = 0; else if (L > 0.7) { gx *= 0.7 / L; gz *= 0.7 / L } } }
+    } else if (st === ST.AT) { this.attend(i, dt, r); const a = this.anc[i]; if (this.st[i] === ST.AT && a >= 0) { const A = this.anchors[a], k = this.slot[i] * 4; gx = (A.slot[k] - this.x[i]) * 1.6; gz = (A.slot[k + 1] - this.z[i]) * 1.6; const L = hypot2(gx, gz); if (L < 0.12) gx = gz = 0; else if (L > 0.7) { gx *= 0.7 / L; gz *= 0.7 / L } } }
     else if (st === ST.FOLLOW) { this.follow(i, dt); return this.steer(i, this.gx[i], this.gz[i], dt, r) }
     else if (st === ST.ROW) { this.gx[i] = this.gz[i] = 0; if (this.rowing) this.rowing(i, dt, r); else this.amble(i); return this.steer(i, this.gx[i], this.gz[i], dt, r) }
     else if (st === ST.HELP) { this.help(i, dt, r); return this.steer(i, this.gx[i], this.gz[i], dt, r) }
@@ -158,14 +159,14 @@ export class Crowd {
 
   /** Turns a wish into a velocity that does not walk through people, bikes, cars or walls. */
   private steer(i: number, gx: number, gz: number, dt: number, r: Rider, rush = false) {
-    const x = this.x[i], z = this.z[i], vx = this.vx[i], vz = this.vz[i], g = Math.hypot(gx, gz), cx = Math.floor(x / HC), cz = Math.floor(z / HC), mine = this.lead[i]; let ax = 0, az = 0, slow = 1
+    const x = this.x[i], z = this.z[i], vx = this.vx[i], vz = this.vz[i], g = hypot2(gx, gz), cx = Math.floor(x / HC), cz = Math.floor(z / HC), mine = this.lead[i]; let ax = 0, az = 0, slow = 1
     for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (let j = this.head[this.key(a, b)]; j >= 0; j = this.nextIn[j]) {
       if (j === i || !this.st[j] || this.held[i] === j || this.held[j] === i) continue
       const dx = x - this.x[j], dz = z - this.z[j], d2 = dx * dx + dz * dz; if (d2 > 14 || d2 < 1e-6) continue; const d = Math.sqrt(d2), friends = this.lead[j] === mine
       const min = friends ? 0.46 : 0.62; if (d < min) { const k = (min - d) / min * 1.6; ax += dx / d * k; az += dz / d * k }
       if (friends || g < 0.05) continue
       const rx = gx - this.vx[j], rz = gz - this.vz[j], rr = rx * rx + rz * rz; if (rr < 0.04) continue; const tc = -(dx * rx + dz * rz) / rr; if (tc <= 0 || tc > 2.6) continue
-      const mx = dx + rx * tc, mz = dz + rz * tc, md = Math.hypot(mx, mz), need = 0.72 + 0.22 * (this.size[i] - 1 > 0 ? 1 : 0); if (md > need) continue
+      const mx = dx + rx * tc, mz = dz + rz * tc, md = hypot2(mx, mz), need = 0.72 + 0.22 * (this.size[i] - 1 > 0 ? 1 : 0); if (md > need) continue
       // step to the side one is already on; dead ahead, both go to their left, as the traffic does
       let sx: number, sz: number; if (md > 0.12) { sx = mx / md; sz = mz / md } else { sx = gz / g; sz = -gx / g } const k = (need - md) / need * (1 - tc / 2.6) * 1.9; ax += sx * k; az += sz * k; if (d < 1.1 && dx * gx + dz * gz < 0) slow = Math.min(slow, 0.55)
     }
@@ -184,11 +185,11 @@ export class Crowd {
       if (this.w.push(this.x[i], y, this.z[i], 0.27, o)) { this.x[i] += o[0]; this.z[i] += o[1] }
     }
     if (this.st[i] === ST.HELP && slow < 0.9) slow = 0.9 // who runs to help does not queue behind strollers
-    const lim = rush ? 3.4 : Math.max(g, 0.9) * 1.25; gx = gx * slow + ax; gz = gz * slow + az; if (this.w.soft && !door && this.st[i] !== ST.AT && this.pd[i] < 90 && this.roundBeds(i, x, z, gx, gz)) { gx = this.o3[0]; gz = this.o3[1] } const L = Math.hypot(gx, gz); if (L > lim) { gx *= lim / L; gz *= lim / L }
+    const lim = rush ? 3.4 : Math.max(g, 0.9) * 1.25; gx = gx * slow + ax; gz = gz * slow + az; if (this.w.soft && !door && this.st[i] !== ST.AT && this.pd[i] < 90 && this.roundBeds(i, x, z, gx, gz)) { gx = this.o3[0]; gz = this.o3[1] } const L = hypot2(gx, gz); if (L > lim) { gx *= lim / L; gz *= lim / L }
     this.gx[i] = gx; this.gz[i] = gz
     // stuck for a while: turn round or give up
     // whoever wants to walk and has not come 0.6 m far in three seconds is stuck, even if walls push them to and fro
-    if (g > 0.5 && this.st[i] !== ST.AT && this.time >= this.markT[i]) { const X = this.x[i], Z = this.z[i]; if (this.time < this.markT[i] + 1 && Math.hypot(X - this.markX[i], Z - this.markZ[i]) < 0.6) { this.t2[i] = 9; this.jam[i]++ } else this.jam[i] = 0; this.markX[i] = X; this.markZ[i] = Z; this.markT[i] = this.time + 3
+    if (g > 0.5 && this.st[i] !== ST.AT && this.time >= this.markT[i]) { const X = this.x[i], Z = this.z[i]; if (this.time < this.markT[i] + 1 && hypot2(X - this.markX[i], Z - this.markZ[i]) < 0.6) { this.t2[i] = 9; this.jam[i]++ } else this.jam[i] = 0; this.markX[i] = X; this.markZ[i] = Z; this.markT[i] = this.time + 3
       if (this.st[i] === ST.WALK && this.w.between) { const s = this.net.get(this.strip[i]); if (s && !s.elevated) { const p = this.net.point(s, this.s[i], this.road[i], this.p); if (this.w.between(X, Z, p.x, p.z, this.y[i]) & 1) { this.gone(i, 2); return } } } } // a house came up round them: nobody sees them in there
     if (g > 0.5 && (vx * vx + vz * vz < 0.02 || this.t2[i] > 8)) { this.t2[i] += dt; if (this.t2[i] > 3.5) { this.t2[i] = 0; if (this.lead[i] === i && (this.jam[i] > 2 && this.pd[i] > 30 || this.jam[i] !== 1 && this.w.boxed?.(this.x[i], this.y[i], this.z[i]))) this.gone(i, this.pd[i] > 40 ? 1 : 3) /* in a pillar, where nobody sees them, or no way on: a wall came up round them */; else if (this.st[i] === ST.WALK) { this.dir[i] = -this.dir[i] as 1 | -1; this.roadT[i] = 1 - this.roadT[i] } else if (this.st[i] === ST.PATH) this.backToStrip(i) } } else this.t2[i] = Math.max(0, this.t2[i] - dt)
   }
@@ -196,16 +197,16 @@ export class Crowd {
   private o3 = new Float32Array(2)
   /** Turns a wish that leads into a flower bed along its edge; who stands in one goes the shortest way out. */
   private roundBeds(i: number, x: number, z: number, gx: number, gz: number) {
-    const g = Math.hypot(gx, gz), soft = this.w.soft!; if (g < 0.15) return false; const ux = gx / g, uz = gz / g, inside = soft(x, z); if (!inside && !soft(x + ux * 0.6, z + uz * 0.6)) return false
+    const g = hypot2(gx, gz), soft = this.w.soft!; if (g < 0.15) return false; const ux = gx / g, uz = gz / g, inside = soft(x, z); if (!inside && !soft(x + ux * 0.6, z + uz * 0.6)) return false
     const left = ux * this.vz[i] - uz * this.vx[i] >= 0 ? 1 : -1; for (const R of inside ? OUT : EDGE) for (let k = inside ? 0 : 1; k <= 6; k++) for (const s of k ? BOTH : ONE) { const a = k * 0.45 * s * left, c = Math.cos(a), n = Math.sin(a), wx = ux * c - uz * n, wz = ux * n + uz * c; if (soft(x + wx * R, z + wz * R)) continue; this.o3[0] = wx * g; this.o3[1] = wz * g; return true }
     return false
   }
   /** set by gap(): a vehicle is about to pass where this person stands */ private inWay = false
   /** Worst margin in seconds between this walk and any vehicle's path; large = free. */
   gap(i: number, ax: number, az: number, bx: number, bz: number, v: number) {
-    const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-3, ux = dx / L, uz = dz / L; let best = 9; const V = this.veh; this.inWay = false
+    const dx = bx - ax, dz = bz - az, L = hypot2(dx, dz) || 1e-3, ux = dx / L, uz = dz / L; let best = 9; const V = this.veh; this.inWay = false
     for (let k = 0, o = 0; k < this.nVeh; k++, o += VEH) {
-      const sp = Math.hypot(V[o + 5], V[o + 6]); if (sp < 0.6) continue; const rx = V[o] - ax, rz = V[o + 1] - az; if (rx * rx + rz * rz > 6400) continue
+      const sp = hypot2(V[o + 5], V[o + 6]); if (sp < 0.6) continue; const rx = V[o] - ax, rz = V[o + 1] - az; if (rx * rx + rz * rz > 6400) continue
       const den = V[o + 5] * -uz + V[o + 6] * ux; if (Math.abs(den) < 0.3) continue // runs along our way
       const tv = -(rx * -uz + rz * ux) / den, along = (rx + V[o + 5] * tv) * ux + (rz + V[o + 6] * tv) * uz, half = V[o + 3] / sp; if (tv < -half || along < -1.6 || along > L + 1.6) continue
       if (Math.abs(along) < V[o + 4] + 0.45 && tv < 3.5) this.inWay = true; const tp = along / v, wide = (V[o + 4] + 0.5) / v, m = Math.abs(tv - tp) - half - wide; if (tv > tp + 3) continue; if (m < best) best = m
@@ -226,15 +227,15 @@ export class Crowd {
   }
   /** Does this end of a road lie on the border of the map? Then the way out goes to `way2`. */
   private outward(e: SimWorld['edges'][number], end: number) {
-    if (!((this.w.nodes[end ? e.b : e.a]?.[3] ?? 0) & 8)) return false; const p = e.pts, a = end ? p.length - 1 : 0, d = end ? -1 : 1; let j = a + d; while (j + d >= 0 && j + d < p.length && Math.hypot(p[j][0] - p[a][0], p[j][2] - p[a][2]) < 6) j += d
-    const x = p[a][0] - p[j][0], z = p[a][2] - p[j][2], L = Math.hypot(x, z); if (L < 1e-3) return false; this.way2[0] = x / L; this.way2[1] = z / L; return true
+    if (!((this.w.nodes[end ? e.b : e.a]?.[3] ?? 0) & 8)) return false; const p = e.pts, a = end ? p.length - 1 : 0, d = end ? -1 : 1; let j = a + d; while (j + d >= 0 && j + d < p.length && hypot2(p[j][0] - p[a][0], p[j][2] - p[a][2]) < 6) j += d
+    const x = p[a][0] - p[j][0], z = p[a][2] - p[j][2], L = hypot2(x, z); if (L < 1e-3) return false; this.way2[0] = x / L; this.way2[1] = z / L; return true
   }
   /** The road leaves the map: straight on, over the border. `population` takes them away out there. */
   private walkOff(i: number, s: Strip, end: number) { if (!this.outward(this.w.edges[s.edge], end)) return false; const far = 80 + Math.max(0, -beyond(this.x[i], this.z[i])); this.path(i, 4); this.way(i, this.x[i] + this.way2[0] * far, this.z[i] + this.way2[1] * far, 0); return true }
   /** Somebody comes in over the border on this road, from 5 to 50 m outside; in plain view only from far out. */
   private walkIn(r: Rider, s: Strip, end: number) {
     const e = this.net.point(s, end ? s.s1 : s.s0, 0, this.p), X = e.x, Z = e.z, Y = e.y, ux = this.way2[0], uz = this.way2[1], out = this.between(5, 50), k = out - beyond(X, Z), x = X + ux * k, z = Z + uz * k; if (!e.kind || beyond(x, z) < 5) return 0
-    const dx = x - r.cx, dz = z - r.cz, d = Math.hypot(dx, dz); if (d > this.R || d < 6 || this.fill <= 0 && out < 25 && d < 88 && !(dx * r.fx + dz * r.fz < d * 0.1 && d > 22) || this.crowded(x, z, 1.1)) return 0
+    const dx = x - r.cx, dz = z - r.cz, d = hypot2(dx, dz); if (d > this.R || d < 6 || this.fill <= 0 && out < 25 && d < 88 && !(dx * r.fx + dz * r.fz < d * 0.1 && d > 22) || this.crowded(x, z, 1.1)) return 0
     const n = this.group(x, z, Y, this.placeOf(s), s.id, end ? s.s1 : s.s0, this.fill > 0 ? 99 : 1.2), l = this.led; if (!n) return 0; const h = Math.atan2(-ux, uz)
     for (let j = 0; j < this.max; j++) if (this.st[j] && this.lead[j] === l) { this.y[j] = Y; this.h[j] = h; const v = this.pace[j] * 0.9; this.vx[j] = -ux * v; this.vz[j] = -uz * v } this.path(l, 0); this.way(l, X, Z, 0); this.enter(l, s.id, end); return n
   }
@@ -242,15 +243,15 @@ export class Crowd {
   private placeOf(s: Strip) { let place = 0, sum = 0; for (let k = 0; k < PLACES; k++) { const w = s.inf![k] * RATE[k] * busy(k, this.hour); sum += w; if (this.rnd() * sum < w) place = k } return place }
   /** Walks round a corner on to the end of another strip. */
   private goTo(i: number, id: number, end: number) {
-    const t = this.net.get(id); if (!t) return false; const q = this.net.point(t, end ? t.s1 : t.s0, 0, this.q), d = Math.hypot(q.x - this.x[i], q.z - this.z[i]); if (d > 30) return false
+    const t = this.net.get(id); if (!t) return false; const q = this.net.point(t, end ? t.s1 : t.s0, 0, this.q), d = hypot2(q.x - this.x[i], q.z - this.z[i]); if (d > 30) return false
     let road = 0; for (let k = 1; k < 8; k++) if (isRoad(this.w.surf(this.x[i] + (q.x - this.x[i]) * k / 8, this.z[i] + (q.z - this.z[i]) * k / 8))) road += d / 8
     this.path(i, 0); if (road > 2.5) this.way(i, this.x[i], this.z[i], 1); this.way(i, q.x, q.z, 0); this.enter(i, id, end); if (road > 2.5) this.arrive(i); return true
   }
   /** Crosses the mouth of this road to its other side. */
   private toSide(i: number, id: number, end: number) {
-    const t = this.net.get(id); if (!t) return false; const q = this.net.point(t, end ? t.s1 : t.s0, 0, this.q); if (Math.hypot(q.x - this.x[i], q.z - this.z[i]) > 24) return false
+    const t = this.net.get(id); if (!t) return false; const q = this.net.point(t, end ? t.s1 : t.s0, 0, this.q); if (hypot2(q.x - this.x[i], q.z - this.z[i]) > 24) return false
     this.path(i, 0); this.way(i, this.x[i], this.z[i], 1); this.way(i, q.x, q.z, 0); this.enter(i, id, end)
-    const l = this.net.link(id, end as 0 | 1); if (l.round >= 0 && this.rnd() < 0.85) { const u = this.net.get(l.round); if (u) { const w = this.net.point(u, l.roundEnd ? u.s1 : u.s0, 0, this.q); if (Math.hypot(w.x - q.x, w.z - q.z) < 25) { this.way(i, w.x, w.z, 0); this.enter(i, l.round, l.roundEnd) } } }
+    const l = this.net.link(id, end as 0 | 1); if (l.round >= 0 && this.rnd() < 0.85) { const u = this.net.get(l.round); if (u) { const w = this.net.point(u, l.roundEnd ? u.s1 : u.s0, 0, this.q); if (hypot2(w.x - q.x, w.z - q.z) < 25) { this.way(i, w.x, w.z, 0); this.enter(i, l.round, l.roundEnd) } } }
     this.arrive(i); return true
   }
   private crossHere(i: number, s: Strip) {
@@ -286,7 +287,7 @@ export class Crowd {
   private backToStrip(i: number) {
     if (this.floor[i] === this.floor[i]) { this.gone(i, 0.45); return }
     this.leaveSlot(i); let id = this.strip[i]; const s0 = id >= 0 ? this.net.get(id) : null; if (!s0) { id = this.stripAt(this.x[i], this.z[i], 40); if (id < 0) { this.gone(i, 0.5); return } this.s[i] = this.foundS; this.strip[i] = id }
-    const s = this.net.get(id)!, p = this.net.point(s, this.s[i], 0, this.q), d = Math.hypot(p.x - this.x[i], p.z - this.z[i]); if (d < 2.5) { this.st[i] = ST.WALK; this.dir[i] = this.rnd() < 0.5 ? 1 : -1; this.lane(i, s); this.face[i] = NaN; return }
+    const s = this.net.get(id)!, p = this.net.point(s, this.s[i], 0, this.q), d = hypot2(p.x - this.x[i], p.z - this.z[i]); if (d < 2.5) { this.st[i] = ST.WALK; this.dir[i] = this.rnd() < 0.5 ? 1 : -1; this.lane(i, s); this.face[i] = NaN; return }
     this.path(i, 0); this.way(i, p.x, p.z, 0); this.toStrip[i] = id; this.toS[i] = this.s[i]; this.toEnd[i] = 2
   }
   /** Things a walker may take into their head. */
@@ -296,7 +297,7 @@ export class Crowd {
     if (r < 0.018 && !s.elevated) { if (this.crossHere(i, s)) return }
     else if (r < 0.030 && this.road[i] < 0.3 && this.rain < 0.2) { this.stop(i, s.elevated || (s.inf?.[PLACE.LAKE] ?? 0) > 0.5 ? (this.rnd() < 0.7 ? ACT.SELFIE : ACT.LEAN) : this.size[i] > 1 ? ACT.CIRCLE : this.rnd() < 0.6 ? ACT.PHONE : ACT.CALL, this.between(6, 26)); return }
     else if (r < 0.085) { const a = this.freeAnchor(i, 28); if (a >= 0 && this.goAnchor(i, a)) return }
-    else if (r < 0.12) for (let k = 0; k < this.doors.length; k++) { const d = this.doors[k]; if (Math.hypot(d.x - this.x[i], d.z - this.z[i]) < 22 && this.rnd() < d.w) { this.path(i, 2); this.way(i, d.x, d.z, 0); return } }
+    else if (r < 0.12) for (let k = 0; k < this.doors.length; k++) { const d = this.doors[k]; if (hypot2(d.x - this.x[i], d.z - this.z[i]) < 22 && this.rnd() < d.w) { this.path(i, 2); this.way(i, d.x, d.z, 0); return } }
     if (this.size[i] === 1 && ro !== ROLE.ELDER) { if (this.gear[i] & GEAR.PHONE) { if (r > 0.9) this.gear[i] &= ~GEAR.PHONE } else if (r > 0.985) this.gear[i] |= GEAR.PHONE }
   }
   /** Stops where one is, off the walking line. */
@@ -314,7 +315,7 @@ export class Crowd {
     if (A && !A.on) { this.gone(i, 0.3); return }
     if (A && act === ACT.SWEEP) { // a few strokes, then a step further along the kerb; home when the morning is over
       this.hold[i] -= dt; if (this.hold[i] <= 0) { this.hold[i] = this.between(6, 13); if (this.hour > 9.3 || this.hour < 5) { this.leaveSlot(i); this.backToStrip(i); return }
-        const S = A.slot, h = A.h, x = S[0] + Math.sin(h) * 1.3, z = S[1] - Math.cos(h) * 1.3; if (Math.hypot(x - A.x, z - A.z) > 22 || !walkable(this.w.surf(x, z)) || this.w.push(x, A.y, z, 0.3, this.o2)) A.h = wrap(h + Math.PI); else if (this.rnd() < 0.85) { S[0] = x; S[1] = z; S[2] = wrap(h + this.between(-0.5, 0.5)); A.who[0] = -1; this.toSlot(i, a, 0); return } }
+        const S = A.slot, h = A.h, x = S[0] + Math.sin(h) * 1.3, z = S[1] - Math.cos(h) * 1.3; if (hypot2(x - A.x, z - A.z) > 22 || !walkable(this.w.surf(x, z)) || this.w.push(x, A.y, z, 0.3, this.o2)) A.h = wrap(h + Math.PI); else if (this.rnd() < 0.85) { S[0] = x; S[1] = z; S[2] = wrap(h + this.between(-0.5, 0.5)); A.who[0] = -1; this.toSlot(i, a, 0); return } }
     }
     if (A && act === ACT.MILK) { // bend down, then on foot to the other end: full one way, empty the other
       this.hold[i] -= dt; if (this.hold[i] <= 0) { const q = 1 - this.slot[i]; A.who[this.slot[i]] = -1; if (q) this.gear[i] |= GEAR.CRATE; else this.gear[i] &= ~GEAR.CRATE; this.toSlot(i, a, q); this.hold[i] = this.between(1.5, 2.4); return }
@@ -322,7 +323,7 @@ export class Crowd {
     if (A && act === ACT.QUEUE) { // one after the other: the first goes in, the others move up
       const q = this.slot[i], up = this.ahead(A, q); this.hold[i] -= dt; if (up < 0) { if (this.hold[i] <= 0) { let n = 0; for (let e = 0; e < A.cap; e++) if (A.who[e] >= 0) n++; if (n <= (A.need ?? 0) * 0.5 && this.pd[i] < 75) { this.hold[i] = this.between(5, 12); return } /* a short queue moves slowly, so that it does not melt away before one's eyes */ this.leaveSlot(i); this.path(i, 2); this.way(i, A.slot[A.cap * 4], A.slot[A.cap * 4 + 1], 0); return } } else if (A.who[up] < 0 && this.hold[i] <= 0) { A.who[q] = -1; this.toSlot(i, a, up); this.hold[i] = this.between(3.5, 8); return }
     }
-    if (A && A.bus && (act === ACT.BUS || act === ACT.SIT) && A.busAt > 0) { const b = A.bus; if (this.time >= this.nextDo[i]) { this.nextDo[i] = this.time + 1.5; this.look(i, b.x, b.z, 1.6, 0); if (act === ACT.BUS) this.want[i] = CLIP.IDLE } if (b.off < 2 && A.busAt > Math.hypot(b.x - this.x[i], b.z - this.z[i]) / 1.1 + 2.5 && this.rnd() < dt * 0.45) { this.into(i, b.x, b.z, b.ix, b.iz, 0.6); return } }
+    if (A && A.bus && (act === ACT.BUS || act === ACT.SIT) && A.busAt > 0) { const b = A.bus; if (this.time >= this.nextDo[i]) { this.nextDo[i] = this.time + 1.5; this.look(i, b.x, b.z, 1.6, 0); if (act === ACT.BUS) this.want[i] = CLIP.IDLE } if (b.off < 2 && A.busAt > hypot2(b.x - this.x[i], b.z - this.z[i]) / 1.1 + 2.5 && this.rnd() < dt * 0.45) { this.into(i, b.x, b.z, b.ix, b.iz, 0.6); return } }
     if (A) this.face[i] = A.slot[this.slot[i] * 4 + 2]
     if (A && act === ACT.VENDOR && A.sells) this.trade(i, A, dt)
     else if (this.time >= this.nextDo[i]) { this.nextDo[i] = this.time + this.between(3.5, 9); this.want[i] = this.pose(i, act) }
@@ -386,12 +387,12 @@ export class Crowd {
       if (ls === ST.AT && this.time >= this.nextDo[i]) { this.nextDo[i] = this.time + this.between(3, 7); this.want[i] = act === ACT.LEAN ? CLIP.LEAN : this.rnd() < 0.3 ? CLIP.WAVE : CLIP.IDLE }
       if (ls !== ST.AT && this.lookFor[i] <= 0 && this.pd[i] < 40 && this.rnd() < dt * 0.4) { const j = this.speaker(l); if (j !== i && j >= 0) this.look(i, this.x[j], this.z[j], this.between(0.8, 2), 0) }
     }
-    const dx = tx - x, dz = tz - z, d = Math.hypot(dx, dz), still = ls === ST.AT || ls === ST.WAIT; if (this.nVeh && !still && d > 0.3) { // on the road everyone minds the cars for themselves
-      const o = l * 18 + this.wi[l] * 3, led = ls === ST.PATH && this.wi[l] > 0 && this.wp[o - 1] === 1, ax = led ? this.wp[o] - this.x[l] : dx, az = led ? this.wp[o + 1] - this.z[l] : dz, L = Math.hypot(ax, az) || 1, ux = ax / L, uz = az / L, on = isRoad(this.w.surf(x, z))
+    const dx = tx - x, dz = tz - z, d = hypot2(dx, dz), still = ls === ST.AT || ls === ST.WAIT; if (this.nVeh && !still && d > 0.3) { // on the road everyone minds the cars for themselves
+      const o = l * 18 + this.wi[l] * 3, led = ls === ST.PATH && this.wi[l] > 0 && this.wp[o - 1] === 1, ax = led ? this.wp[o] - this.x[l] : dx, az = led ? this.wp[o + 1] - this.z[l] : dz, L = hypot2(ax, az) || 1, ux = ax / L, uz = az / L, on = isRoad(this.w.surf(x, z))
       if (on || isRoad(this.w.surf(x + ux * 0.9, z + uz * 0.9))) { const g = this.gap(i, x, z, x + ux * 9, z + uz * 9, 1.5); if (on && this.inWay) { this.gx[i] = ux * 3.3; this.gz[i] = uz * 3.3; this.hurry[i] = 0.6; return } if (g < 0.2) { this.gx[i] = this.gz[i] = 0; if (d > 25) { this.lead[i] = i; this.size[i] = 1; this.rank[i] = 0; this.backToStrip(i) } return } }
     }
     let gx = (still ? 0 : this.vx[l]) + dx * 1.5, gz = (still ? 0 : this.vz[l]) + dz * 1.5; if (still && d < 0.16) gx = gz = 0
-    const lim = Math.max(1.1, Math.hypot(this.vx[l], this.vz[l]) * 1.45), L = Math.hypot(gx, gz); if (L > lim) { gx *= lim / L; gz *= lim / L } if (still && d > 0.6) this.face[i] = NaN
+    const lim = Math.max(1.1, hypot2(this.vx[l], this.vz[l]) * 1.45), L = hypot2(gx, gz); if (L > lim) { gx *= lim / L; gz *= lim / L } if (still && d > 0.6) this.face[i] = NaN
     this.gx[i] = gx; this.gz[i] = gz; if (d > 25) { this.lead[i] = i; this.size[i] = 1; this.rank[i] = 0; this.backToStrip(i) }
   }
   private green(x: number, z: number) { return !!(this.w.soft?.(x, z) || this.w.bush?.(x, z)) }
@@ -406,7 +407,7 @@ export class Crowd {
   private o4 = new Float32Array(2); private o5 = new Float32Array(2)
   /** Where the clips WALK_LEAD and WALK_HAND hold the hand: metres to the right and back of the feet. Set by the drawing with the body; NaN: no such clip or no small child. */ palm = new Float32Array(MAXP * 2).fill(NaN)
   /** who leads this child, -1: nobody */ held = new Int16Array(MAXP).fill(-1); /** 1 while the hands are joined; for the grown-up too */ grasp = new Uint8Array(MAXP); private late = new Float32Array(MAXP); private offX = new Float32Array(MAXP); private offZ = new Float32Array(MAXP)
-  private canLead(i: number, p: number) { const v = Math.hypot(this.vx[p], this.vz[p]), s = this.st[p]; return (s === ST.WALK || s === ST.PATH) && this.st[i] === ST.FOLLOW && v > 0.4 && v < 1.7 && this.palm[i * 2] === this.palm[i * 2] && this.palm[p * 2] === this.palm[p * 2] && !(this.gear[p] & (GEAR.PHONE | GEAR.UMBRELLA | GEAR.CRATE)) && !(this.gear[i] & GEAR.UMBRELLA) && this.hand[p] <= 0 && this.time >= this.late[i] }
+  private canLead(i: number, p: number) { const v = hypot2(this.vx[p], this.vz[p]), s = this.st[p]; return (s === ST.WALK || s === ST.PATH) && this.st[i] === ST.FOLLOW && v > 0.4 && v < 1.7 && this.palm[i * 2] === this.palm[i * 2] && this.palm[p * 2] === this.palm[p * 2] && !(this.gear[p] & (GEAR.PHONE | GEAR.UMBRELLA | GEAR.CRATE)) && !(this.gear[i] & GEAR.UMBRELLA) && this.hand[p] <= 0 && this.time >= this.late[i] }
   /** Where child i stands when its hand is in the hand of p, in o5. */
   private meet(i: number, p: number) { const C = Math.cos(this.h[p]), S = Math.sin(this.h[p]), a = this.palm[p * 2] - this.palm[i * 2], b = this.palm[p * 2 + 1] - this.palm[i * 2 + 1]; this.o5[0] = this.x[p] + C * a - S * b; this.o5[1] = this.z[p] + S * a + C * b }
   /** Small children walk at the hand of whoever leads them: once beside each other they join hands, and let go when one stops, dodges or finds no room. */
@@ -420,7 +421,7 @@ export class Crowd {
   }
   /** Bodies are solid to each other: a velocity never carries anybody closer than 0.62 m to a stranger or 0.54 m to a friend, and whoever stands closer is let out softly. Who has stood jammed for a while may squeeze past. */
   private apart(i: number, vx: number, vz: number, dt: number) {
-    const x = this.x[i], z = this.z[i], y = this.y[i], cx = Math.floor(x / HC), cz = Math.floor(z / HC), mine = this.lead[i], still = this.st[i] === ST.AT, v0 = Math.max(1.1, Math.hypot(vx, vz)), tight = Math.min(0.16, this.t2[i] * 0.08)
+    const x = this.x[i], z = this.z[i], y = this.y[i], cx = Math.floor(x / HC), cz = Math.floor(z / HC), mine = this.lead[i], still = this.st[i] === ST.AT, v0 = Math.max(1.1, hypot2(vx, vz)), tight = Math.min(0.16, this.t2[i] * 0.08)
     for (let pass = 0; pass < 2; pass++) { let any = false
       for (let a = cx - 1; a <= cx + 1; a++) for (let b = cz - 1; b <= cz + 1; b++) for (let j = this.head[this.key(a, b)]; j >= 0; j = this.nextIn[j]) {
         if (j === i || !this.st[j] || this.held[i] === j || this.held[j] === i) continue; const dx = x - this.x[j], dz = z - this.z[j], d2 = dx * dx + dz * dz; if (d2 > 0.9 || Math.abs(y - this.y[j]) > 1) continue
@@ -430,7 +431,7 @@ export class Crowd {
       }
       if (!any) break
     }
-    const v = Math.hypot(vx, vz), k = v > v0 ? v0 / v : 1; this.o4[0] = vx * k; this.o4[1] = vz * k
+    const v = hypot2(vx, vz), k = v > v0 ? v0 / v : 1; this.o4[0] = vx * k; this.o4[1] = vz * k
   }
   private speaker(l: number) { const n = this.size[l], k = Math.floor(this.time / 4.5 + l * 0.61) % n; if (!k) return l; for (let j = 0; j < this.max; j++) if (this.st[j] && this.lead[j] === l && this.rank[j] === k) return j; return l }
 
@@ -439,16 +440,16 @@ export class Crowd {
   private threat(i: number, r: Rider, dt: number) {
     if (this.lookMe[i] && this.lookFor[i] > 0) { this.lookX[i] = r.x; this.lookZ[i] = r.z }
     this.calm[i] -= dt; const st = this.st[i]; if (st === ST.FALL) return
-    const dx = this.x[i] - r.x, dz = this.z[i] - r.z, d = this.pd[i], v = Math.hypot(r.vx, r.vz)
+    const dx = this.x[i] - r.x, dz = this.z[i] - r.z, d = this.pd[i], v = hypot2(r.vx, r.vz)
     if (r.foot) { // two people: they bump shoulders, and only somebody who runs into them makes them stumble
       if (d < 0.46 && Math.abs(this.y[i] - r.y) < 1.5) { const k = (0.46 - d) / (d || 1); this.x[i] += dx * k; this.z[i] += dz * k; const rel = ((r.vx - this.vx[i]) * dx + (r.vz - this.vz[i]) * dz) / (d || 1); if (rel > 3.4 && this.calm[i] < 0.6 && !this.child[i]) { this.knock(i, r, 2, 1); return } }
     } else if (d < 0.95 && Math.abs(this.y[i] - r.y) < 1.5) { // touching the bike
       const hx = Math.sin(r.heading), hz = -Math.cos(r.heading), al = dx * hx + dz * hz, si = -dx * hz + dz * hx
-      if (Math.abs(al) < 0.98 && Math.abs(si) < 0.52) { const k = Math.sign(si || 1) * (0.52 - Math.abs(si)); this.x[i] += -hz * k; this.z[i] += hx * k; const rel = Math.hypot(r.vx - this.vx[i], r.vz - this.vz[i]); if (rel > 1.4 && this.calm[i] < 0.6) { this.knock(i, r, rel, Math.sign(si || 1)); return } }
+      if (Math.abs(al) < 0.98 && Math.abs(si) < 0.52) { const k = Math.sign(si || 1) * (0.52 - Math.abs(si)); this.x[i] += -hz * k; this.z[i] += hx * k; const rel = hypot2(r.vx - this.vx[i], r.vz - this.vz[i]); if (rel > 1.4 && this.calm[i] < 0.6) { this.knock(i, r, rel, Math.sign(si || 1)); return } }
     }
     if (v < (r.foot ? 3.2 : 1.4) || this.calm[i] > 0 || st === ST.ROW) return
     const rx = r.vx - this.vx[i], rz = r.vz - this.vz[i], rr = rx * rx + rz * rz, tc = (dx * rx + dz * rz) / rr; if (tc < 0 || tc > 2.2) return
-    const mx = dx - rx * tc, mz = dz - rz * tc, miss = Math.hypot(mx, mz), pathRide = this.onPath > 0.3
+    const mx = dx - rx * tc, mz = dz - rz * tc, miss = hypot2(mx, mz), pathRide = this.onPath > 0.3
     if (miss < 0.95 && tc < (pathRide ? 1.5 : 1.05) + this.mood[i] * 0.35) this.dodge(i, r, tc, mx, mz, miss)
     else if (miss < 1.5 && tc < 0.3 && v > 4.5) { this.calm[i] = 5; this.look(i, r.x, r.z, 2.2, 1); if (st !== ST.DODGE && st !== ST.SCATTER) { this.begin(i); this.st[i] = ST.DODGE; this.t[i] = 0.55; const m = miss || 1; this.vx[i] += mx / m * 0.9; this.vz[i] += mz / m * 0.9; this.gx[i] = mx / m * 0.35; this.gz[i] = mz / m * 0.35; this.play(i, CLIP.JUMP_BACK, 0.12, true); this.dodges++ } if (this.rnd() < 0.45) this.say(i, SAY.NEAR) }
     else if (pathRide && miss < 1.7 && tc < 1.6 && d < 14) this.scatter(i, r, dx, dz)
@@ -457,16 +458,16 @@ export class Crowd {
   private onPath = 0
   private begin(i: number) { const s = this.st[i]; if (s !== ST.DODGE && s !== ST.SCATTER && s !== ST.FALL) this.prev[i] = s }
   private dodge(i: number, r: Rider, tc: number, mx: number, mz: number, miss: number) {
-    this.begin(i); this.dodges++; this.calm[i] = 1.6; const v = Math.hypot(r.vx, r.vz) || 1; let sx: number, sz: number
+    this.begin(i); this.dodges++; this.calm[i] = 1.6; const v = hypot2(r.vx, r.vz) || 1; let sx: number, sz: number
     if (miss > 0.1) { sx = mx / miss; sz = mz / miss } else { const k = i & 1 ? 1 : -1; sx = -r.vz / v * k; sz = r.vx / v * k }
     if (isRoad(this.w.surf(this.x[i], this.z[i])) && !isRoad(this.w.surf(this.x[i] - sx * 1.6, this.z[i] - sz * 1.6)) && isRoad(this.w.surf(this.x[i] + sx * 1.6, this.z[i] + sz * 1.6)) && tc > 0.6) { sx = -sx; sz = -sz }
     this.look(i, r.x, r.z, 2.6, 1); const need = 1.25 - miss
     if (tc < 0.7) { this.st[i] = ST.DODGE; this.t[i] = 0.75; const k = Math.min(3.2, need / 0.32); this.gx[i] = sx * k; this.gz[i] = sz * k; this.vx[i] = sx * k; this.vz[i] = sz * k; this.face[i] = Math.atan2(-sx - r.vx / v * 0.8, sz + r.vz / v * 0.8); this.play(i, CLIP.JUMP_BACK, 0.09, true); if (this.rnd() < 0.7) this.say(i, SAY.NEAR) }
     else { this.st[i] = ST.SCATTER; this.t[i] = Math.min(0.9, need / 1.6 + 0.2); const k = Math.min(2.4, need / Math.max(0.35, tc - 0.3)); this.gx[i] = sx * k; this.gz[i] = sz * k; this.face[i] = NaN; if (this.rnd() < 0.2) this.say(i, SAY.NEAR) }
   }
-  private scatter(i: number, r: Rider, dx: number, dz: number) { this.begin(i); this.st[i] = ST.SCATTER; this.calm[i] = 2.5; this.t[i] = this.between(0.7, 1.3); const v = Math.hypot(r.vx, r.vz) || 1, ux = r.vx / v, uz = r.vz / v, side = Math.sign(-dx * uz + dz * ux || (i & 1 ? 1 : -1)); this.gx[i] = (-uz * side + ux * 0.25) * 2.4; this.gz[i] = (ux * side + uz * 0.25) * 2.4; this.face[i] = NaN; if (this.rnd() < 0.3) this.say(i, SAY.FOOTPATH) }
+  private scatter(i: number, r: Rider, dx: number, dz: number) { this.begin(i); this.st[i] = ST.SCATTER; this.calm[i] = 2.5; this.t[i] = this.between(0.7, 1.3); const v = hypot2(r.vx, r.vz) || 1, ux = r.vx / v, uz = r.vz / v, side = Math.sign(-dx * uz + dz * ux || (i & 1 ? 1 : -1)); this.gx[i] = (-uz * side + ux * 0.25) * 2.4; this.gz[i] = (ux * side + uz * 0.25) * 2.4; this.face[i] = NaN; if (this.rnd() < 0.3) this.say(i, SAY.FOOTPATH) }
   private knock(i: number, r: Rider, rel: number, side: number) {
-    if (rel > 5 && !r.foot && this.body) { const vx = r.vx - this.vx[i], vz = r.vz - this.vz[i], hx = Math.sin(r.heading), hz = -Math.cos(r.heading), ax = vx / rel - hz * side * .35, az = vz / rel + hx * side * .35, l = Math.hypot(ax, az) || 1; if (this.fling(i, { x: this.x[i] - ax / l * .15 + hz * side * .1, y: this.y[i] + .62, z: this.z[i] - az / l * .15 - hx * side * .1, dx: ax / l, dy: .12, dz: az / l, power: Math.min(2.4, rel * .19) })) { this.say(i, SAY.HIT); this.struck?.(i, rel); return } }
+    if (rel > 5 && !r.foot && this.body) { const vx = r.vx - this.vx[i], vz = r.vz - this.vz[i], hx = Math.sin(r.heading), hz = -Math.cos(r.heading), ax = vx / rel - hz * side * .35, az = vz / rel + hx * side * .35, l = hypot2(ax, az) || 1; if (this.fling(i, { x: this.x[i] - ax / l * .15 + hz * side * .1, y: this.y[i] + .62, z: this.z[i] - az / l * .15 - hx * side * .1, dx: ax / l, dy: .12, dz: az / l, power: Math.min(2.4, rel * .19) })) { this.say(i, SAY.HIT); this.struck?.(i, rel); return } }
     this.begin(i); this.hits++; this.leaveSlot(i); this.calm[i] = 6; const v = rel || 1, k = Math.min(3.2, rel * 0.45), hx = Math.sin(r.heading), hz = -Math.cos(r.heading)
     this.vx[i] = r.vx / v * k - hz * side * 0.9; this.vz[i] = r.vz / v * k + hx * side * 0.9; this.face[i] = Math.atan2(this.vx[i], -this.vz[i]); this.st[i] = ST.FALL; this.t2[i] = 0; this.say(i, SAY.HIT)
     if (rel > 2.6) this.struck?.(i, rel)
@@ -491,12 +492,12 @@ export class Crowd {
   /** Somebody new at a place, in state ROW: a driver who gets out. -1 if there is no room. */
   enlist(x: number, y: number, z: number, h: number, role: number, fem: number) {
     let i = this.slotFree(); if (i < 0) { let far = 30; for (let k = 0; k < this.max; k++) if (this.st[k] === ST.WALK && this.lead[k] === k && this.size[k] === 1 && this.pd[k] > far) { far = this.pd[k]; i = k } if (i < 0) return -1; this.free(i) }
-    this.make(i, x, y, z, role, fem, 5); this.gear[i] = 0; this.h[i] = wrap(h); this.st[i] = ST.ROW; this.enrolled[i] = 1; this.dazed[i] = 0; this.pace[i] = 1.5; this.think[i] = 0; this.pd[i] = Math.hypot(x - this.lx, z - this.lz); return i
+    this.make(i, x, y, z, role, fem, 5); this.gear[i] = 0; this.h[i] = wrap(h); this.st[i] = ST.ROW; this.enrolled[i] = 1; this.dazed[i] = 0; this.pace[i] = 1.5; this.think[i] = 0; this.pd[i] = hypot2(x - this.lx, z - this.lz); return i
   }
   /** Back to being one of the crowd. */
   amble(i: number) { this.enrolled[i] = 0; this.strip[i] = this.stripAt(this.x[i], this.z[i], 40); if (this.strip[i] < 0) { this.st[i] = ST.WALK; this.gone(i, 1) } else { this.st[i] = ST.WALK; this.backToStrip(i) } }
   /** Runs from a place for so many seconds. */
-  private run(i: number, x: number, z: number, secs: number) { this.begin(i); this.st[i] = ST.SCATTER; this.t[i] = secs; this.calm[i] = secs; const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz) || 1, a = Math.atan2(dx, -dz) + this.between(-0.5, 0.5), v = 3.2 * (1 - .5 * this.hurt[i] ** 2); void d; this.gx[i] = Math.sin(a) * v; this.gz[i] = -Math.cos(a) * v; this.face[i] = NaN }
+  private run(i: number, x: number, z: number, secs: number) { this.begin(i); this.st[i] = ST.SCATTER; this.t[i] = secs; this.calm[i] = secs; const dx = this.x[i] - x, dz = this.z[i] - z, d = hypot2(dx, dz) || 1, a = Math.atan2(dx, -dz) + this.between(-0.5, 0.5), v = 3.2 * (1 - .5 * this.hurt[i] ** 2); void d; this.gx[i] = Math.sin(a) * v; this.gz[i] = -Math.cos(a) * v; this.face[i] = NaN }
   /** The bat or a fist meets person i on its way (dx, dz): staggers, or goes down for some seconds. Never a child, and nobody who lies already. */
   strike(i: number, dx: number, dz: number, down: boolean) {
     const st = this.st[i]; if (!st || this.child[i] || this.role[i] === ROLE.CHILD || st === ST.FALL && this.act[i] !== 4) return false; this.begin(i); this.hits++; this.leaveSlot(i); this.calm[i] = 6; this.reels[i] = 0; const k = down ? 1.9 : 1.3
@@ -507,12 +508,12 @@ export class Crowd {
     if (!this.strike(i, dx, dz, false)) return false; this.reels[i] = 1; this.vx[i] = dx * v; this.vz[i] = dz * v; this.face[i] = Math.atan2(-dx, dz); this.h[i] = wrap(this.h[i] + wrap(this.face[i] - this.h[i]) * .6); this.t[i] = .62; if (this.ca[i] !== clip) this.play(i, clip, .07, true); return true
   }
   /** Somebody lashes out: whoever is near runs, whoever is further off looks. */
-  scare(x: number, z: number, reach: number, not = -1) { for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || i === not || st === ST.FALL || st === ST.ROW || this.act[i] === ACT.SIT && st === ST.AT) continue; const d = Math.hypot(this.x[i] - x, this.z[i] - z); if (d < reach && st !== ST.SCATTER && this.floor[i] !== this.floor[i]) this.run(i, x, z, this.between(1.6, 3.2)); else if (d < reach * 3) this.look(i, x, z, this.between(2, 5), 0) } }
+  scare(x: number, z: number, reach: number, not = -1) { for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || i === not || st === ST.FALL || st === ST.ROW || this.act[i] === ACT.SIT && st === ST.AT) continue; const d = hypot2(this.x[i] - x, this.z[i] - z); if (d < reach && st !== ST.SCATTER && this.floor[i] !== this.floor[i]) this.run(i, x, z, this.between(1.6, 3.2)); else if (d < reach * 3) this.look(i, x, z, this.between(2, 5), 0) } }
   /** Horn or bell: heads turn; those on the road in front move over. */
   horn(x: number, z: number, heading: number, mine: boolean, reach: number) {
     const hx = Math.sin(heading), hz = -Math.cos(heading)
     for (let i = 0; i < this.max; i++) {
-      const st = this.st[i]; if (!st || st === ST.FALL) continue; const dx = this.x[i] - x, dz = this.z[i] - z, d = Math.hypot(dx, dz); if (d > reach) continue; const ahead = (dx * hx + dz * hz) / (d || 1)
+      const st = this.st[i]; if (!st || st === ST.FALL) continue; const dx = this.x[i] - x, dz = this.z[i] - z, d = hypot2(dx, dz); if (d > reach) continue; const ahead = (dx * hx + dz * hz) / (d || 1)
       if (this.rnd() < (mine ? (ahead > 0.3 ? 0.85 : 0.45) : 0.18)) { this.lookIn[i] = this.between(0.12, 0.5); this.look(i, x, z, this.between(1.4, 3), mine ? 1 : 0) }
       if (!mine || ahead < 0.55 || d > 24) continue
       if (st === ST.WALK) { this.asideT[i] = this.between(3, 5); this.roadT[i] = 0; this.nextDo[i] = this.time + 5 } else if (st === ST.PATH && this.wi[i] > 0) this.hurry[i] = 1
@@ -522,22 +523,22 @@ export class Crowd {
   /** The rider lies on the road: the two nearest go and help, others stop and stare. */
   private fell(r: Rider) {
     // a fallen bike slides on: who is near counts from where it will come to rest (about 5 m/s2 of rubbing). guess: the 5
-    const V = Math.hypot(r.vx, r.vz), on = Math.min(9, V * V / 10) / (V || 1), X = r.x + r.vx * on, Z = r.z + r.vz * on, L = this.passed; L.fill(0); let a = -1, b = -1
-    for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || st === ST.FALL || this.floor[i] === this.floor[i] || this.child[i] || this.role[i] === ROLE.VENDOR && this.pd[i] > 12) { L[i] = 1; continue } if (Math.hypot(this.x[i] - r.x, this.z[i] - r.z) < 25) this.look(i, r.x, r.z, this.between(4, 9), 1) }
+    const V = hypot2(r.vx, r.vz), on = Math.min(9, V * V / 10) / (V || 1), X = r.x + r.vx * on, Z = r.z + r.vz * on, L = this.passed; L.fill(0); let a = -1, b = -1
+    for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || st === ST.FALL || this.floor[i] === this.floor[i] || this.child[i] || this.role[i] === ROLE.VENDOR && this.pd[i] > 12) { L[i] = 1; continue } if (hypot2(this.x[i] - r.x, this.z[i] - r.z) < 25) this.look(i, r.x, r.z, this.between(4, 9), 1) }
     // the two nearest whose way is free of rails and walls; if everybody stands behind one, the two nearest all the same
-    for (const strict of [true, false]) for (let k = 0; k < 14 && b < 0; k++) { let c = -1, dc = 32; for (let i = 0; i < this.max; i++) if (!L[i]) { const d = Math.hypot(this.x[i] - X, this.z[i] - Z); if (d < dc) { dc = d; c = i } } if (c < 0) { if (strict) for (let i = 0; i < this.max; i++) if (L[i] === 2) L[i] = 0; break } if (strict && !this.clearWay(c, X, Z)) { L[c] = 2; continue } L[c] = 1; if (a < 0) a = c; else b = c }
+    for (const strict of [true, false]) for (let k = 0; k < 14 && b < 0; k++) { let c = -1, dc = 32; for (let i = 0; i < this.max; i++) if (!L[i]) { const d = hypot2(this.x[i] - X, this.z[i] - Z); if (d < dc) { dc = d; c = i } } if (c < 0) { if (strict) for (let i = 0; i < this.max; i++) if (L[i] === 2) L[i] = 0; break } if (strict && !this.clearWay(c, X, Z)) { L[c] = 2; continue } L[c] = 1; if (a < 0) a = c; else b = c }
     for (const i of [a, b]) if (i >= 0) { this.leaveSlot(i); if (this.lead[i] === i && this.size[i] > 1) this.handOver(i); this.lead[i] = i; this.size[i] = 1; this.st[i] = ST.HELP; this.t[i] = i === a ? 0.35 : 0.8; this.aidBx[i] = 1e6; this.aidX[i] = this.aidZ[i] = 1e6; this.hold[i] = 0; this.act[i] = AID.COME; this.face[i] = NaN }
   }
   private passed = new Uint8Array(MAXP);
   /** No rail, wall or post on the straight line from a person to a point (the last metre and a half may be the bike itself). */
-  private clearWay(i: number, x: number, z: number) { const dx = x - this.x[i], dz = z - this.z[i], d = Math.hypot(dx, dz); for (let q = 0.6; q < d - 1.5; q += 0.6) if (this.w.push(this.x[i] + dx / d * q, this.y[i], this.z[i] + dz / d * q, 0.18, this.way2)) return false; return true }
+  private clearWay(i: number, x: number, z: number) { const dx = x - this.x[i], dz = z - this.z[i], d = hypot2(dx, dz); for (let q = 0.6; q < d - 1.5; q += 0.6) if (this.w.push(this.x[i] + dx / d * q, this.y[i], this.z[i] + dz / d * q, 0.18, this.way2)) return false; return true }
   private way2 = new Float32Array(2)
   /** Where a helper crouches: 0.7 m clear of the lying rider and of the machine, apart from the other helper, on ground one can stand on, not hidden behind the rider, and near where he comes from. */
   private post(i: number, r: Rider) {
-    const bx = r.bx ?? r.x, bz = r.bz ?? r.z, hx = Math.sin(r.heading), hz = -Math.cos(r.heading), y = this.y[i], cx = r.cx - bx, cz = r.cz - bz, C = Math.hypot(cx, cz) || 1; let j = -1; for (let k = 0; k < this.max; k++) if (k !== i && this.st[k] === ST.HELP) j = k
+    const bx = r.bx ?? r.x, bz = r.bz ?? r.z, hx = Math.sin(r.heading), hz = -Math.cos(r.heading), y = this.y[i], cx = r.cx - bx, cz = r.cz - bz, C = hypot2(cx, cz) || 1; let j = -1; for (let k = 0; k < this.max; k++) if (k !== i && this.st[k] === ST.HELP) j = k
     let best = 1e9; for (const R of [1.4, 1.75, 2.2]) for (let k = 0; k < 16; k++) {
-      const a = TAU * k / 16, ux = Math.sin(a), uz = -Math.cos(a), x = bx + ux * R, z = bz + uz * R; if (this.machine(x, z, r, hx, hz) < 1.15 || j >= 0 && Math.hypot(x - this.aidX[j], z - this.aidZ[j]) < 1.25 || this.w.push(x, y, z, 0.3, this.o2) || this.w.soft?.(x, z)) continue
-      const dx = x - this.x[i], dz = z - this.z[i], D = Math.hypot(dx, dz), t = Math.max(0, Math.min(1, ((bx - this.x[i]) * dx + (bz - this.z[i]) * dz) / (D * D || 1))), by = Math.hypot(this.x[i] + dx * t - bx, this.z[i] + dz * t - bz), seen = (ux * cx + uz * cz) / C; let over = 0; for (let q = 1; q < 6; q++) if (this.machine(this.x[i] + dx * q / 6, this.z[i] + dz * q / 6, r, hx, hz) < 0.9) over = 2.5
+      const a = TAU * k / 16, ux = Math.sin(a), uz = -Math.cos(a), x = bx + ux * R, z = bz + uz * R; if (this.machine(x, z, r, hx, hz) < 1.15 || j >= 0 && hypot2(x - this.aidX[j], z - this.aidZ[j]) < 1.25 || this.w.push(x, y, z, 0.3, this.o2) || this.w.soft?.(x, z)) continue
+      const dx = x - this.x[i], dz = z - this.z[i], D = hypot2(dx, dz), t = Math.max(0, Math.min(1, ((bx - this.x[i]) * dx + (bz - this.z[i]) * dz) / (D * D || 1))), by = hypot2(this.x[i] + dx * t - bx, this.z[i] + dz * t - bz), seen = (ux * cx + uz * cz) / C; let over = 0; for (let q = 1; q < 6; q++) if (this.machine(this.x[i] + dx * q / 6, this.z[i] + dz * q / 6, r, hx, hz) < 0.9) over = 2.5
       const cost = D * 0.7 + over + (R - 1.4) * 1.2 + (by < 1 ? 1.5 : 0) + (seen < -0.8 && C < 12 ? 1 : 0); if (cost < best) { best = cost; this.aidX[i] = x; this.aidZ[i] = z }
     }
     if (best > 1e8) { const a = Math.atan2(this.x[i] - bx, -(this.z[i] - bz)); this.aidX[i] = bx + Math.sin(a) * 2; this.aidZ[i] = bz - Math.cos(a) * 2 } this.aidBx[i] = bx; this.aidBz[i] = bz
@@ -545,23 +546,23 @@ export class Crowd {
     const mx = (bx + r.x) / 2 - this.x[i], mz = (bz + r.z) / 2 - this.z[i]; this.aidWay[i] = mx * (this.aidZ[i] - this.z[i]) - mz * (this.aidX[i] - this.x[i]) > 0 ? 1 : -1
   }
   /** distance to the line from wheel to wheel of the rider's machine, which lies about half a metre to one side of it or the other */
-  private machine(x: number, z: number, r: Rider, hx: number, hz: number) { const dx = x - r.x, dz = z - r.z, al = Math.max(-0.75, Math.min(0.75, dx * hx + dz * hz)); return Math.hypot(dx - hx * al, dz - hz * al) }
+  private machine(x: number, z: number, r: Rider, hx: number, hz: number) { const dx = x - r.x, dz = z - r.z, al = Math.max(-0.75, Math.min(0.75, dx * hx + dz * hz)); return hypot2(dx - hx * al, dz - hz * al) }
   private aidX = new Float32Array(MAXP); private aidZ = new Float32Array(MAXP); private aidBx = new Float32Array(MAXP); private aidBz = new Float32Array(MAXP); private aidWay = new Int8Array(MAXP)
   /** Who has started to help comes, bends down, says something and only then goes, even if the rider is up by then. Only a rider who rides off is let go. */
   private help(i: number, dt: number, r: Rider) {
-    this.t[i] -= dt; this.gx[i] = this.gz[i] = 0; const bx = r.bx ?? r.x, bz = r.bz ?? r.z, dx = bx - this.x[i], dz = bz - this.z[i], d = Math.hypot(dx, dz) || 1e-3, to = Math.atan2(dx, -dz), hx = Math.sin(r.heading), hz = -Math.cos(r.heading), moved = Math.hypot(bx - this.aidBx[i], bz - this.aidBz[i]); this.look(i, bx, bz, 1, 1)
+    this.t[i] -= dt; this.gx[i] = this.gz[i] = 0; const bx = r.bx ?? r.x, bz = r.bz ?? r.z, dx = bx - this.x[i], dz = bz - this.z[i], d = hypot2(dx, dz) || 1e-3, to = Math.atan2(dx, -dz), hx = Math.sin(r.heading), hz = -Math.cos(r.heading), moved = hypot2(bx - this.aidBx[i], bz - this.aidBz[i]); this.look(i, bx, bz, 1, 1)
     if (this.act[i] === AID.COME) {
       if (this.t[i] > 0) return; this.hold[i] += dt; if (moved > 0.35) this.post(i, r)
-      const px = this.aidX[i] - this.x[i], pz = this.aidZ[i] - this.z[i], D = Math.hypot(px, pz) || 1e-3
+      const px = this.aidX[i] - this.x[i], pz = this.aidZ[i] - this.z[i], D = hypot2(px, pz) || 1e-3
       if (D > 0.22) { // round the rider and the machine, never over them
         const v = D > 5 ? 4.2 : D > 2.2 ? 2.8 : 1.4; let gx = px / D * v, gz = pz / D * v; const al = Math.max(-0.75, Math.min(0.75, (this.x[i] - r.x) * hx + (this.z[i] - r.z) * hz))
-        for (const [ox, oz, R] of [[bx, bz, 1.3], [r.x + hx * al, r.z + hz * al, 1.05]]) { const ex = this.x[i] - ox, ez = this.z[i] - oz, e = Math.hypot(ex, ez) || 1e-3; if (e > R + 0.5) continue; const into = -(gx * ex + gz * ez) / e; if (into <= 0) continue; const k = Math.min(1, (R + 0.5 - e) / 0.5), side = this.aidWay[i]; gx += ex / e * into * k; gz += ez / e * into * k; gx += -ez / e * side * into * k * 0.9; gz += ex / e * side * into * k * 0.9 }
+        for (const [ox, oz, R] of [[bx, bz, 1.3], [r.x + hx * al, r.z + hz * al, 1.05]]) { const ex = this.x[i] - ox, ez = this.z[i] - oz, e = hypot2(ex, ez) || 1e-3; if (e > R + 0.5) continue; const into = -(gx * ex + gz * ez) / e; if (into <= 0) continue; const k = Math.min(1, (R + 0.5 - e) / 0.5), side = this.aidWay[i]; gx += ex / e * into * k; gz += ez / e * into * k; gx += -ez / e * side * into * k * 0.9; gz += ex / e * side * into * k * 0.9 }
         this.gx[i] = gx; this.gz[i] = gz; this.face[i] = NaN
       } else { this.act[i] = AID.BEND; this.t[i] = r.crash ? this.between(2.2, 3.2) : 1.4; this.say(i, SAY.HELP) }
       if (this.hold[i] < 18 && !(d > 5 && !r.crash && r.speed > 2.5)) return // a fallen bike still slides: that is not riding off
     } else {
       this.face[i] = to; this.want[i] = this.act[i] === AID.BEND ? CLIP.HELP : CLIP.TALK; if (this.act[i] === AID.BEND && this.t[i] <= 0 && !r.crash) { this.act[i] = AID.TALK; this.t[i] = this.between(1.8, 3) }
-      if (r.crash && moved > 0.9 && this.hold[i] < 18) { this.post(i, r); if (Math.hypot(this.aidX[i] - this.x[i], this.aidZ[i] - this.z[i]) > 0.7) { this.act[i] = AID.COME; this.t[i] = 0; return } } // he is thrown on, or gets up and walks to his bike
+      if (r.crash && moved > 0.9 && this.hold[i] < 18) { this.post(i, r); if (hypot2(this.aidX[i] - this.x[i], this.aidZ[i] - this.z[i]) > 0.7) { this.act[i] = AID.COME; this.t[i] = 0; return } } // he is thrown on, or gets up and walks to his bike
       if (d < 0.85) { this.gx[i] = -dx / d * 0.9; this.gz[i] = -dz / d * 0.9; this.want[i] = CLIP.IDLE }
       if ((this.act[i] === AID.BEND || this.t[i] > 0) && d < 6) return
     }
@@ -569,10 +570,10 @@ export class Crowd {
   }
   private handOver(i: number) { let l = -1; const n = this.size[i]; for (let j = 0; j < this.max; j++) if (j !== i && this.st[j] && this.lead[j] === i) { if (l < 0) { l = j; this.lead[j] = j; this.size[j] = n - 1; this.rank[j] = 0; this.st[j] = ST.WALK; this.strip[j] = this.strip[i]; this.s[j] = this.s[i]; this.dir[j] = this.dir[i]; if (this.strip[j] < 0 || !this.net.get(this.strip[j])) this.backToStrip(j) } else { this.lead[j] = l; if (this.rank[j] > 1) this.rank[j]-- } } }
   /** A bang: heads turn. */
-  stare(x: number, z: number, reach: number) { for (let i = 0; i < this.max; i++) if (this.st[i] && this.st[i] !== ST.FALL && Math.hypot(this.x[i] - x, this.z[i] - z) < reach) this.look(i, x, z, this.between(1.5, 4), 0) }
+  stare(x: number, z: number, reach: number) { for (let i = 0; i < this.max; i++) if (this.st[i] && this.st[i] !== ST.FALL && hypot2(this.x[i] - x, this.z[i] - z) < reach) this.look(i, x, z, this.between(1.5, 4), 0) }
   /** A stall was hit (its vendor complains, if there is one near) or a puddle, near (x, z). Returns who spoke. */
   upset(x: number, z: number, reach: number, kind: number) {
-    let best = reach, who = -1; for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || st === ST.FALL) continue; const d = Math.hypot(this.x[i] - x, this.z[i] - z); if (d < reach * 2.5) this.look(i, x, z, this.between(1.5, 4), 0); if (d < best && (kind !== SAY.STALL || this.role[i] === ROLE.VENDOR)) { best = d; who = i } if (kind === SAY.SPLASH && d < reach && this.calm[i] <= 0) { this.begin(i); this.calm[i] = 3; this.st[i] = ST.DODGE; this.t[i] = 0.7; const k = 2 / (d || 1); this.vx[i] = this.gx[i] = (this.x[i] - x) * k; this.vz[i] = this.gz[i] = (this.z[i] - z) * k; this.face[i] = Math.atan2(x - this.x[i], -(z - this.z[i])); this.play(i, CLIP.JUMP_BACK, 0.1, true) } }
+    let best = reach, who = -1; for (let i = 0; i < this.max; i++) { const st = this.st[i]; if (!st || st === ST.FALL) continue; const d = hypot2(this.x[i] - x, this.z[i] - z); if (d < reach * 2.5) this.look(i, x, z, this.between(1.5, 4), 0); if (d < best && (kind !== SAY.STALL || this.role[i] === ROLE.VENDOR)) { best = d; who = i } if (kind === SAY.SPLASH && d < reach && this.calm[i] <= 0) { this.begin(i); this.calm[i] = 3; this.st[i] = ST.DODGE; this.t[i] = 0.7; const k = 2 / (d || 1); this.vx[i] = this.gx[i] = (this.x[i] - x) * k; this.vz[i] = this.gz[i] = (this.z[i] - z) * k; this.face[i] = Math.atan2(x - this.x[i], -(z - this.z[i])); this.play(i, CLIP.JUMP_BACK, 0.1, true) } }
     if (who >= 0) { this.say(who, kind); if (kind === SAY.STALL && this.st[who] === ST.AT) { this.want[who] = CLIP.ANGRY; this.nextDo[who] = this.time + 5; this.look(who, x, z, 5, 1) } } return who
   }
   /** about a third have an umbrella with them (docs/research/street/people.md: 30 % in rain) */
@@ -609,7 +610,7 @@ export class Crowd {
       const k = 1 - Math.exp(-dt / tau); vx += (this.gx[i] - vx) * k; vz += (this.gz[i] - vz) * k
       if (this.pd[i] < 60 && !(st === ST.AT && this.act[i] === ACT.SIT)) { this.apart(i, vx, vz, dt); vx = this.o4[0]; vz = this.o4[1] }
     }
-    const v = Math.hypot(vx, vz); this.vx[i] = vx; this.vz[i] = vz; if (v > 0.004) { this.x[i] += vx * dt; this.z[i] += vz * dt; this.onDeck(i, dt) }
+    const v = hypot2(vx, vz); this.vx[i] = vx; this.vz[i] = vz; if (v > 0.004) { this.x[i] += vx * dt; this.z[i] += vz * dt; this.onDeck(i, dt) }
     // turn towards where one walks, or towards what one attends to
     const f = this.face[i], aim = f === f && (v < 0.45 || st === ST.DODGE || st === ST.FALL) ? f : v > 0.18 ? Math.atan2(vx, -vz) : this.h[i]
     const d = wrap(aim - this.h[i]), rate = (st === ST.DODGE || st === ST.SCATTER || st === ST.FALL && this.act[i] !== 3 ? 11 : v > 0.18 ? 6 : 3.4) * dt; if (Math.abs(d) > 0.02) this.h[i] = wrap(this.h[i] + Math.max(-rate, Math.min(rate, d * Math.min(1, dt * 9)))); this.rot[i] = d
@@ -640,7 +641,7 @@ export class Crowd {
   private anim(dt: number) {
     const S = this.clipSpeed, L = this.clipLoop
     for (let i = 0; i < this.max; i++) {
-      const st = this.st[i]; if (!st) continue; const v = Math.hypot(this.vx[i], this.vz[i]), o = i * CLIPS
+      const st = this.st[i]; if (!st) continue; const v = hypot2(this.vx[i], this.vz[i]), o = i * CLIPS
       if (st !== ST.FALL && st !== ST.DODGE) {
         const cur = this.ca[i], moving = S[cur] > 0; let c: number
         if (v > (moving ? 0.22 : 0.34)) c = v > (cur === CLIP.RUN ? 3.2 : 3.6) ? CLIP.RUN : v > (cur === CLIP.JOG || cur === CLIP.RUN ? 1.75 : 2.0) ? CLIP.JOG : this.gear[i] & GEAR.CRATE ? CLIP.CARRY : this.gear[i] & GEAR.UMBRELLA ? CLIP.UMBRELLA_WALK : this.hand[i] > 0 ? CLIP.STOP_HAND : this.grasp[i] ? (this.held[i] >= 0 ? CLIP.WALK_HAND : CLIP.WALK_LEAD) : this.gear[i] & GEAR.PHONE && this.pd[i] < 80 && st === ST.WALK ? (this.seed[i] & 3 ? CLIP.PHONE_WALK : CLIP.CALL_WALK) : this.gait(i, v, cur)
@@ -665,7 +666,7 @@ export class Crowd {
     const tries = this.fill > 0 ? 1600 : this.lapse > 0 ? 24 : 6; if (this.fill > 0) { for (let k = 0; k < this.anchors.length; k++) this.man(k, r, true); }
     else if (this.anchors.length) this.man(this.frame % this.anchors.length, r, false)
     this.buses(r)
-    for (let k = 0; k < this.doors.length; k++) { const d = this.doors[k]; if (d.queue > 0 && T > d.next && this.n < this.max - 4) { if (this.bare(d, r)) { if (T > d.next + 45) d.queue = 0; continue } d.next = T + this.between(0.5, 1.8); d.queue--; const D = Math.hypot(d.x - r.x, d.z - r.z); if (D < this.R && D > 5) this.fromDoor(k) } }
+    for (let k = 0; k < this.doors.length; k++) { const d = this.doors[k]; if (d.queue > 0 && T > d.next && this.n < this.max - 4) { if (this.bare(d, r)) { if (T > d.next + 45) d.queue = 0; continue } d.next = T + this.between(0.5, 1.8); d.queue--; const D = hypot2(d.x - r.x, d.z - r.z); if (D < this.R && D > 5) this.fromDoor(k) } }
     let walkers = 0; for (let i = 0; i < this.max; i++) if (this.st[i] && this.anc[i] < 0) walkers++
     // the places come first, the pavements get what is left
     let held = 0; for (const A of this.anchors) if (A.on) held += A.need ?? 0; const cap = Math.min(this.max * 0.8, Math.max(this.max * 0.5, this.max - 8 - held)); this.wantPeople = Math.min(cap, this.expected, Math.max(this.total * 2.4, this.expected * 0.4)) // the way ahead is up to 2.4 times as full as the survey says, places nobody sees are emptier
@@ -673,11 +674,11 @@ export class Crowd {
     if (this.lapse > 0) for (let over = walkers - this.wantPeople, k = 0; over > 0 && k < 8 && this.rnd() < over * dt * 3; k++) { const i = Math.floor(this.rnd() * this.max); if (!this.st[i] || this.lead[i] !== i || this.anc[i] >= 0 || !this.fadeTo[i] || this.st[i] === ST.HELP) continue; this.gone(i, this.between(0.9, 1.6)); over -= this.size[i]; walkers -= this.size[i] }
     if (this.fill > 0) this.fill--
     // people who are far away leave; if there are too many, those out of sight go first
-    const far = this.R + 25; for (let q = 0; q < 24; q++) { const i = this.born = (this.born + 1) % this.max; if (!this.st[i] || this.lead[i] !== i || !this.fadeTo[i]) continue; const dx = this.x[i] - r.cx, dz = this.z[i] - r.cz, d = Math.hypot(dx, dz), back = dx * r.fx + dz * r.fz < -d * 0.2, out = beyond(this.x[i], this.z[i]); if (out > 0 && (out > 60 || this.st[i] === ST.PATH && this.then[i] === 4 && (d > 88 || back && d > 22))) { this.gone(i, back ? 20 : 1.5); walkers -= this.size[i]; continue } if (d > far || back && d > 60 && walkers > this.wantPeople * 0.9 && this.anc[i] < 0) { this.gone(i, back ? 20 : 2.5); walkers-- } else if (walkers > this.wantPeople * 1.12 + 2 && d > 70 && this.anc[i] < 0) { this.gone(i, 1.5); walkers-- } }
+    const far = this.R + 25; for (let q = 0; q < 24; q++) { const i = this.born = (this.born + 1) % this.max; if (!this.st[i] || this.lead[i] !== i || !this.fadeTo[i]) continue; const dx = this.x[i] - r.cx, dz = this.z[i] - r.cz, d = hypot2(dx, dz), back = dx * r.fx + dz * r.fz < -d * 0.2, out = beyond(this.x[i], this.z[i]); if (out > 0 && (out > 60 || this.st[i] === ST.PATH && this.then[i] === 4 && (d > 88 || back && d > 22))) { this.gone(i, back ? 20 : 1.5); walkers -= this.size[i]; continue } if (d > far || back && d > 60 && walkers > this.wantPeople * 0.9 && this.anc[i] < 0) { this.gone(i, back ? 20 : 2.5); walkers-- } else if (walkers > this.wantPeople * 1.12 + 2 && d > 70 && this.anc[i] < 0) { this.gone(i, 1.5); walkers-- } }
   }
   /** How much a person at a place is worth to the rider: all of it close by and along the way ahead, little behind and round the corner. */
   private worth(x: number, z: number, r: Rider) {
-    const dx = x - r.cx, dz = z - r.cz, d = Math.hypot(dx, dz); if (d < 28) return 1; const al = dx * r.fx + dz * r.fz, lat = Math.abs(dx * r.fz - dz * r.fx) / (al > 0 ? 18 + 0.28 * al : 14); return Math.max(0.05, (al > 0 ? 1 : 0.4) / (1 + lat * lat))
+    const dx = x - r.cx, dz = z - r.cz, d = hypot2(dx, dz); if (d < 28) return 1; const al = dx * r.fx + dz * r.fz, lat = Math.abs(dx * r.fz - dz * r.fx) / (al > 0 ? 18 + 0.28 * al : 14); return Math.max(0.05, (al > 0 ? 1 : 0.4) / (1 + lat * lat))
   }
   /** Footpaths that have come near and are not worked out yet: one side of one street every other frame, which takes about a millisecond. */ private toMake: number[] = []; private made = 0
   /** Leads the footpaths nearby round walls that came or went, a dozen samples a frame. */
@@ -701,11 +702,11 @@ export class Crowd {
   private pick() { let lo = 0, hi = this.live.length - 1; const v = this.rnd() * this.total; while (lo < hi) { const m = (lo + hi) >> 1; if (this.cum[m] < v) lo = m + 1; else hi = m } return this.live[lo] }
   private birth(r: Rider) {
     if (!this.live.length || this.total <= 0) return 0; let s = this.pick(), q = this.between(s.s0, s.s1), p = this.net.point(s, q, 0, this.p)
-    if (this.hire && this.fill <= 0) for (let t = 0; t < 12; t++) { const A = this.anchors[this.hireFor]; if (!A) break; const D = Math.hypot(p.x - A.x, p.z - A.z); if (p.kind && D > 9 && D < 55 && !s.elevated) break; s = this.pick(); q = this.between(s.s0, s.s1); p = this.net.point(s, q, 0, this.p) } // a seller turns up near the stall
+    if (this.hire && this.fill <= 0) for (let t = 0; t < 12; t++) { const A = this.anchors[this.hireFor]; if (!A) break; const D = hypot2(p.x - A.x, p.z - A.z); if (p.kind && D > 9 && D < 55 && !s.elevated) break; s = this.pick(); q = this.between(s.s0, s.s1); p = this.net.point(s, q, 0, this.p) } // a seller turns up near the stall
     if (!this.hire) { const E = this.w.edges[s.edge], end = this.outward(E, 1) ? 1 : this.outward(E, 0) ? 0 : -1; if (end >= 0 && this.rnd() < 0.3) return this.walkIn(r, s, end) }
     if (!p.kind || this.net.closed(s, q)) return 0
-    const dx = p.x - r.cx, dz = p.z - r.cz, d = Math.hypot(dx, dz); if (d > this.R) return 0
-    if (this.fill > 0) { if (Math.hypot(p.x - r.x, p.z - r.z) < 4) return 0 } else if (this.lapse > 0) { if (d < 6) return 0 } else { const back = (dx * r.fx + dz * r.fz) / (d || 1); if (d < 88 && !(back < 0.1 && d > 22)) return 0 }
+    const dx = p.x - r.cx, dz = p.z - r.cz, d = hypot2(dx, dz); if (d > this.R) return 0
+    if (this.fill > 0) { if (hypot2(p.x - r.x, p.z - r.z) < 4) return 0 } else if (this.lapse > 0) { if (d < 6) return 0 } else { const back = (dx * r.fx + dz * r.fz) / (d || 1); if (d < 88 && !(back < 0.1 && d > 22)) return 0 }
     if (this.rnd() > this.worth(p.x, p.z, r) || this.crowded(p.x, p.z, 1.1) || this.w.push(p.x, this.w.height(p.x, p.z, p.y), p.z, 0.24, this.o2) || this.w.boxed?.(p.x, p.y, p.z)) return 0
     return this.group(p.x, p.z, p.y, this.placeOf(s), s.id, q, this.fill > 0 ? 99 : 1.6)
   }
@@ -745,7 +746,7 @@ export class Crowd {
   private leaveSlot(i: number) { const a = this.anc[i]; if (a >= 0) { const A = this.anchors[a]; if (A && A.who[this.slot[i]] === i) A.who[this.slot[i]] = -1; this.anc[i] = -1 } this.gear[i] &= ~(GEAR.CUP | GEAR.CRATE) }
   private freeAnchor(i: number, r: number, kind = -1) {
     let best = r, id = -1; const fam = this.role[i], own = this.strip[i] >= 0 ? this.net.get(this.strip[i]) : null, up = own?.elevated ? this.net.point(own, this.s[i], 0, this.q3) : null
-    for (let k = 0; k < this.anchors.length; k++) { const A = this.anchors[k]; if (!A.on || A.raised || A.ro !== undefined && A.ro !== fam || kind < 0 && A.need === 0 || (kind >= 0 ? A.kind !== kind : A.kind === ANCHOR.GATE || A.kind === ANCHOR.SWEEP || A.kind === ANCHOR.MILK || A.crew !== undefined || A.kind === ANCHOR.SHELTER || (A.kind === ANCHOR.TEA || A.kind === ANCHOR.CAB) && fam === ROLE.FAMILY || A.kind === ANCHOR.CART && this.gear[i] & GEAR.BAG)) continue; if (Math.abs(A.y - this.y[i]) > 3 || (up ? Math.abs((A.z - up.z) * up.tx - (A.x - up.x) * up.tz) > up.half + 1 : A.place === PLACE.BRIDGE)) continue /* on a bridge only what is on one's own walkway */; const d = Math.hypot(A.x - this.x[i], A.z - this.z[i]); if (d < best) { let f = 0; for (let q = kind < 0 && A.kind === ANCHOR.CART ? 1 : 0; q < A.cap; q++) if (A.who[q] < 0 && !this.shut(A, q)) f++; if (f >= 1) { best = d; id = k } } }
+    for (let k = 0; k < this.anchors.length; k++) { const A = this.anchors[k]; if (!A.on || A.raised || A.ro !== undefined && A.ro !== fam || kind < 0 && A.need === 0 || (kind >= 0 ? A.kind !== kind : A.kind === ANCHOR.GATE || A.kind === ANCHOR.SWEEP || A.kind === ANCHOR.MILK || A.crew !== undefined || A.kind === ANCHOR.SHELTER || (A.kind === ANCHOR.TEA || A.kind === ANCHOR.CAB) && fam === ROLE.FAMILY || A.kind === ANCHOR.CART && this.gear[i] & GEAR.BAG)) continue; if (Math.abs(A.y - this.y[i]) > 3 || (up ? Math.abs((A.z - up.z) * up.tx - (A.x - up.x) * up.tz) > up.half + 1 : A.place === PLACE.BRIDGE)) continue /* on a bridge only what is on one's own walkway */; const d = hypot2(A.x - this.x[i], A.z - this.z[i]); if (d < best) { let f = 0; for (let q = kind < 0 && A.kind === ANCHOR.CART ? 1 : 0; q < A.cap; q++) if (A.who[q] < 0 && !this.shut(A, q)) f++; if (f >= 1) { best = d; id = k } } }
     return id
   }
   private goAnchor(i: number, k: number) {
@@ -759,7 +760,7 @@ export class Crowd {
   /** A queue in plain view grows only by people who walk up to it: the nearest single walker with a free way. */
   private join(k: number) {
     const A = this.anchors[k]; if (A.raised) return; let q = A.cap - 1; if (A.kind === ANCHOR.QUEUE) { while (q >= 0 && A.who[q] < 0) q--; do q++; while (q < A.cap && this.shut(A, q)); if (q >= A.cap) return /* behind the last one, on the next place that is free */ } else { for (q = A.kind === ANCHOR.CROSS ? 0 : 1; q < A.cap && (A.who[q] >= 0 || this.shut(A, q)); q++); if (q >= A.cap) return } const x = A.slot[q * 4], z = A.slot[q * 4 + 1]; let b = -1, best = 40
-    for (let i = 0; i < this.max; i++) if (this.st[i] === ST.WALK && this.size[i] === 1 && (A.ro === undefined || this.role[i] === A.ro) && this.role[i] !== ROLE.JOGGER && this.role[i] !== ROLE.BUILDER && this.role[i] !== ROLE.SWEEPER && !(A.kind === ANCHOR.CART && this.gear[i] & GEAR.BAG)) { const d = Math.hypot(this.x[i] - x, this.z[i] - z); if (d < best) { best = d; b = i } }
+    for (let i = 0; i < this.max; i++) if (this.st[i] === ST.WALK && this.size[i] === 1 && (A.ro === undefined || this.role[i] === A.ro) && this.role[i] !== ROLE.JOGGER && this.role[i] !== ROLE.BUILDER && this.role[i] !== ROLE.SWEEPER && !(A.kind === ANCHOR.CART && this.gear[i] & GEAR.BAG)) { const d = hypot2(this.x[i] - x, this.z[i] - z); if (d < best) { best = d; b = i } }
     if (b >= 0 && this.clearWay(b, x, z)) this.toSlot(b, k, q)
   }
   /**
@@ -767,7 +768,7 @@ export class Crowd {
    * Returns who goes, or -1. The way must be free and not through a bed, and short enough that they are there before it leaves.
    */
   board(x: number, z: number, secs: number): number {
-    let b = -1, best = Math.min(16, secs * 1.1); for (let i = 0; i < this.max; i++) { const st = this.st[i], cab = st === ST.AT && this.act[i] === ACT.CAB && this.floor[i] !== this.floor[i]; if (!cab && !(st === ST.WALK && this.lead[i] === i && this.size[i] <= 2) || this.fadeTo[i] < 1 || this.child[i] || this.role[i] >= ROLE.VENDOR || this.role[i] === ROLE.JOGGER || this.role[i] === ROLE.RIDER) continue; const d = Math.hypot(this.x[i] - x, this.z[i] - z) * (cab ? 0.4 : 1); if (d < best && this.clearWay(i, x, z) && !this.through(this.x[i], this.z[i], x, z)) { best = d; b = i } }
+    let b = -1, best = Math.min(16, secs * 1.1); for (let i = 0; i < this.max; i++) { const st = this.st[i], cab = st === ST.AT && this.act[i] === ACT.CAB && this.floor[i] !== this.floor[i]; if (!cab && !(st === ST.WALK && this.lead[i] === i && this.size[i] <= 2) || this.fadeTo[i] < 1 || this.child[i] || this.role[i] >= ROLE.VENDOR || this.role[i] === ROLE.JOGGER || this.role[i] === ROLE.RIDER) continue; const d = hypot2(this.x[i] - x, this.z[i] - z) * (cab ? 0.4 : 1); if (d < best && this.clearWay(i, x, z) && !this.through(this.x[i], this.z[i], x, z)) { best = d; b = i } }
     if (b >= 0) { const o = this.inward(x, z); if (o) this.into(b, x, z, this.inDir[0], this.inDir[1]); else { this.leaveSlot(b); this.path(b, 2); this.way(b, x, z, 0) } } return b
   }
   private inside = new Int32Array(MAXP).fill(-1)
@@ -779,27 +780,27 @@ export class Crowd {
   private inDir = new Float32Array(2); /** height of the floor of the vehicle one gets into or out of */ private rise = new Float32Array(MAXP)
   /** The steps at the door: how far above the road somebody is who gets in or out. The side of the body is 0.35 m behind the door point, 1 m before the end of the way in. */
   private climb(i: number) { const k = i * 18 + this.wi[i] * 3, inn = this.then[i] === 3; if (this.st[i] !== ST.PATH || !inn && this.wi[i] > 0) { this.rise[i] = 0; return 0 } if (this.wi[i] >= this.wn[i]) return this.rise[i]; if (this.wp[k + 2] !== 3) return 0
-    const L = Math.hypot(this.wp[k] - this.x[i], this.wp[k + 1] - this.z[i]), t = inn ? 1 - (L - 0.7) / 0.8 : (L - 0.7) / 0.8; return this.rise[i] * (t < 0 ? 0 : t > 1 ? 1 : t) }
+    const L = hypot2(this.wp[k] - this.x[i], this.wp[k + 1] - this.z[i]), t = inn ? 1 - (L - 0.7) / 0.8 : (L - 0.7) / 0.8; return this.rise[i] * (t < 0 ? 0 : t > 1 ? 1 : t) }
   /** The direction from a door at x, z into the standing vehicle it belongs to, in inDir. */
-  private inward(x: number, z: number): boolean { const V = this.veh; for (let k = 0, o = 0; k < this.nVeh; k++, o += VEH) { const dx = x - V[o], dz = z - V[o + 1], s = Math.sin(V[o + 2]), c = -Math.cos(V[o + 2]), al = dx * s + dz * c, si = -dx * c + dz * s; if (Math.abs(al) > V[o + 3] || Math.abs(Math.abs(si) - V[o + 4]) > 0.7 || Math.hypot(V[o + 5], V[o + 6]) > 0.5) continue; const q = Math.sign(si) || 1; this.inDir[0] = c * q; this.inDir[1] = -s * q; return true } return false }
+  private inward(x: number, z: number): boolean { const V = this.veh; for (let k = 0, o = 0; k < this.nVeh; k++, o += VEH) { const dx = x - V[o], dz = z - V[o + 1], s = Math.sin(V[o + 2]), c = -Math.cos(V[o + 2]), al = dx * s + dz * c, si = -dx * c + dz * s; if (Math.abs(al) > V[o + 3] || Math.abs(Math.abs(si) - V[o + 4]) > 0.7 || hypot2(V[o + 5], V[o + 6]) > 0.5) continue; const q = Math.sign(si) || 1; this.inDir[0] = c * q; this.inDir[1] = -s * q; return true } return false }
   /** Seconds until the bus with its door near x, z leaves, 0 when none stands there with its doors open; from the traffic. Without it any bus that stands is taken. */
   busLeft: ((x: number, z: number) => number) | null = null
   /** Buses at the stops: the first passengers get off, one after the other, then those who wait get on. */
   private buses(r: Rider) {
     for (let k = 0; k < this.anchors.length; k++) { const A = this.anchors[k]; if (A.kind !== ANCHOR.BUS || !A.on) continue; const b = A.bus ??= { x: 0, z: 0, ix: 0, iz: 0, off: 0, t: 0, look: 0 }
-      if (this.time >= b.look) { b.look = this.time + 0.3; const V = this.veh; let left = 0; for (let v = 0, o = 0; v < this.nVeh; v++, o += VEH) if (V[o + 3] > 4.4 && Math.hypot(V[o + 5], V[o + 6]) < 0.4 && Math.hypot(V[o] - A.x, V[o + 1] - A.z) < 12) { // its front door is on the left, 1.2 m behind the front, as busesAt() of the traffic has it
+      if (this.time >= b.look) { b.look = this.time + 0.3; const V = this.veh; let left = 0; for (let v = 0, o = 0; v < this.nVeh; v++, o += VEH) if (V[o + 3] > 4.4 && hypot2(V[o + 5], V[o + 6]) < 0.4 && hypot2(V[o] - A.x, V[o + 1] - A.z) < 12) { // its front door is on the left, 1.2 m behind the front, as busesAt() of the traffic has it
           const s = Math.sin(V[o + 2]), c = -Math.cos(V[o + 2]), f = V[o + 3] - 1.2, w = V[o + 4] + 0.35, x = V[o] + s * f + c * w, z = V[o + 1] + c * f - s * w; left = this.busLeft ? this.busLeft(x, z) : 8; if (left <= 0) continue; b.x = x; b.z = z; b.ix = -c; b.iz = s; break }
         if (left > 0 && A.busAt <= 0) { b.off = 1 + Math.floor(this.rnd() * 4 * busy(A.place, this.hour)); b.t = this.time + this.between(0.8, 1.6) } A.busAt = left }
       if (A.busAt > 2 && b.off > 0 && this.time >= b.t) { b.off--; b.t = this.time + this.between(0.9, 1.7); this.alight(b, A, r) } }
   }
   /** One passenger gets off: from inside the bus through the door, then to the footpath. */
   private alight(b: { x: number; z: number; ix: number; iz: number }, A: Anchor, r: Rider) {
-    const id = this.stripAt(b.x, b.z, 30); if (id < 0 || this.n > this.max - 6 || Math.hypot(b.x - r.x, b.z - r.z) > this.R) return; const q = this.foundS, i = this.slotFree(), s = this.net.get(id); if (i < 0 || !s) return; const ro = role(A.place, this.hour, this.rnd())
+    const id = this.stripAt(b.x, b.z, 30); if (id < 0 || this.n > this.max - 6 || hypot2(b.x - r.x, b.z - r.z) > this.R) return; const q = this.foundS, i = this.slotFree(), s = this.net.get(id); if (i < 0 || !s) return; const ro = role(A.place, this.hour, this.rnd())
     this.make(i, b.x + b.ix * 1.35, A.y, b.z + b.iz * 1.35, ro === ROLE.FAMILY || ro === ROLE.VENDOR || ro === ROLE.GUARD || ro === ROLE.CHILD || ro === ROLE.SWEEPER || ro === ROLE.JOGGER ? ROLE.OFFICE : ro, this.rnd() < women(ROLE.OFFICE, this.hour) ? 1 : 0, 9); this.rise[i] = 0.6; this.y[i] += 0.6; this.h[i] = Math.atan2(-b.ix, b.iz); this.n++
     this.path(i, 0); this.way(i, b.x - b.ix * 0.5, b.z - b.iz * 0.5, 3); const p = this.net.point(s, q, 0, this.q), side = this.rnd() < 0.5 ? 1 : -1; this.way(i, p.x + p.tx * side * 1.2, p.z + p.tz * side * 1.2, 0); this.strip[i] = id; this.s[i] = q; this.toStrip[i] = id; this.toS[i] = q; this.toEnd[i] = 2
   }
   /** Does the straight way lead through a bed or over a planted strip? */
-  private through(x0: number, z0: number, x1: number, z1: number) { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 0.5); for (let k = 1; k < n; k++) if (this.green(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return true; return false }
+  private through(x0: number, z0: number, x1: number, z1: number) { const d = hypot2(x1 - x0, z1 - z0), n = Math.ceil(d / 0.5); for (let k = 1; k < n; k++) if (this.green(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n)) return true; return false }
   /** Keeps an anchor staffed and as busy as the hour asks. */
   /** People at a crossing place gather, look left and right, and go over together as soon as the road, or the light, lets them. guess: how long they wait and how many are enough */
   private bunch(A: Anchor) {
@@ -812,13 +813,13 @@ export class Crowd {
     A.since = this.time; A.rest = this.time + this.between(14, 34) / Math.max(0.4, A.full)
   }
   private man(k: number, r: Rider, fill: boolean) {
-    const A = this.anchors[k], d = Math.hypot(A.x - r.x, A.z - r.z), on = d < this.R; if (on !== A.on) { A.on = on; A.mood = this.between(0.55, 1) } if (A.mood !== undefined) A.full = busy(A.place, this.hour) * A.mood; if (!on) { A.need = 0; return }
+    const A = this.anchors[k], d = hypot2(A.x - r.x, A.z - r.z), on = d < this.R; if (on !== A.on) { A.on = on; A.mood = this.between(0.55, 1) } if (A.mood !== undefined) A.full = busy(A.place, this.hour) * A.mood; if (!on) { A.need = 0; return }
     this.vet(A, k); if (A.over) this.bunch(A); const seen = !fill && this.lapse <= 0 && this.time > this.settled && d < 75 && (A.x - r.cx) * r.fx + (A.z - r.cz) * r.fz > 0
     const staff = A.kind === ANCHOR.CART || A.kind === ANCHOR.TEA || A.kind === ANCHOR.MILK ? 1 : A.kind === ANCHOR.GATE || A.kind === ANCHOR.SWEEP ? A.cap : 0; let have = 0; for (let q = staff; q < A.cap; q++) if (A.who[q] >= 0) have++
     const goal = A.kind === ANCHOR.MILK || A.kind === ANCHOR.SHELTER && this.rain < 0.2 || A.over && (A.rest ?? 0) > this.time && !fill ? 0 : A.crew !== undefined ? A.crew : A.kind === ANCHOR.SHELTER ? Math.round(A.cap * Math.min(1, 0.35 + this.rain * 0.8)) : Math.round((A.cap - staff) * A.full * Math.min(1, 0.3 + this.worth(A.x, A.z, r)) * (this.rain > 0.2 && A.kind !== ANCHOR.SHELTER ? 0.35 : 1)); A.need = goal + staff
     // Opening before one's eyes: in a kiosk he stands behind the shutter already, to a cart he comes along the street.
     const inside = A.out?.[2] === 2 && A.manned && A.who[0] < 0
-    if (staff === 1 && A.manned && A.who[0] < 0 && seen && !inside && this.rnd() < 0.2) { let b = -1, best = 45; for (let i = 0; i < this.max; i++) { const ro = this.role[i]; if (this.st[i] !== ST.WALK || this.size[i] > 1 || this.child[i] || ro !== ROLE.VENDOR && ro !== ROLE.WORKER) continue; const far = Math.hypot(this.x[i] - A.x, this.z[i] - A.z), D = far * (ro === ROLE.VENDOR ? 0.3 : 1); if (far < 60 && D < best && this.clearWay(i, A.out ? A.out[0] : A.x, A.out ? A.out[1] : A.z)) { best = D; b = i } } if (b >= 0) this.toSlot(b, k, 0); else { let sent = 0; for (let i = 0; i < this.max; i++) if (this.st[i] === ST.WALK && this.role[i] === ROLE.VENDOR) sent++; if (sent < 3) { this.hire = true; this.hireFor = k } } }
+    if (staff === 1 && A.manned && A.who[0] < 0 && seen && !inside && this.rnd() < 0.2) { let b = -1, best = 45; for (let i = 0; i < this.max; i++) { const ro = this.role[i]; if (this.st[i] !== ST.WALK || this.size[i] > 1 || this.child[i] || ro !== ROLE.VENDOR && ro !== ROLE.WORKER) continue; const far = hypot2(this.x[i] - A.x, this.z[i] - A.z), D = far * (ro === ROLE.VENDOR ? 0.3 : 1); if (far < 60 && D < best && this.clearWay(i, A.out ? A.out[0] : A.x, A.out ? A.out[1] : A.z)) { best = D; b = i } } if (b >= 0) this.toSlot(b, k, 0); else { let sent = 0; for (let i = 0; i < this.max; i++) if (this.st[i] === ST.WALK && this.role[i] === ROLE.VENDOR) sent++; if (sent < 3) { this.hire = true; this.hireFor = k } } }
     if (this.lapse > 0 && have > goal) for (let q = A.cap - 1; q >= staff && have > goal; q--) { const i = A.who[q]; if (i >= 0 && this.st[i] === ST.AT && this.fadeTo[i]) { this.gone(i, this.between(0.9, 1.6)); have-- } }
     if (seen) { if (have < goal && (A.kind === ANCHOR.QUEUE || A.kind === ANCHOR.CROSS || staff === 1 && this.rnd() < 0.5)) this.join(k); if (!inside) return } const b = busy(A.place, this.hour), night = this.hour < 5 || this.hour > 23
     for (let q = 0; q < A.cap && this.n < this.max - 6; q++) {
@@ -833,14 +834,14 @@ export class Crowd {
   private vet(A: Anchor, k: number) { for (let q = 0; q < A.cap; q++) { const i = A.who[q]; if (i >= 0 && this.st[i] === ST.AT && this.anc[i] === k && this.shut(A, q)) { this.leaveSlot(i); this.backToStrip(i) } } }
   private stepOut(x: number, z: number, y: number, place: number) { const id = this.stripAt(x, z, 30); if (id < 0 || this.n > this.max - 6) return 0; const q = this.foundS, before = this.slotFree(), n = this.group(x, z, y, place, -1, 0, 2.5); if (n && before >= 0) { const s = this.net.get(id)!, p = this.net.point(s, q, 0, this.q); this.strip[before] = id; this.s[before] = q; this.path(before, 0); this.way(before, p.x, p.z, 0); this.toStrip[before] = id; this.toS[before] = q; this.toEnd[before] = 2 } return n }
   /** An invented way out (no door or stairs stand there) that the rider can see now: nobody may appear there. */
-  private bare(d: Door, r: Rider) { if (d.real || d.place !== PLACE.METRO && d.place !== PLACE.MALL) return false; const dx = d.x - r.cx, dz = d.z - r.cz, D = Math.hypot(dx, dz); return D < 14 || D < 120 && dx * r.fx + dz * r.fz > D * 0.2 }
+  private bare(d: Door, r: Rider) { if (d.real || d.place !== PLACE.METRO && d.place !== PLACE.MALL) return false; const dx = d.x - r.cx, dz = d.z - r.cz, D = hypot2(dx, dz); return D < 14 || D < 120 && dx * r.fx + dz * r.fz > D * 0.2 }
   /** A train has opened its doors at a station: some of its people come out over the next half minute. */
   trainload(x: number, z: number) {
-    const real = this.doors.some(d => d.real && d.place === PLACE.METRO && Math.hypot(d.x - x, d.z - z) < 130), l = this.doors.filter(d => d.place === PLACE.METRO && !!d.real === real && Math.hypot(d.x - x, d.z - z) < 130); let n = Math.round(busy(PLACE.METRO, this.hour) * this.between(8, 22))
+    const real = this.doors.some(d => d.real && d.place === PLACE.METRO && hypot2(d.x - x, d.z - z) < 130), l = this.doors.filter(d => d.place === PLACE.METRO && !!d.real === real && hypot2(d.x - x, d.z - z) < 130); let n = Math.round(busy(PLACE.METRO, this.hour) * this.between(8, 22))
     for (const d of l) if (!d.queue) d.next = this.time; while (n-- > 0 && l.length) l[Math.floor(this.rnd() * l.length)].queue++
   }
   private fromDoor(k: number) { const d = this.doors[k]; return this.crowded(d.x, d.z, 0.7) ? 0 : this.stepOut(d.x, d.z, d.y, d.place) }
-  private someDoor(r: Rider) { const k = Math.floor(this.rnd() * this.doors.length), d = this.doors[k], D = Math.hypot(d.x - r.x, d.z - r.z); if (d.place === PLACE.METRO || this.bare(d, r) || D > this.R || D < 9 || this.rnd() > d.w * busy(d.place, this.hour)) return 0; return this.fromDoor(k) }
+  private someDoor(r: Rider) { const k = Math.floor(this.rnd() * this.doors.length), d = this.doors[k], D = hypot2(d.x - r.x, d.z - r.z); if (d.place === PLACE.METRO || this.bare(d, r) || D > this.R || D < 9 || this.rnd() > d.w * busy(d.place, this.hour)) return 0; return this.fromDoor(k) }
   /** A place that shuts for the night: its people walk away, the seller by the way he came in. */
   close(owner: string) {
     for (let k = 0; k < this.anchors.length; k++) { const A = this.anchors[k]; if (A.owner !== owner) continue

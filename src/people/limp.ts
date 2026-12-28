@@ -6,6 +6,7 @@
 import { ARM, B, LEG, NB, PARENT, Rig } from '../bike/rig.ts'
 import { GetUp, type Lie } from '../bike/getup.ts'
 import type { GroundLike } from '../bike/physics.ts'
+import { hypot2, hypot3 } from '../core/hypot.ts'
 export const DOLLS = 8
 /** Where a blow lands (world), which way it goes (length 1), and how hard: 1 = a full swing of a bat. */
 export interface Blow { x: number; y: number; z: number; dx: number; dy: number; dz: number; power: number }
@@ -70,7 +71,7 @@ class Doll {
   private seed(x: number, y: number, z: number, h: number) {
     const g = this.rig, P = g.P, p = this.p, R = g.R
     for (let i = 0; i < N; i++) { const o = JOINT[i] * 3; p[i * 3] = P[o] + x; p[i * 3 + 1] = P[o + 1] + y; p[i * 3 + 2] = P[o + 2] + z } this.crown(g, P, D); for (let c = 0; c < 3; c++) p[HEAD * 3 + c] = D[c] + (c === 0 ? x : c === 1 ? y : z)
-    const at = (i: number, c: number) => R[JOINT[i] * 3 + c] + (i === HEAD ? c === 1 ? .085 * this.k : c === 2 ? -.015 * this.k : 0 : 0); STICK.forEach(([a, b], i) => { this.len[i] = Math.hypot(at(a, 0) - at(b, 0), at(a, 1) - at(b, 1), at(a, 2) - at(b, 2)) })
+    const at = (i: number, c: number) => R[JOINT[i] * 3 + c] + (i === HEAD ? c === 1 ? .085 * this.k : c === 2 ? -.015 * this.k : 0 : 0); STICK.forEach(([a, b], i) => { this.len[i] = hypot3(at(a, 0) - at(b, 0), at(a, 1) - at(b, 1), at(a, 2) - at(b, 2)) })
     this.q.set(p); this.floor.fill(-1e9); for (let n = 0; n < 12; n++) this.hold(0); TONE.forEach(([a, b], i) => { this.held[i] = this.dist(a, b) }); this.q.set(p); this.o.set(p)
     // the pose the points give, and the difference to the real one
     const real = g.Q.slice(), rp = P.slice(); this.x = x; this.y = y; this.z = z; this.h = h; this.toes[0] = this.toes[1] = 0; this.points(1); const Q = g.Q
@@ -83,7 +84,7 @@ class Doll {
   /** Most of it goes into what is near the place, the rest of the body gets a little; feet stay behind. */
   blow(b: Blow) {
     if (this.stage !== LIMP) this.again(); const p = this.p, q = this.q, down = this.lain > 0 || this.asleep
-    for (let i = 0; i < N; i++) { const k = i * 3, d = Math.hypot(p[k] - b.x, p[k + 1] - b.y, p[k + 2] - b.z) / (.27 * this.k), foot = down ? 1 : i >= FT ? .1 : i >= KN ? .45 : 1, v = b.power * (1.5 * foot + 4.4 * Math.exp(-d * d)) * (down ? .55 : 1); q[k] -= b.dx * v * DT; q[k + 1] -= (b.dy * v + (down ? .5 : .06) * b.power * foot) * DT; q[k + 2] -= b.dz * v * DT }
+    for (let i = 0; i < N; i++) { const k = i * 3, d = hypot3(p[k] - b.x, p[k + 1] - b.y, p[k + 2] - b.z) / (.27 * this.k), foot = down ? 1 : i >= FT ? .1 : i >= KN ? .45 : 1, v = b.power * (1.5 * foot + 4.4 * Math.exp(-d * d)) * (down ? .55 : 1); q[k] -= b.dx * v * DT; q[k + 1] -= (b.dy * v + (down ? .5 : .06) * b.power * foot) * DT; q[k + 2] -= b.dz * v * DT }
     this.asleep = false; this.lain = 0
   }
   /** Hit while getting up: limp again from there. */
@@ -105,13 +106,13 @@ class Doll {
   }
   private wall(o: number, j: number) {
     const d = this.W.solids!.data, p = this.p, k = j * 3, r = RAD[j] * this.k, y = p[k + 1]; if (y < d[o + 6] - .05 || y > d[o + 7]) return
-    if (d[o] === 1) { const x = p[k] - d[o + 1], z = p[k + 2] - d[o + 2], l = Math.hypot(x, z) || 1e-6, m = d[o + 5] + r - l; if (m > 0) { p[k] += x / l * m; p[k + 2] += z / l * m } return }
-    const ax = d[o + 1], az = d[o + 2], ex = d[o + 3] - ax, ez = d[o + 4] - az, L = Math.hypot(ex, ez); if (L < 1e-4) return; const nx = -ez / L, nz = ex / L, x = p[k] - ax, z = p[k + 2] - az, u = (x * ex + z * ez) / (L * L); if (u < 0 || u > 1) return
+    if (d[o] === 1) { const x = p[k] - d[o + 1], z = p[k + 2] - d[o + 2], l = hypot2(x, z) || 1e-6, m = d[o + 5] + r - l; if (m > 0) { p[k] += x / l * m; p[k + 2] += z / l * m } return }
+    const ax = d[o + 1], az = d[o + 2], ex = d[o + 3] - ax, ez = d[o + 4] - az, L = hypot2(ex, ez); if (L < 1e-4) return; const nx = -ez / L, nz = ex / L, x = p[k] - ax, z = p[k + 2] - az, u = (x * ex + z * ez) / (L * L); if (u < 0 || u > 1) return
     const s = (this.o[k] - ax) * nx + (this.o[k + 2] - az) * nz < 0 ? -1 : 1, m = r - (x * nx + z * nz) * s; if (m <= 0 || m > r + .35) return; p[k] += nx * s * m; p[k + 2] += nz * s * m
   }
 
   // ---- sticks and joints
-  private dist(a: number, b: number) { const p = this.p, i = a * 3, j = b * 3; return Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1], p[i + 2] - p[j + 2]) }
+  private dist(a: number, b: number) { const p = this.p, i = a * 3, j = b * 3; return hypot3(p[i] - p[j], p[i + 1] - p[j + 1], p[i + 2] - p[j + 2]) }
   private pull(a: number, b: number, L: number, least: boolean, k = 1) {
     const p = this.p, i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (least && d >= L) return
     const wa = INV[a], wb = INV[b], m = (d - L) / d / (wa + wb) * k, u = m * wa, v = m * wb; p[i] += x * u; p[i + 1] += y * u; p[i + 2] += z * u; p[j] -= x * v; p[j + 1] -= y * v; p[j + 2] -= z * v
@@ -119,13 +120,13 @@ class Doll {
   /** The middle joint of a -> m -> e stays on one side of the straight line, seen along the way from point l to point r: sign +1 for knees (in front) and the waist (behind, as the back points up), -1 for elbows. */
   private hinge(a: number, m: number, e: number, l: number, r: number, sign: number, least: number) {
     const p = this.p, i = a * 3, j = m * 3, k = e * 3, rx = p[r * 3] - p[l * 3], ry = p[r * 3 + 1] - p[l * 3 + 1], rz = p[r * 3 + 2] - p[l * 3 + 2], ax = p[k] - p[i], ay = p[k + 1] - p[i + 1], az = p[k + 2] - p[i + 2]
-    let nx = ry * az - rz * ay, ny = rz * ax - rx * az, nz = rx * ay - ry * ax; const n = Math.hypot(nx, ny, nz), full = Math.hypot(rx, ry, rz) * Math.hypot(ax, ay, az), sure = clamp(n / (full || 1) * 3 - .9, 0, 1); if (!sure) return; nx *= sign / n; ny *= sign / n; nz *= sign / n
+    let nx = ry * az - rz * ay, ny = rz * ax - rx * az, nz = rx * ay - ry * ax; const n = hypot3(nx, ny, nz), full = hypot3(rx, ry, rz) * hypot3(ax, ay, az), sure = clamp(n / (full || 1) * 3 - .9, 0, 1); if (!sure) return; nx *= sign / n; ny *= sign / n; nz *= sign / n
     const d = (p[j] - (p[i] + p[k]) / 2) * nx + (p[j + 1] - (p[i + 1] + p[k + 1]) / 2) * ny + (p[j + 2] - (p[i + 2] + p[k + 2]) / 2) * nz, w = (least - d) * sure; if (w <= 0) return
     const c = w * .5 / (INV[m] + (INV[a] + INV[e]) / 4), u = c * INV[m], v = c * INV[a] / 2, x = c * INV[e] / 2; p[j] += nx * u; p[j + 1] += ny * u; p[j + 2] += nz * u; p[i] -= nx * v; p[i + 1] -= ny * v; p[i + 2] -= nz * v; p[k] -= nx * x; p[k + 1] -= ny * x; p[k + 2] -= nz * x
   }
   /** Shoulders turn against the hips by some 45 degrees, no more. */
   private twist() {
-    const p = this.p, a = HIP * 3, b = NECK * 3, s = SH * 3, h = TH * 3; let ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2]; const l = 1 / (Math.hypot(ux, uy, uz) || 1); ux *= l; uy *= l; uz *= l
+    const p = this.p, a = HIP * 3, b = NECK * 3, s = SH * 3, h = TH * 3; let ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2]; const l = 1 / (hypot3(ux, uy, uz) || 1); ux *= l; uy *= l; uz *= l
     let x = p[s + 3] - p[s], y = p[s + 4] - p[s + 1], z = p[s + 5] - p[s + 2], X = p[h + 3] - p[h], Y = p[h + 4] - p[h + 1], Z = p[h + 5] - p[h + 2]; let d = x * ux + y * uy + z * uz; x -= ux * d; y -= uy * d; z -= uz * d; d = X * ux + Y * uy + Z * uz; X -= ux * d; Y -= uy * d; Z -= uz * d
     const cx = Y * z - Z * y, cy = Z * x - X * z, cz = X * y - Y * x, an = Math.atan2(cx * ux + cy * uy + cz * uz, X * x + Y * y + Z * z), over = Math.abs(an) - .8; if (over <= 0) return; const t = Math.sign(an) * Math.min(over, .3) * .25
     // turn both pairs about the back, towards each other
@@ -134,7 +135,7 @@ class Doll {
   }
   /** Arms go behind the back only so far, and the head neither onto the back nor through the chest. */
   private reach() {
-    const p = this.p, a = SH * 3, b = NECK * 3, c = WAIST * 3, k = this.k, x = p[a + 3] - p[a], y = p[a + 4] - p[a + 1], z = p[a + 5] - p[a + 2], u = p[b] - p[c], v = p[b + 1] - p[c + 1], w = p[b + 2] - p[c + 2]; let nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u; const l = 1 / (Math.hypot(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l
+    const p = this.p, a = SH * 3, b = NECK * 3, c = WAIST * 3, k = this.k, x = p[a + 3] - p[a], y = p[a + 4] - p[a + 1], z = p[a + 5] - p[a + 2], u = p[b] - p[c], v = p[b + 1] - p[c + 1], w = p[b + 2] - p[c + 2]; let nx = y * w - z * v, ny = z * u - x * w, nz = x * v - y * u; const l = 1 / (hypot3(nx, ny, nz) || 1); nx *= l; ny *= l; nz *= l
     for (let s = 0; s < 2; s++) { this.back(EL + s, SH + s, nx, ny, nz, .15 * k); this.back(HA + s, SH + s, nx, ny, nz, .17 * k) } this.back(HEAD, NECK, nx, ny, nz, .045 * k); this.back(HEAD, NECK, -nx, -ny, -nz, .15 * k)
   }
   private back(j: number, o: number, nx: number, ny: number, nz: number, most: number) { const p = this.p, a = j * 3, b = o * 3, d = (p[a] - p[b]) * nx + (p[a + 1] - p[b + 1]) * ny + (p[a + 2] - p[b + 2]) * nz - most; if (d <= 0) return; const k = .4 * d / (INV[j] + INV[o]), u = k * INV[j], v = k * INV[o]; p[a] -= nx * u; p[a + 1] -= ny * u; p[a + 2] -= nz * u; p[b] += nx * v; p[b + 1] += ny * v; p[b + 2] += nz * v }
@@ -147,7 +148,7 @@ class Doll {
   }
   private step() {
     const p = this.p, q = this.q, o = this.o, dt = DT, r0 = this.k, hit = this.hit; this.t += dt; const low = this.lain > 0 ? 1 : 0, damp = Math.exp(-dt * (.25 + low * 2.5)), most = 14 * dt; hit.fill(0); this.car.fill(0); let e0 = 0, e1 = 0, shoved = false
-    for (let k = 0; k < N * 3; k += 3) { let x = (p[k] - q[k]) * damp, y = (p[k + 1] - q[k + 1]) * damp, z = (p[k + 2] - q[k + 2]) * damp; const v = Math.hypot(x, y, z); if (v > most) { const c = most / v; x *= c; y *= c; z *= c } o[k] = q[k] = p[k]; o[k + 1] = q[k + 1] = p[k + 1]; o[k + 2] = q[k + 2] = p[k + 2]; y -= 9.81 * dt * dt; e0 += MASS[k / 3] * (x * x + y * y + z * z); p[k] += x; p[k + 1] += y; p[k + 2] += z }
+    for (let k = 0; k < N * 3; k += 3) { let x = (p[k] - q[k]) * damp, y = (p[k + 1] - q[k + 1]) * damp, z = (p[k + 2] - q[k + 2]) * damp; const v = hypot3(x, y, z); if (v > most) { const c = most / v; x *= c; y *= c; z *= c } o[k] = q[k] = p[k]; o[k + 1] = q[k + 1] = p[k + 1]; o[k + 2] = q[k + 2] = p[k + 2]; y -= 9.81 * dt * dt; e0 += MASS[k / 3] * (x * x + y * y + z * z); p[k] += x; p[k + 1] += y; p[k + 2] += z }
     const cy = p[1]; for (let i = 0; i < N; i++) { // the face of a kerb stops a foot, it does not lift it
       const k = i * 3, h = this.ground(p[k], p[k + 2], Math.max(cy, p[k + 1]) + .4) + RAD[i] * r0; if (h - this.floor[i] > .06 && p[k + 1] < h - .05) { p[k] = this.free[i * 2]; p[k + 2] = this.free[i * 2 + 1] } else { this.floor[i] = h; this.free[i * 2] = p[k]; this.free[i * 2 + 1] = p[k + 2] }
     }
@@ -162,7 +163,7 @@ class Doll {
     // friction, and no bounce
     let s = 0; for (let i = 0; i < N; i++) {
       const k = i * 3; let x = p[k] - q[k], y = p[k + 1] - q[k + 1], z = p[k + 2] - q[k + 2]
-      if (hit[i] > 0) { if (y > 0) y -= Math.min(y, hit[i]); const c = this.car[i], t = Math.hypot(x, z), mu = c ? .12 : i >= FT && this.t < HELD ? .95 : .62, f = t > 1e-9 ? Math.max(0, 1 - mu * Math.min(hit[i], .03) / t) : 0; x *= f; z *= f
+      if (hit[i] > 0) { if (y > 0) y -= Math.min(y, hit[i]); const c = this.car[i], t = hypot2(x, z), mu = c ? .12 : i >= FT && this.t < HELD ? .95 : .62, f = t > 1e-9 ? Math.max(0, 1 - mu * Math.min(hit[i], .03) / t) : 0; x *= f; z *= f
         if (c) for (let n = 0; n < this.nb; n++) { const e = n * 9, h = this.boxes[e + 3], w = (c === 1 ? -1 : 1) * 2.6 * dt * dt; x += Math.cos(h) * w; z += Math.sin(h) * w; break } } // off a bonnet or a roof it slides to the nearer side
       q[k] = p[k] - x; q[k + 1] = p[k + 1] - y; q[k + 2] = p[k + 2] - z; e1 += MASS[i] * (x * x + y * y + z * z); s += x * x + y * y + z * z
     }

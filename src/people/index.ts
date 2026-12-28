@@ -23,6 +23,7 @@ import { Animals, BEAST, BODY, MAXA } from './animals'
 import { BeastDraw, box } from './beasts'
 import { Talk, type Line } from './talk'
 import lineData from './lines.json'
+import { hypot2, hypot3 } from '../core/hypot.ts'
 
 let C: Crowd | null = null, D: CrowdDraw | null = null, P: PackData, table: Int16Array[] = [], pivot: Float32Array, mesh = new Int16Array(MAXP), lodOf = new Uint8Array(MAXP), dressed = new Uint32Array(MAXP), blob = new Int16Array(MAXP), simMs = 0, drawMs = 0, test = '', S: Spots | null = null, A: Animals | null = null, B: BeastDraw | null = null, talk = new Talk(lineData as unknown as Line[]), nextSpots = 0, size = new Float32Array(MAXP).fill(1), jx = 1e9, jz = 1e9, said = 0, speaker = -1, things: number[][] = [], K = new Links(), L: Dolls | null = null, lid = new Uint8Array(MAXP), nose: Float32Array = new Float32Array(0), blood: Blood | null = null
 const R: Rider = { x: 0, y: 0, z: 0, vx: 0, vz: 0, speed: 0, heading: 0, crash: false, free: false, cx: 0, cz: 0, fx: 0, fz: -1 }, fwd = new Vector3()
@@ -101,27 +102,27 @@ function limp(ctx: Ctx, c: Crowd, d: CrowdDraw) {
     },
     step(i, dt) {
       const q = D.get(i); if (!q) return true; const up = D.step(i, dt)
-      if (q.stage === 2 && c.w.push(q.x, q.y, q.z, 0.26, o2)) { const l = Math.hypot(o2[0], o2[1]), s = Math.min(1, dt * 1.4 / (l || 1)); q.shift(o2[0] * s, o2[1] * s) } put(i); return up
+      if (q.stage === 2 && c.w.push(q.x, q.y, q.z, 0.26, o2)) { const l = hypot2(o2[0], o2[1]), s = Math.min(1, dt * 1.4 / (l || 1)); q.shift(o2[0] * s, o2[1] * s) } put(i); return up
     },
   }
 }
 
 /** Where the rider lies after a fall: src/bike moves the figure's own matrix there. Not published otherwise. */
 let figure: { matrix: { elements: number[] } } | null | undefined
-function lies(ctx: Ctx) { R.bx = R.bz = undefined; if (!R.crash) { figure = undefined; return } figure ??= ctx.scene.getObjectByName('bike-rider') as never; const e = figure?.matrix.elements; if (e && Math.hypot(e[12] - R.x, e[14] - R.z) < 20) { R.bx = e[12]; R.bz = e[14] } }
+function lies(ctx: Ctx) { R.bx = R.bz = undefined; if (!R.crash) { figure = undefined; return } figure ??= ctx.scene.getObjectByName('bike-rider') as never; const e = figure?.matrix.elements; if (e && hypot2(e[12] - R.x, e[14] - R.z) < 20) { R.bx = e[12]; R.bz = e[14] } }
 /** What stands on the ground with people (spots.ts): drawn as a thing of a figure that stands still and is not drawn itself. */
 const SETS = 8, SET0 = ROWS - SETS; let setSeen = -1
 function setPieces(ctx: Ctx, d: CrowdDraw, shade: boolean) {
   const l = S?.sets, X = d.data; if (!l) return; if (setSeen !== S!.changed) { setSeen = S!.changed; ctx.solids.remove('people-sets'); ctx.solids.begin('people-sets'); for (const q of l) { const s = Math.sin(q.h), c = -Math.cos(q.h); if (q.what === 'cycle') ctx.solids.addWall(q.x - s * 0.8, q.z - c * 0.8, q.x + s * 0.8, q.z + c * 0.8, q.y - 0.3, q.y + 1.05); else for (const [u, r] of [[0, 0.24], [0.5, 0.24]]) ctx.solids.addCircle(q.x - c * u, q.z + s * u, r, q.y - 0.3, q.y + (u ? 0.26 : 0.8)) } ctx.solids.end() }
   const sk = P.skels[0], ra = sk.row0 + sk.clips.find(q => q.name === 'idle')!.row0, m = P.meshes.findIndex(q => q.skel === 0), cam = ctx.camera.position; let k = 0
-  for (const q of l) { if (k >= SETS || Math.hypot(q.x - cam.x, q.z - cam.z) > 70) continue; const row = SET0 + k++, o = row * 32; X.fill(0, o, o + 32); if (!shade && d.palette[row * 64] !== 255) { d.palette.fill(255, row * 64, row * 64 + 64); d.palDirty = true } X[o + 10] = pivot[ra * 2]; X[o + 11] = pivot[ra * 2 + 1]; X[o] = q.x; X[o + 1] = q.y; X[o + 2] = q.z; X[o + 3] = q.h; X[o + 4] = X[o + 5] = ra; X[o + 6] = 1; X[o + 7] = 1; X[o + 9] = 1; X[o + 12] = 1; d.packet(P.pieces[things[m][q.what === 'cycle' ? THING.CYCLE : THING.STACK]], 0, row) }
+  for (const q of l) { if (k >= SETS || hypot2(q.x - cam.x, q.z - cam.z) > 70) continue; const row = SET0 + k++, o = row * 32; X.fill(0, o, o + 32); if (!shade && d.palette[row * 64] !== 255) { d.palette.fill(255, row * 64, row * 64 + 64); d.palDirty = true } X[o + 10] = pivot[ra * 2]; X[o + 11] = pivot[ra * 2 + 1]; X[o] = q.x; X[o + 1] = q.y; X[o + 2] = q.z; X[o + 3] = q.h; X[o + 4] = X[o + 5] = ra; X[o + 6] = 1; X[o + 7] = 1; X[o + 9] = 1; X[o + 12] = 1; d.packet(P.pieces[things[m][q.what === 'cycle' ? THING.CYCLE : THING.STACK]], 0, row) }
 }
 function draw(ctx: Ctx) {
   const c = C!, d = D!, cam = ctx.camera, e = cam.matrixWorld.elements, X = d.data, px = cam.position.x, py = cam.position.y, pz = cam.position.z, th = Math.tan(cam.fov * Math.PI / 360), tw = th * cam.aspect, H = ctx.quality.tall(ctx.renderer.domElement.height) / (2 * th), q = ctx.quality.level, K = q === 0 ? 0.55 : q === 1 ? 0.8 : q === 3 ? 1.3 : 1; let nb = 0
   d.begin(); const casters = near; let nc = 0
   for (let i = 0; i < c.max; i++) {
     if (!c.st[i]) continue; if (dressed[i] !== c.serial[i]) newLook(i, d); if (c.fade[i] <= 0) continue
-    const x = c.x[i], y = c.y[i], z = c.z[i], dx = x - px, dy = y + 0.9 - py, dz = z - pz, depth = -(dx * e[8] + dy * e[9] + dz * e[10]), sx = Math.abs(dx * e[0] + dy * e[1] + dz * e[2]), sy = Math.abs(dx * e[4] + dy * e[5] + dz * e[6]), dist = Math.hypot(dx, dy, dz)
+    const x = c.x[i], y = c.y[i], z = c.z[i], dx = x - px, dy = y + 0.9 - py, dz = z - pz, depth = -(dx * e[8] + dy * e[9] + dz * e[10]), sx = Math.abs(dx * e[0] + dy * e[1] + dz * e[2]), sy = Math.abs(dx * e[4] + dy * e[5] + dz * e[6]), dist = hypot3(dx, dy, dz)
     const seen = depth > -1 && sx < depth * tw + 1.4 && sy < depth * th + 1.6, shade = dist < 48 && c.fade[i] > 0.5; if (!seen && !shade) continue
     const m = P.meshes[mesh[i]], sk = P.skels[m.skel], T = table[m.skel], a = sk.clips[T[c.ca[i]]], b = sk.clips[T[c.cb[i]]], o = i * 32, ra = sk.row0 + a.row0 + c.pa[i] * (a.loop ? a.n : a.n - 1), rb = sk.row0 + b.row0 + c.pb[i] * (b.loop ? b.n : b.n - 1), t = c.mix[i], pv = Math.round(ra) * 2
     X[o] = x; X[o + 1] = y; X[o + 2] = z; X[o + 3] = c.h[i]; X[o + 4] = ra; X[o + 5] = rb; X[o + 6] = t * t * (3 - 2 * t); X[o + 7] = size[i]; X[o + 8] = c.yaw[i]; X[o + 9] = c.fade[i]; X[o + 10] = pivot[pv]; X[o + 11] = pivot[pv + 1]
@@ -135,7 +136,7 @@ function draw(ctx: Ctx) {
     }
     if (shade) casters[nc++] = i
   }
-  setPieces(ctx, d, false); d.endFar(); if (ctx.env.night < 0.97) setPieces(ctx, d, true); if (ctx.env.night < 0.97) for (let k = 0; k < nc; k++) { const i = casters[k], far = Math.hypot(c.x[i] - px, c.z[i] - pz) > 16; d.packet(P.meshes[mesh[i]], far ? 3 : 2, i) } d.end(blob, nb)
+  setPieces(ctx, d, false); d.endFar(); if (ctx.env.night < 0.97) setPieces(ctx, d, true); if (ctx.env.night < 0.97) for (let k = 0; k < nc; k++) { const i = casters[k], far = hypot2(c.x[i] - px, c.z[i] - pz) > 16; d.packet(P.meshes[mesh[i]], far ? 3 : 2, i) } d.end(blob, nb)
 }
 const near = new Int16Array(MAXP)
 function vehicles(ctx: Ctx, c: Crowd) {
@@ -172,10 +173,10 @@ const sys: System = {
   tile(_t, on) { if (on && C) C.net.forget() },
   update(dt, ctx) {
     const c = C; if (!c || !D) return; const p = ctx.player, t0 = performance.now(); ctx.camera.getWorldDirection(fwd)
-    R.x = p.x; R.y = p.y; R.z = p.z; R.vx = p.vx; R.vz = p.vz; R.speed = Math.abs(p.speed); R.heading = p.heading * Math.PI / 180; R.crash = p.mode === 'crash'; R.free = p.mode === 'free'; R.foot = p.mode === 'walk'; R.cx = ctx.camera.position.x; R.cz = ctx.camera.position.z; const l = Math.hypot(fwd.x, fwd.z) || 1; R.fx = fwd.x / l; R.fz = fwd.z / l; lies(ctx)
+    R.x = p.x; R.y = p.y; R.z = p.z; R.vx = p.vx; R.vz = p.vz; R.speed = Math.abs(p.speed); R.heading = p.heading * Math.PI / 180; R.crash = p.mode === 'crash'; R.free = p.mode === 'free'; R.foot = p.mode === 'walk'; R.cx = ctx.camera.position.x; R.cz = ctx.camera.position.z; const l = hypot2(fwd.x, fwd.z) || 1; R.fx = fwd.x / l; R.fz = fwd.z / l; lies(ctx)
     if (test === 'lineup') lineup(c, ctx, dt); else {
       vehicles(ctx, c); rows?.update(dt, R); c.update(dt, R, ctx.env.hour, ctx.env.rain); L?.fade(dt, c)
-      if (S && Math.hypot(R.x - jx, R.z - jz) > 60) { K.update(c, S, R); S.update(c, R, true); c.refill(); c.update(0, R, ctx.env.hour, ctx.env.rain); nextSpots = c.time + 0.5 } else if (S && c.time > nextSpots) { nextSpots = c.time + 0.25; S.update(c, R); K.update(c, S, R) } jx = R.x; jz = R.z
+      if (S && hypot2(R.x - jx, R.z - jz) > 60) { K.update(c, S, R); S.update(c, R, true); c.refill(); c.update(0, R, ctx.env.hour, ctx.env.rain); nextSpots = c.time + 0.5 } else if (S && c.time > nextSpots) { nextSpots = c.time + 0.25; S.update(c, R); K.update(c, S, R) } jx = R.x; jz = R.z
       if (A) { A.update(dt, R, ctx.env.hour, ctx.env.rain); noises(ctx, A) } speak(ctx, c, dt)
     }
     for (let i = 0; i < c.max; i++) if (c.st[i] && c.fadeTo[i]) ctx.movers.add(c.x[i], c.y[i], c.z[i], c.h[i], 0.2, 0.26, 1.72 * c.tall[i], c.vx[i], c.vz[i], MOVER.PERSON, 70, i)

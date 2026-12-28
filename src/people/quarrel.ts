@@ -5,6 +5,7 @@
 import { CLIP, ST, type Crowd, type Rider } from './sim.ts'
 import { ROLE } from './day.ts'
 import type { Thrown } from '../traffic/api.ts'
+import { hypot2 } from '../core/hypot.ts'
 /** Where a blow lands, its direction (length 1), 1 = a full swing of the bat. */
 export interface Hit { x: number; y: number; z: number; dx: number; dy: number; dz: number; power: number }
 export interface Wheels { x: number; y: number; z: number; h: number; hl: number; hw: number; v: number; seat: number; woman: boolean; key: string; two: boolean; big: boolean; held: boolean; /** a fallen two-wheeler: 1 on its right side, -1 left */ lies?: number }
@@ -47,7 +48,7 @@ export class Quarrels {
   private harm(i: number, k: number) { this.c.hurt[i] = Math.min(1, this.c.hurt[i] + k) }
   /** Whoever sees it: up to three of them scream, one after the other, and somebody shouts for help. Not again for a moment. */
   panic(x: number, z: number, reach: number, not = -1) {
-    const c = this.c; if (c.time < this.wave) return; const near: [number, number][] = []; for (let i = 0; i < c.max; i++) { if (!c.st[i] || i === not || c.child[i] || c.st[i] === ST.FALL || !c.fadeTo[i]) continue; const d = Math.hypot(c.x[i] - x, c.z[i] - z); if (d < reach) near.push([d + c.rnd() * 5, i]) } if (!near.length) return
+    const c = this.c; if (c.time < this.wave) return; const near: [number, number][] = []; for (let i = 0; i < c.max; i++) { if (!c.st[i] || i === not || c.child[i] || c.st[i] === ST.FALL || !c.fadeTo[i]) continue; const d = hypot2(c.x[i] - x, c.z[i] - z); if (d < reach) near.push([d + c.rnd() * 5, i]) } if (!near.length) return
     this.wave = c.time + 2.6 + c.rnd() * 1.6; near.sort((a, b) => a[0] - b[0]); let t = .12 + c.rnd() * .25; const n = Math.min(3, near.length)
     for (let k = 0; k < n; k++) { const i = near[k][1], s = c.serial[i], last = k === n - 1, all = last && near.length > 4 && c.rnd() < .6; this.soon.push({ t, f: () => { if (c.serial[i] !== s || !c.st[i]) return; this.cry(all ? 'panic' : c.fem[i] ? 'scream_f' : 'scream_m', c.x[i], c.y[i] + 1.5 * c.tall[i], c.z[i], .8); if (!k && this.quiet <= 0) this.voiceAt(c.x[i], c.y[i] + 1.8 * c.tall[i], c.z[i], 'panic', '') } }); t += .3 + c.rnd() * .7 }
   }
@@ -77,19 +78,19 @@ export class Quarrels {
   update(dt: number, r: Rider) {
     this.quiet -= dt; for (let k = this.soon.length - 1; k >= 0; k--) if ((this.soon[k].t -= dt) <= 0) this.soon.splice(k, 1)[0].f()
     for (let k = this.list.length - 1; k >= 0; k--) {
-      const q = this.list[k], c = this.c, v = this.g.car(q.car); q.t += dt; q.all += dt; if (q.i >= 0 && (c.serial[q.i] !== q.serial || !c.st[q.i])) { if (v && !q.lost && !q.mate) { if (v.lies && Math.hypot(r.x - v.x, r.z - v.z) < 40) this.left.add(q.car); else { if (v.lies) this.g.lift?.(q.car, 1); this.g.empty(q.car, false); this.g.release(q.car) } } this.list.splice(k, 1); continue }
+      const q = this.list[k], c = this.c, v = this.g.car(q.car); q.t += dt; q.all += dt; if (q.i >= 0 && (c.serial[q.i] !== q.serial || !c.st[q.i])) { if (v && !q.lost && !q.mate) { if (v.lies && hypot2(r.x - v.x, r.z - v.z) < 40) this.left.add(q.car); else { if (v.lies) this.g.lift?.(q.car, 1); this.g.empty(q.car, false); this.g.release(q.car) } } this.list.splice(k, 1); continue }
       if (!v) { this.left.delete(q.car); if (q.i >= 0 && c.st[q.i] === ST.ROW) c.amble(q.i); this.list.splice(k, 1); continue } if (q.i >= 0) { if (!v.held) this.g.hold(q.car, 90); this.g.empty(q.car, true); continue }
       // still in the seat: out by the right door, on the left if somebody or a wall is in the way there
       if (q.t < q.wait || v.v > .3) continue; const s = Math.sin(v.h), o = Math.cos(v.h); let done = false
-      for (const e of [1, -1]) { const x = v.x - s * v.seat + o * e * (v.hw + .36), z = v.z + o * v.seat + s * e * (v.hw + .36); if (Math.hypot(x - r.x, z - r.z) < .5 || c.w.push(x, v.y, z, .24, this.out)) continue; const i = c.enlist(x, v.y, z, v.h + e * Math.PI / 2, v.key === 'auto' ? ROLE.RIDER : ROLE.SHOPPER, v.woman ? 1 : 0); if (i < 0) break
+      for (const e of [1, -1]) { const x = v.x - s * v.seat + o * e * (v.hw + .36), z = v.z + o * v.seat + s * e * (v.hw + .36); if (hypot2(x - r.x, z - r.z) < .5 || c.w.push(x, v.y, z, .24, this.out)) continue; const i = c.enlist(x, v.y, z, v.h + e * Math.PI / 2, v.key === 'auto' ? ROLE.RIDER : ROLE.SHOPPER, v.woman ? 1 : 0); if (i < 0) break
         q.i = i; q.serial = c.serial[i]; q.side = e; q.stage = STAGE.COME; q.t = 0; this.g.empty(q.car, true); this.speak(q, 'out', true); done = true; break }
       if (!done && q.t > 3) { this.voice(v, 'row'); q.t = 0; if (q.all > 9) { this.g.release(q.car); this.list.splice(k, 1) } }
     }
   }
   /** Thinks for driver i: where to, which clip, what to say. Writes c.gx, c.gz, c.want. */
   private act(i: number, dt: number, r: Rider) {
-    const c = this.c, q = this.of(i); if (!q) { c.amble(i); return } const dx = r.x - c.x[i], dz = r.z - c.z[i], d = Math.hypot(dx, dz) || 1e-3, v = this.g.car(q.car); let gx = 0, gz = 0; c.calm[i] = 3; q.next -= dt
-    const go = (x: number, z: number, pace: number, stop = 0) => { const X = x - c.x[i], Z = z - c.z[i], l = Math.hypot(X, Z); if (l > stop) { gx = X / l * pace; gz = Z / l * pace } return l }
+    const c = this.c, q = this.of(i); if (!q) { c.amble(i); return } const dx = r.x - c.x[i], dz = r.z - c.z[i], d = hypot2(dx, dz) || 1e-3, v = this.g.car(q.car); let gx = 0, gz = 0; c.calm[i] = 3; q.next -= dt
+    const go = (x: number, z: number, pace: number, stop = 0) => { const X = x - c.x[i], Z = z - c.z[i], l = hypot2(X, Z); if (l > stop) { gx = X / l * pace; gz = Z / l * pace } return l }
     /** Walks to a place round the car, not through it: along the own side to the nearer end, then across. Says whether the way is clear. */
     const round = (x: number, z: number, pace: number, stop: number) => {
       if (!v) { go(x, z, pace, stop); return true } const s = Math.sin(v.h), o = Math.cos(v.h), at = (X: number, Z: number) => [(X - v.x) * s - (Z - v.z) * o, (X - v.x) * o + (Z - v.z) * s], [a, b] = at(c.x[i], c.z[i]), [ta, tb] = at(x, z), L = v.hl + .3, W = v.hw + .22
@@ -100,20 +101,20 @@ export class Quarrels {
     if (q.stage === STAGE.COME || q.stage === STAGE.ROW) {
       c.look(i, r.x, r.z, 1, 1); c.face[i] = Math.atan2(dx, -dz); const free = d > (q.stage === STAGE.ROW ? 2.1 : 1.6) ? round(r.x, r.z, d > 4 ? 2.6 : 1.9, 1.5) : true; if (!free) c.face[i] = NaN
       if (q.stage === STAGE.COME && (d < 1.75 && free || q.t > 12 && d < 4)) { q.stage = STAGE.ROW; q.t = 0; q.next = Math.min(q.next, .6) }
-      if (v && Math.hypot(c.x[i] - v.x, c.z[i] - v.z) > 26 || d > 30) { this.speak(q, 'off', true); this.home(q) } else if (q.all > TEMPER) { this.speak(q, 'leave', true); this.home(q) }
+      if (v && hypot2(c.x[i] - v.x, c.z[i] - v.z) > 26 || d > 30) { this.speak(q, 'off', true); this.home(q) } else if (q.all > TEMPER) { this.speak(q, 'leave', true); this.home(q) }
       else if (q.next <= 0 && (q.stage === STAGE.ROW || d < 9)) { q.turn++; q.next = 3.4 + c.rnd() * 1.4; q.clip = q.turn; if (q.turn % 3 === 0 && d < 4) this.voiceAt(r.x, r.y + 1.7, r.z, 'you', 'You'); else this.speak(q, 'row') }
       c.want[i] = q.turn % 3 === 0 && q.turn ? CLIP.LISTEN : [CLIP.ANGRY, CLIP.POINT, CLIP.ANGRY, CLIP.STOP_HAND, CLIP.TALK][q.clip % 5]
     } else if (q.stage === STAGE.FLEE && q.lost) { // away from the fire; then they watch it burn and call for help
-      const X = c.x[i] - (v?.x ?? r.x), Z = c.z[i] - (v?.z ?? r.z), D = Math.hypot(X, Z) || 1; if (D < 17 && q.t < 12) { gx = X / D * 3.6; gz = Z / D * 3.6; c.face[i] = NaN } else { c.face[i] = Math.atan2(-X, Z); c.want[i] = q.mate ? CLIP.POINT : CLIP.CALL; if (d > 45 || q.t > 55) { this.list.splice(this.list.indexOf(q), 1); c.gx[i] = c.gz[i] = 0; c.amble(i); return } }
+      const X = c.x[i] - (v?.x ?? r.x), Z = c.z[i] - (v?.z ?? r.z), D = hypot2(X, Z) || 1; if (D < 17 && q.t < 12) { gx = X / D * 3.6; gz = Z / D * 3.6; c.face[i] = NaN } else { c.face[i] = Math.atan2(-X, Z); c.want[i] = q.mate ? CLIP.POINT : CLIP.CALL; if (d > 45 || q.t > 55) { this.list.splice(this.list.indexOf(q), 1); c.gx[i] = c.gz[i] = 0; c.amble(i); return } }
     } else if (q.stage === STAGE.FLEE) {
-      if (d < 20 && q.t < 14) { gx = -dx / d * 3.3; gz = -dz / d * 3.3; c.face[i] = NaN; q.next = 3 } else { c.face[i] = Math.atan2(dx, -dz); c.want[i] = CLIP.CALL; if (d < 8) q.t = 0; const far = v ? Math.hypot(r.x - v.x, r.z - v.z) : 99; if (far > 24 || q.t > 45 && far > 9) this.home(q) }
+      if (d < 20 && q.t < 14) { gx = -dx / d * 3.3; gz = -dz / d * 3.3; c.face[i] = NaN; q.next = 3 } else { c.face[i] = Math.atan2(dx, -dz); c.want[i] = CLIP.CALL; if (d < 8) q.t = 0; const far = v ? hypot2(r.x - v.x, r.z - v.z) : 99; if (far > 24 || q.t > 45 && far > 9) this.home(q) }
     } else if (v && v.two) { // the machine is picked up, and off they go
-      const s = Math.sin(v.h), o = Math.cos(v.h), X = v.x + o * q.side * (v.hw + .42) - s * (q.mate ? .8 : .1), Z = v.z + s * q.side * (v.hw + .42) + o * (q.mate ? .8 : .1), l = Math.hypot(X - c.x[i], Z - c.z[i]), all = this.list.filter(k => k.car === q.car), late = q.t > 25
+      const s = Math.sin(v.h), o = Math.cos(v.h), X = v.x + o * q.side * (v.hw + .42) - s * (q.mate ? .8 : .1), Z = v.z + s * q.side * (v.hw + .42) + o * (q.mate ? .8 : .1), l = hypot2(X - c.x[i], Z - c.z[i]), all = this.list.filter(k => k.car === q.car), late = q.t > 25
       if (q.stage === STAGE.BACK) { if (q.t > 1 && d < 2.2 && q.blows > 1 && !late) { q.stage = STAGE.FLEE; q.t = 0 } round(X, Z, 1.7, .12); c.face[i] = l < .9 ? v.h - q.side * Math.PI / 2 : NaN; c.want[i] = CLIP.IDLE; if (l < .4 && !q.mate || late) { q.stage = STAGE.LIFT; q.t = 0 } }
-      else if (!q.mate) { const k = Math.min(1, q.t / 1.5); c.face[i] = v.h - q.side * Math.PI / 2; c.want[i] = k < 1 ? CLIP.PACK : CLIP.IDLE; if (v.lies) this.g.lift?.(q.car, k); if (k >= 1 && (q.t > 9 || all.every(m => m === q || c.st[m.i] !== ST.FALL && Math.hypot(c.x[m.i] - v.x, c.z[m.i] - v.z) < 2.4))) { this.g.lift?.(q.car, 1); this.g.empty(q.car, false); this.g.release(q.car); for (const m of all) { c.gone(m.i, 5); this.list.splice(this.list.indexOf(m), 1) } } }
+      else if (!q.mate) { const k = Math.min(1, q.t / 1.5); c.face[i] = v.h - q.side * Math.PI / 2; c.want[i] = k < 1 ? CLIP.PACK : CLIP.IDLE; if (v.lies) this.g.lift?.(q.car, k); if (k >= 1 && (q.t > 9 || all.every(m => m === q || c.st[m.i] !== ST.FALL && hypot2(c.x[m.i] - v.x, c.z[m.i] - v.z) < 2.4))) { this.g.lift?.(q.car, 1); this.g.empty(q.car, false); this.g.release(q.car); for (const m of all) { c.gone(m.i, 5); this.list.splice(this.list.indexOf(m), 1) } } }
     } else if (v) {
       if (q.t > 1 && d < 2.2 && q.blows > 1) { q.stage = STAGE.FLEE; q.t = 0 }
-      const s = Math.sin(v.h), o = Math.cos(v.h), X = v.x - s * v.seat + o * q.side * (v.hw + .5), Z = v.z + o * v.seat + s * q.side * (v.hw + .5), l = Math.hypot(X - c.x[i], Z - c.z[i]); round(X, Z, 1.6, .12)
+      const s = Math.sin(v.h), o = Math.cos(v.h), X = v.x - s * v.seat + o * q.side * (v.hw + .5), Z = v.z + o * v.seat + s * q.side * (v.hw + .5), l = hypot2(X - c.x[i], Z - c.z[i]); round(X, Z, 1.6, .12)
       c.face[i] = l < .8 ? v.h - q.side * Math.PI / 2 : NaN; c.want[i] = CLIP.IDLE; if (l < .45 || q.t > 25) { this.g.empty(q.car, false); this.g.release(q.car); c.gone(i, 5); this.list.splice(this.list.indexOf(q), 1) }
     }
     c.gx[i] = gx; c.gz[i] = gz
