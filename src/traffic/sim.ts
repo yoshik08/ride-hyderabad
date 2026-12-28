@@ -11,6 +11,7 @@ import { open } from '../people/marks.ts'
 import { typeFor, WAIT, type Stand } from './stands.ts'
 import { HORNS, SIGNALS } from './places.ts'
 import { AREA, busyAt, busyOn, K, mixAt, TYPES, type VType } from './types.ts'
+import { hypot2 } from '../core/hypot.ts'
 
 export interface Me { x: number; y: number; z: number; /** unit vector the player faces */ hx: number; hz: number; vx: number; vz: number; hl: number; hw: number; /** 0 not there, 1 riding, 2 lying in the road */ state: number }
 export interface World { hour: number; /** 0..1 */ rain: number; wet: number }
@@ -69,7 +70,7 @@ export class TrafficSim {
     this.tk = new Int32Array(cap); this.tail = new Int32Array(cap).fill(-1); this.hornT = f(); this.hornIn = f(); this.ind = new Int8Array(cap); this.load = new Uint8Array(cap); this.far = new Uint8Array(cap); this.born = f(); this.tried = new Int32Array(cap)
     this.rx = f(); this.rz = f(); this.pitch = f(); this.bank = f(); this.x = f(M); this.y = f(M); this.z = f(M); this.hx = f(M); this.hz = f(M); this.hl = f(M); this.hw = f(M); this.vx = f(M); this.vz = f(M)
     this.goT = f(); this.backAt = f(); this.snug = new Uint8Array(cap); this.standOf = new Int16Array(cap).fill(-1); this.spot = new Int8Array(cap); this.lure = new Uint8Array(net.nLinks); this.busTo = f(net.nLinks).fill(BIG); this.ahead = new Uint8Array(cap); this.saw = new Uint8Array(cap); this.slip = new Int8Array(cap); this.fare = new Uint8Array(cap).fill(255); this.aid = new Uint8Array(cap); this.door = f(net.nLinks); this.inside = new Uint8Array(net.nLinks); this.nxt = new Int16Array(M); this.inCell = new Int16Array(M); this.jHead = new Int16Array(net.junctions.length).fill(-1); this.jNext = new Int16Array(cap * 2); this.starve = new Int16Array(net.junctions.length).fill(-1); this.exArea = f(net.nLinks); this.exTouched = new Int32Array(cap * 2); this.stamp = new Int32Array(net.nLinks); this.kerb = f(net.nLinks); this.area = new Uint8Array(net.nLinks); for (let l = 0; l < net.nLinks; l++) if (net.rank[l] <= 2) this.area[l] = AREA.SIDE; this.tag = new Uint8Array(cap)
-    this.seen = (x, _y, z) => { const dx = x - this.me.x, dz = z - this.me.z, L = Math.hypot(dx, dz); return L < 270 && (dx * this.me.hx + dz * this.me.hz) > L * 0.62 }
+    this.seen = (x, _y, z) => { const dx = x - this.me.x, dz = z - this.me.z, L = hypot2(dx, dz); return L < 270 && (dx * this.me.hx + dz * this.me.hz) > L * 0.62 }
   }
 
   // ---- one step -----------------------------------------------------------------------------------------------------------------
@@ -244,16 +245,16 @@ export class TrafficSim {
   /** Puts a row there at once when the player comes near and does not see it. */
   private fillStands(anywhere: boolean) {
     const { me } = this; this.cabby = 0; for (let k = 0; k < this.stands.length; k++) {
-      const q = this.stands[k], D = Math.hypot(q.x - me.x, q.z - me.z); if (D > this.radius + 60) { q.full = false; continue } if (q.kind !== 'autos' && q.kind !== 'buses') this.cabby = 0.22; if (q.full || D > this.radius - 20 || !anywhere && (D < 60 || this.seen(q.x, me.y + 1, q.z))) continue; q.full = true; if (!open(q.m, this.world.hour)) continue
+      const q = this.stands[k], D = hypot2(q.x - me.x, q.z - me.z); if (D > this.radius + 60) { q.full = false; continue } if (q.kind !== 'autos' && q.kind !== 'buses') this.cabby = 0.22; if (q.full || D > this.radius - 20 || !anywhere && (D < 60 || this.seen(q.x, me.y + 1, q.z))) continue; q.full = true; if (!open(q.m, this.world.hour)) continue
       const n = Math.round(q.at.length * Math.min(1, busyAt(this.world.hour) * 1.1) * this.rng.range(0.55, 1)); for (let p = 0; p < n; p++) if (!this.taken(k, p)) this.fillOne(k, p)
     }
   }
   private fillOne(k: number, p: number) {
     const { net, me, rng } = this, q = this.stands[k], l = q.link, s = q.at[p], c = this.p; let i = -1; for (let n = 0; n < this.cap; n++) if (!this.on[n]) { i = n; break } if (i < 0) return
     const ty = typeFor(q.kind, rng.next()), t = this.types[ty]; net.at(l, s, 0, c); const d = c.lo + this.kerb[l] + t.W / 2; net.at(l, s, d, c); const X = c.x, Z = c.z
-    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let j = this.head[cell(X + a * CELL, Z + b * CELL)]; j >= 0; j = this.nxt[j]) if (Math.hypot(this.x[j] - X, this.z[j] - Z) < 0.4 + (j < this.cap && this.standOf[j] === k ? 2.5 : this.hl[j] + t.L / 2) && Math.abs(this.y[j] - c.y) < 3) return
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let j = this.head[cell(X + a * CELL, Z + b * CELL)]; j >= 0; j = this.nxt[j]) if (hypot2(this.x[j] - X, this.z[j] - Z) < 0.4 + (j < this.cap && this.standOf[j] === k ? 2.5 : this.hl[j] + t.L / 2) && Math.abs(this.y[j] - c.y) < 3) return
     this.type[i] = ty; this.seed[i] = rng.next(); this.load[i] = Math.floor(rng.next() * 256) & (t.key === 'auto' ? ~3 : 255); this.tag[i] = q.kind === 'cabs' || q.kind === 'officeCabs' || q.kind === 'drop' && rng.chance(0.6) ? TAG.CAB : 0; this.keen[i] = rng.range(0.82, 1.2); this.pref[i] = 0; this.d[i] = d
-    this.enter(i, l, s, 0, t, Math.hypot(X - me.x, Z - me.z), c); this.route(i); this.f[fDT] = 0; this.pose(i, t); this.put(i); this.fare[i] = 0; this.stand(i, k, p); this.stopSeg[i] = l; this.stopS[i] = s; this.mode[i] = MODE.DWELL; this.until[i] += this.time
+    this.enter(i, l, s, 0, t, hypot2(X - me.x, Z - me.z), c); this.route(i); this.f[fDT] = 0; this.pose(i, t); this.put(i); this.fare[i] = 0; this.stand(i, k, p); this.stopSeg[i] = l; this.stopS[i] = s; this.mode[i] = MODE.DWELL; this.until[i] += this.time
   }
 
   // ---- junction rules -------------------------------------------------------------------------------------------------------------
@@ -539,13 +540,13 @@ export class TrafficSim {
   /** Horns a minute at the player's ear as docs/research/street/sound.md has them, and as they were; drivers are held back or let loose by the difference. */ earshot = 90; wantHorns = 20; heard = 0; private urge = 1;
   /** How many horns belong here at this hour. guess: places the dossier does not name get the value of the most similar one. */
   private quiet() {
-    const { me, net } = this; let n = 0; for (const [x, z, r, w] of HORNS) if (Math.hypot(me.x - x, me.z - z) < r) { n = w; break }
-    if (!n) { const q = net.g.nearest(me.x, me.z, 60, me.y), l = q && net.onLink(q.edge, 0, q.s) || q && net.onLink(q.edge, 1, q.s), r = l ? net.rank[l.link] : 0; n = !q || !l ? 2 : this.area[l.link] === AREA.BRIDGE ? 4.5 : net.g.edges[q.edge].bridge ? 3 : this.area[l.link] === AREA.CAMPUS ? 5 : SIGNALS.some(s => Math.hypot(s[0] - me.x, s[1] - me.z) < 70) ? r >= 5 ? 40 : 25 : r >= 5 ? 20 : r === 4 ? 14 : r === 3 ? 8 : 3 }
+    const { me, net } = this; let n = 0; for (const [x, z, r, w] of HORNS) if (hypot2(me.x - x, me.z - z) < r) { n = w; break }
+    if (!n) { const q = net.g.nearest(me.x, me.z, 60, me.y), l = q && net.onLink(q.edge, 0, q.s) || q && net.onLink(q.edge, 1, q.s), r = l ? net.rank[l.link] : 0; n = !q || !l ? 2 : this.area[l.link] === AREA.BRIDGE ? 4.5 : net.g.edges[q.edge].bridge ? 3 : this.area[l.link] === AREA.CAMPUS ? 5 : SIGNALS.some(s => hypot2(s[0] - me.x, s[1] - me.z) < 70) ? r >= 5 ? 40 : 25 : r >= 5 ? 20 : r === 4 ? 14 : r === 3 ? 8 : 3 }
     this.wantHorns = n * Math.min(1, busyAt(this.world.hour) * 1.05)
   }
   private honk(i: number, how: number) { const dx = this.x[i] - this.me.x, dz = this.z[i] - this.me.z; if (dx * dx + dz * dz < this.earshot * this.earshot) this.heard += 60 / HEAR; if (this.nHorn < 64) { this.horns[this.nHorn] = i; this.hornHow[this.nHorn++] = how } }
   /** A horn or bell near here: autos and two-wheelers like to answer. */
-  hear(x: number, z: number, byPlayer: boolean) { let n = 0; for (let i = 0; i < this.cap && n < 2; i++) if (this.on[i] && this.hornT[i] <= 0) { const d = Math.hypot(this.x[i] - x, this.z[i] - z), k = this.types[this.type[i]].key; if (d > 1.5 && d < 38 && this.rng.chance(k === 'auto' ? 0.45 : byPlayer ? 0.12 : 0.03)) { this.hornIn[i] = this.rng.range(0.35, 1.3); this.hornT[i] = 4; n++ } } }
+  hear(x: number, z: number, byPlayer: boolean) { let n = 0; for (let i = 0; i < this.cap && n < 2; i++) if (this.on[i] && this.hornT[i] <= 0) { const d = hypot2(this.x[i] - x, this.z[i] - z), k = this.types[this.type[i]].key; if (d > 1.5 && d < 38 && this.rng.chance(k === 'auto' ? 0.45 : byPlayer ? 0.12 : 0.03)) { this.hornIn[i] = this.rng.range(0.35, 1.3); this.hornT[i] = 4; n++ } } }
 
   /** Collects neighbours into the scratch arrays; returns how many. */
   private gather(i: number, n: number, t: VType) {
@@ -642,7 +643,7 @@ export class TrafficSim {
   private beyond(i: number) { const l = this.sg[i * 4]; return this.net.flag[l] & 2 ? Math.max(0, this.s[i] - this.net.len[l]) : 0 }
   /** The border holds back the rider only: everybody else drives on, straight ahead and level, until nobody sees them (manage() takes them away). */
   private leave(i: number, over: number) {
-    const dt = this.f[fDT], t = this.types[this.type[i]], l = this.sg[i * 4], v = this.v[i] = Math.min(Math.max(this.v[i], 3) + 1.5 * dt, 13), p = this.net.at(l, this.net.len[l], this.d[i], this.p), go = over + v * dt, L = Math.hypot(p.tx, p.tz) || 1, hx = p.tx / L, hz = p.tz / L, back = t.L / 2 - t.fo, k = Math.min(1, dt * 1.5)
+    const dt = this.f[fDT], t = this.types[this.type[i]], l = this.sg[i * 4], v = this.v[i] = Math.min(Math.max(this.v[i], 3) + 1.5 * dt, 13), p = this.net.at(l, this.net.len[l], this.d[i], this.p), go = over + v * dt, L = hypot2(p.tx, p.tz) || 1, hx = p.tx / L, hz = p.tz / L, back = t.L / 2 - t.fo, k = Math.min(1, dt * 1.5)
     this.s[i] += v * dt; this.still[i] = 0; this.age[i] += dt; this.pitch[i] -= this.pitch[i] * k; this.rx[i] = p.x + hx * (go - t.wb); this.rz[i] = p.z + hz * (go - t.wb); this.x[i] = p.x + hx * (go - back); this.z[i] = p.z + hz * (go - back); this.hx[i] = hx; this.hz[i] = hz; this.vx[i] = hx * v; this.vz[i] = hz * v
   }
   private move(i: number) {
@@ -713,7 +714,7 @@ export class TrafficSim {
   private plans() {
     this.quiet(); const { net, me } = this; this.nearT = this.time; this.nearX = me.x; this.nearZ = me.z; net.linksNear(me.x, me.z, this.radius, this.near, this.stamp, ++this.stampN); let sum = 0, n = 0, meters = 0; const p = this.p
     for (const l of this.near) {
-      if (n >= 4095 || net.flag[l] & 1 || net.len[l] < 6) continue; net.at(l, net.len[l] / 2, 0, p); const D = Math.max(0, Math.hypot(p.x - me.x, p.z - me.z) - net.len[l] / 2); if (D > this.radius) continue
+      if (n >= 4095 || net.flag[l] & 1 || net.len[l] < 6) continue; net.at(l, net.len[l] / 2, 0, p); const D = Math.max(0, hypot2(p.x - me.x, p.z - me.z) - net.len[l] / 2); if (D > this.radius) continue
       const r = net.rank[l], w = net.wide[l], use = [0, 0.012, 0.045, 0.3, 0.62, 1, 1][r] * Math.min(net.len[l], 260) * Math.min(1.6, w / 7) * (1 - 0.7 * D / this.radius) * (this.inside[l] ? 14 * this.pull(false) : 1) * (D > 50 && (p.x - me.x) * me.hx + (p.z - me.z) * me.hz < -0.2 * D ? 0.5 : 1) * busyOn(this.world.hour, r); meters += use; this.near[n] = l; sum += use; this.nearW[n++] = sum
     } this.near.length = n; this.nearSum = sum; this.meters = meters
   }
@@ -722,11 +723,11 @@ export class TrafficSim {
   /** About one vehicle per 11 m of a busy 7 m carriageway; fewer when there is little road or it is late, also where the machine sets the limit. */
   private wanted() { const b = Math.max(0.2, busyAt(this.world.hour)); return Math.max(4, Math.round(Math.min(this.cap * b ** 0.8, this.meters * 0.13) * (1 - 0.15 * this.world.rain)) + 1) }
   private manage(dt: number) {
-    const { me } = this; void dt; if (this.time - this.nearT > 6 || Math.hypot(me.x - this.nearX, me.z - this.nearZ) > 40) { this.plans(); if (this.stands.length) this.fillStands(false) } if (this.tick % 3 === 0) this.prepare(1)
+    const { me } = this; void dt; if (this.time - this.nearT > 6 || hypot2(me.x - this.nearX, me.z - this.nearZ) > 40) { this.plans(); if (this.stands.length) this.fillStands(false) } if (this.tick % 3 === 0) this.prepare(1)
     this.target = this.wanted()
     const start = this.tick % 8; let over = this.count - this.target
     for (let i = start; i < this.cap; i += 8) if (this.on[i] && !this.kept[i]) {
-      const D = Math.hypot(this.x[i] - me.x, this.z[i] - me.z), hidden = D > 25 && !this.seen(this.x[i], this.y[i], this.z[i]); this.far[i] = D < 85 ? 0 : D < 160 ? 1 : 2; const ended = this.mode[i] === MODE.ENDED, stuck = this.still[i]
+      const D = hypot2(this.x[i] - me.x, this.z[i] - me.z), hidden = D > 25 && !this.seen(this.x[i], this.y[i], this.z[i]); this.far[i] = D < 85 ? 0 : D < 160 ? 1 : 2; const ended = this.mode[i] === MODE.ENDED, stuck = this.still[i]
       const away = (this.x[i] - me.x) * this.hx[i] + (this.z[i] - me.z) * this.hz[i] > 0
       const past = this.beyond(i); if (D > this.radius + 45 || past > 140 || (hidden && (ended || past > 0 || (stuck > 38 && this.why[i] !== WHY.LINE && this.mode[i] === MODE.DRIVE && D > 40) || (this.mode[i] === MODE.CONTRA && (stuck > 4 || D > 180)) || stuck > 150 && this.standOf[i] < 0 || (D > 150 && over > 0 && away) || (D > 165 && away && this.rng.chance(0.4)))) || (ended && D > 110) || (D > 110 && stuck > 60 && this.why[i] !== WHY.LINE && this.mode[i] === MODE.DRIVE && this.standOf[i] < 0) /* two that wait for each other would hold up a street for good while somebody looks that way */) { if (stuck > 38 && !ended) this.stats.freed++; this.drop(i); over-- }
     }
@@ -745,8 +746,8 @@ export class TrafficSim {
   private spawnContra() {
     const { net, me, rng } = this; if (this.contras >= 2 || busyAt(this.world.hour) < 0.3) return; let i = -1; for (let k = this.cap - 1; k >= 0; k--) if (!this.on[k]) { i = k; break } if (i < 0) return
     for (let tries = 0; tries < 12; tries++) {
-      const l = this.near[Math.floor(rng.next() * this.near.length)], L = net.len[l], p = this.p; if (net.flag[l] & (1 | 8 | 16) || net.rank[l] < 4 || L < 70 || net.wide[l] < 6.5) continue; const s = L - rng.range(3, 12); net.at(l, s, 0, p); const D = Math.hypot(p.x - me.x, p.z - me.z); if (D < 60 || D > 230 || this.seen(p.x, p.y + 1, p.z)) continue
-      const ty = rng.chance(0.55) ? K.SCOOTER : K.BIKE, t = this.types[ty], d = p.lo + this.kerb[l] + t.W / 2 + 0.35; net.at(l, s, d, p); let free = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let j = this.head[cell(p.x + a * CELL, p.z + b * CELL)]; j >= 0; j = this.nxt[j]) if (Math.hypot(this.x[j] - p.x, this.z[j] - p.z) < 5 + this.hl[j]) free = false; if (!free) continue
+      const l = this.near[Math.floor(rng.next() * this.near.length)], L = net.len[l], p = this.p; if (net.flag[l] & (1 | 8 | 16) || net.rank[l] < 4 || L < 70 || net.wide[l] < 6.5) continue; const s = L - rng.range(3, 12); net.at(l, s, 0, p); const D = hypot2(p.x - me.x, p.z - me.z); if (D < 60 || D > 230 || this.seen(p.x, p.y + 1, p.z)) continue
+      const ty = rng.chance(0.55) ? K.SCOOTER : K.BIKE, t = this.types[ty], d = p.lo + this.kerb[l] + t.W / 2 + 0.35; net.at(l, s, d, p); let free = true; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let j = this.head[cell(p.x + a * CELL, p.z + b * CELL)]; j >= 0; j = this.nxt[j]) if (hypot2(this.x[j] - p.x, this.z[j] - p.z) < 5 + this.hl[j]) free = false; if (!free) continue
       const o = i * 4; this.sg[o] = l; this.sg[o + 1] = this.sg[o + 2] = this.sg[o + 3] = -1; this.type[i] = ty; this.seed[i] = rng.next(); this.load[i] = Math.floor(rng.next() * 256); this.tag[i] = 0; this.s[i] = s; this.d[i] = d; this.v[i] = 2; this.acc[i] = this.at[i] = this.dv[i] = this.still[i] = this.wait[i] = this.held[i] = this.age[i] = this.blockT[i] = this.jamT[i] = this.back[i] = this.hornIn[i] = this.nudge[i] = 0; this.hornT[i] = 9; this.keen[i] = rng.range(2.8, 4.2); this.tk[i] = 0; this.tail[i] = -1; this.mode[i] = MODE.CONTRA; this.why[i] = 0; this.whoBy[i] = this.foe[i] = -1; this.adj[i * ADJ] = -1; this.ind[i] = 0; this.stopSeg[i] = -1; this.born[i] = this.time; this.far[i] = 0
       this.pitch[i] = -p.slope; this.hl[i] = t.L / 2; this.hw[i] = t.W / 2; this.on[i] = 1; this.count++; this.contras++; this.stats.spawned++; this.poseContra(i, p); this.put(i); return
     }
@@ -762,7 +763,7 @@ export class TrafficSim {
   private spawn(anywhere: boolean, only = -1) {
     const { net, me, rng } = this; if (!this.near.length) return false; let i = -1; for (let k = 0; k < this.cap; k++) { const q = (this.free + k) % this.cap; if (!this.on[q]) { i = q; this.free = q + 1; break } } if (i < 0) return false
     const r = rng.next() * this.nearSum; let lo = 0, hi = this.near.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (this.nearW[m] < r) lo = m + 1; else hi = m } const l = this.near[lo], L = net.len[l], p = this.p; if (L < 12 || only >= 0 && (this.busTo[l] > 450 || net.rank[l] < 3)) return false
-    const s = rng.range(5, L - 5); net.at(l, s, 0, p); const D = Math.hypot(p.x - me.x, p.z - me.z), X = p.x, Y = p.y, Z = p.z; if (D > this.radius) return false
+    const s = rng.range(5, L - 5); net.at(l, s, 0, p); const D = hypot2(p.x - me.x, p.z - me.z), X = p.x, Y = p.y, Z = p.z; if (D > this.radius) return false
     if (!anywhere) { if (D < (this.inside[l] ? 45 : 120)) return false; /* behind walls and buildings it may be nearer */ if (((me.x - X) * p.tx + (me.z - Z) * p.tz) < 0 && rng.chance(0.9) || D > 185 && rng.chance(0.65)) return false; if (this.seen(X, Y + 1, Z)) return false } else if (D < 9) return false
     const cabs = mixAt(this.world.hour, this.mix, this.area[l]) + this.cabby; let sum = 0; for (let k = 0; k < this.types.length; k++) { const t = this.types[k]; if (t.big && net.rank[l] < 3 || net.wide[l] < t.W + 0.6 || t.key === 'truck' && net.wide[l] < 6 || net.tight[l] && !t.two) this.mix[k] = 0; sum += this.mix[k] } if (sum <= 0) return false
     let q = rng.next() * sum, ty = 0; if (only >= 0) ty = this.mix[only] > 0 ? only : -1; else for (; ty < this.types.length - 1; ty++) { q -= this.mix[ty]; if (q <= 0) break } if (ty < 0) return false; const t = this.types[ty]; if (s < t.L || s > L - 3) return false

@@ -8,6 +8,7 @@
 // line in the direction of travel. Traffic keeps left, so on a two-way road the usable range is negative.
 import { NODE, type RoadGraph } from '../core/roads.ts'
 import { shutEdges } from './shut.ts'
+import { hypot2 } from '../core/hypot.ts'
 
 export const RANK: Record<string, number> = { service: 1, residential: 2, link: 3, tertiary: 3, secondary: 4, primary: 5, trunk: 6 }
 export const TURN = { STRAIGHT: 0, LEFT: 1, RIGHT: 2, UTURN: 3 } as const
@@ -61,7 +62,7 @@ export class Net {
       let h = h0, at = h & 1 ? edges[h >> 1].b : edges[h >> 1].a, lw = 0; c.from = at
       for (;;) {
         const e = edges[h >> 1], n = e.pts.length, rev = h & 1; seen[h] = 1; c.halves.push(h); this.offOf[h] = c.len; lw += e.len; c.rank = Math.max(c.rank, RANK[e.cls] ?? 1); c.kmh += e.kmh * e.len; c.level += (e.layer || 0) * e.len
-        for (let k = c.x.length ? 1 : 0; k < n; k++) { const p = e.pts[rev ? n - 1 - k : k], m = c.x.length; if (m) { const L = Math.hypot(p[0] - c.x[m - 1], p[2] - c.z[m - 1]); if (L < 0.05) continue; c.len += L } c.x.push(p[0]); c.y.push(p[1]); c.z.push(p[2]); c.w.push(e.w); c.cum.push(c.len) }
+        for (let k = c.x.length ? 1 : 0; k < n; k++) { const p = e.pts[rev ? n - 1 - k : k], m = c.x.length; if (m) { const L = hypot2(p[0] - c.x[m - 1], p[2] - c.z[m - 1]); if (L < 0.05) continue; c.len += L } c.x.push(p[0]); c.y.push(p[1]); c.z.push(p[2]); c.w.push(e.w); c.cum.push(c.len) }
         at = rev ? e.a : e.b; if (!pass[at] || at === c.from) break; if (nodes[at][3] & NODE.SIGNAL) c.marks.push({ s: c.len, node: at })
         const nx = inc[at][0] === h >> 1 ? inc[at][1] : inc[at][0], hn = H(nx, at); if (seen[hn]) break; h = hn
       }
@@ -73,7 +74,7 @@ export class Net {
   }
   private marks(at: readonly (readonly [number, number])[]) {
     for (const [x, z] of at) {
-      let best = 5, bc: Chain | null = null, bs = 0; for (const c of this.chains) { if (c.two || c.rank === 3 && this.g.edges[c.halves[0] >> 1].cls === 'link') continue; for (let k = 0; k + 1 < c.x.length; k++) { const dx = c.x[k + 1] - c.x[k], dz = c.z[k + 1] - c.z[k], ex = x - c.x[k], ez = z - c.z[k]; if (Math.abs(ex) > 60 || Math.abs(ez) > 60) continue; const L2 = dx * dx + dz * dz || 1e-9; let t = (ex * dx + ez * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(ex - dx * t, ez - dz * t); if (d < best) { best = d; bc = c; bs = c.cum[k] + Math.sqrt(L2) * t } } }
+      let best = 5, bc: Chain | null = null, bs = 0; for (const c of this.chains) { if (c.two || c.rank === 3 && this.g.edges[c.halves[0] >> 1].cls === 'link') continue; for (let k = 0; k + 1 < c.x.length; k++) { const dx = c.x[k + 1] - c.x[k], dz = c.z[k + 1] - c.z[k], ex = x - c.x[k], ez = z - c.z[k]; if (Math.abs(ex) > 60 || Math.abs(ez) > 60) continue; const L2 = dx * dx + dz * dz || 1e-9; let t = (ex * dx + ez * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = hypot2(ex - dx * t, ez - dz * t); if (d < best) { best = d; bc = c; bs = c.cum[k] + Math.sqrt(L2) * t } } }
       if (bc && bs > 4 && bc.len - bs > 1) { bc.marks.push({ s: bs, node: -1 }) }
     }
   }
@@ -86,13 +87,13 @@ export class Net {
     for (const i of short) {
       const a = find(ch[i].from), b = find(ch[i].to); if (a === b) continue; const p = box[a], q = box[b], u = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]
       // A run of small side streets must not grow into one giant junction: long ones may join only where big roads cross.
-      const d = Math.hypot(u[2] - u[0], u[3] - u[1]); if (d > CLUSTER_DIAG || (ch[i].rank < 3 && d > 26)) continue; up[a] = b; box[b] = u
+      const d = hypot2(u[2] - u[0], u[3] - u[1]); if (d > CLUSTER_DIAG || (ch[i].rank < 3 && d > 26)) continue; up[a] = b; box[b] = u
     }
     this.group(find); for (const j of this.junctions) this.trim(j)
     // What is left of some links is a stub on which nobody can turn (round Mindspace above all): its two ends are one junction.
     let more = false; ch.forEach(c => {
       if (c.inner || c.len - c.t0 - c.t1 > STUB || c.len > CLUSTER_LEN || c.from === c.to || deg[c.from] < 3 || deg[c.to] < 3) return; const a = find(c.from), b = find(c.to); if (a === b) return
-      const p = box[a], q = box[b], u = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]; if (Math.hypot(u[2] - u[0], u[3] - u[1]) > 30) return; up[a] = b; box[b] = u; more = true
+      const p = box[a], q = box[b], u = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[2], q[2]), Math.max(p[3], q[3])]; if (hypot2(u[2] - u[0], u[3] - u[1]) > 30) return; up[a] = b; box[b] = u; more = true
     })
     if (more) { this.group(find); for (const j of this.junctions) this.trim(j) }
   }
@@ -100,7 +101,7 @@ export class Net {
     const { nodes } = this.g, ch = this.chains; this.junctions.length = 0; for (const c of ch) { c.inner = false; c.t0 = c.t1 = 0 }
     const ids = new Map<number, number>(), used = new Uint8Array(nodes.length); for (const c of ch) used[c.from] = used[c.to] = 1
     for (let i = 0; i < nodes.length; i++) if (used[i]) { const r = find(i); let k = ids.get(r); if (k === undefined) { k = this.junctions.length; ids.set(r, k); this.junctions.push({ id: k, x: 0, y: 0, z: 0, r: 0, nodes: [], ins: [], outs: [], con0: 0, nCon: 0, conf: new Float32Array(0), built: false, ring: false, signal: false, ctl: -1, inner: [] }) } const j = this.junctions[k]; j.nodes.push(i); this.nodeJ[i] = k; if (nodes[i][3] & NODE.ROUNDABOUT) j.ring = true; if (nodes[i][3] & NODE.SIGNAL) j.signal = true }
-    for (const j of this.junctions) { for (const n of j.nodes) { j.x += nodes[n][0] / j.nodes.length; j.y += nodes[n][1] / j.nodes.length; j.z += nodes[n][2] / j.nodes.length } for (const n of j.nodes) j.r = Math.max(j.r, Math.hypot(nodes[n][0] - j.x, nodes[n][2] - j.z)); j.r += 8 }
+    for (const j of this.junctions) { for (const n of j.nodes) { j.x += nodes[n][0] / j.nodes.length; j.y += nodes[n][1] / j.nodes.length; j.z += nodes[n][2] / j.nodes.length } for (const n of j.nodes) j.r = Math.max(j.r, hypot2(nodes[n][0] - j.x, nodes[n][2] - j.z)); j.r += 8 }
     ch.forEach((c, i) => { const a = this.nodeJ[c.from], b = this.nodeJ[c.to]; if (a === b && c.len < CLUSTER_LEN * 1.3 && c.from !== c.to) { c.inner = true; this.junctions[a].inner.push(i); return } this.junctions[a].outs.push(i); this.junctions[b].ins.push(i) })
   }
   /** Finds how far back from the junction each road is clear of the others: there the stop line goes. */
@@ -109,7 +110,7 @@ export class Net {
     const near = { d: 0, tx: 0, tz: 0, w: 0 }
     const dist = (c: Chain, end: number, x: number, z: number, inner: boolean) => {
       near.d = 1e9; const n = c.x.length; let run = 0
-      for (let k = 0; k + 1 < n; k++) { const a = end ? n - 2 - k : k, dx = c.x[a + 1] - c.x[a], dz = c.z[a + 1] - c.z[a], L2 = dx * dx + dz * dz || 1e-9; let t = ((x - c.x[a]) * dx + (z - c.z[a]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = Math.hypot(x - c.x[a] - dx * t, z - c.z[a] - dz * t); if (d < near.d) { const L = Math.sqrt(L2); near.d = d; near.tx = dx / L; near.tz = dz / L; near.w = c.w[a] } run += Math.sqrt(L2); if (run > 45 && !inner) break }
+      for (let k = 0; k + 1 < n; k++) { const a = end ? n - 2 - k : k, dx = c.x[a + 1] - c.x[a], dz = c.z[a + 1] - c.z[a], L2 = dx * dx + dz * dz || 1e-9; let t = ((x - c.x[a]) * dx + (z - c.z[a]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const d = hypot2(x - c.x[a] - dx * t, z - c.z[a] - dz * t); if (d < near.d) { const L = Math.sqrt(L2); near.d = d; near.tx = dx / L; near.tz = dz / L; near.w = c.w[a] } run += Math.sqrt(L2); if (run > 45 && !inner) break }
     }
     for (const q of all) {
       const c = ch[q.i], max = Math.min(TRIM_MAX, c.len * 0.42); let t = solo ? 0 : 1.5; const prev = new Float32Array(all.length + j.inner.length).fill(-1)
@@ -152,8 +153,8 @@ export class Net {
   }
   /** Rounds the corners of a resampled line, leaving the ends alone. */
   private smooth(o: number, n: number) { for (let r = 0; r < 2; r++) for (const a of [this.px, this.pz]) { let prev = a[o]; for (let q = o + 1; q < o + n - 1; q++) { const v = a[q]; a[q] = v * 0.5 + (prev + a[q + 1]) * 0.25; prev = v } } }
-  private tangents(o: number, n: number) { for (let q = 0; q < n; q++) { const a = o + Math.max(0, q - 1), b = o + Math.min(n - 1, q + 1), dx = this.px[b] - this.px[a], dz = this.pz[b] - this.pz[a], L = Math.hypot(dx, dz) || 1; this.tx[o + q] = dx / L; this.tz[o + q] = dz / L } }
-  private length(e: number) { let L = 0; const o = this.p0[e], n = this.pn[e]; for (let q = o + 1; q < o + n; q++) L += Math.hypot(this.px[q] - this.px[q - 1], this.pz[q] - this.pz[q - 1]); this.len[e] = Math.max(L, 0.1); this.step[e] = this.len[e] / (n - 1) }
+  private tangents(o: number, n: number) { for (let q = 0; q < n; q++) { const a = o + Math.max(0, q - 1), b = o + Math.min(n - 1, q + 1), dx = this.px[b] - this.px[a], dz = this.pz[b] - this.pz[a], L = hypot2(dx, dz) || 1; this.tx[o + q] = dx / L; this.tz[o + q] = dz / L } }
+  private length(e: number) { let L = 0; const o = this.p0[e], n = this.pn[e]; for (let q = o + 1; q < o + n; q++) L += hypot2(this.px[q] - this.px[q - 1], this.pz[q] - this.pz[q - 1]); this.len[e] = Math.max(L, 0.1); this.step[e] = this.len[e] / (n - 1) }
 
   // ---- junctions, on demand -------------------------------------------------------------------------------------------------
   /** Makes the connectors and the conflict table of a junction. Cheap enough to do as the player comes near. */
@@ -185,7 +186,7 @@ export class Net {
     // The only way on takes everybody, so it starts as wide as the road; the far end stays narrow, others merge there.
     if (only && turn !== TURN.UTURN) { a0 = la; a1 = ha }
     if (halves && wb > 5.4) { if (turn === TURN.LEFT) b1 = lb + wb / 2; else if (turn === TURN.RIGHT) b0 = hb - wb / 2 }
-    const m0 = (a0 + a1) / 2, m1 = (b0 + b1) / 2, x0 = this.px[a] - t0z * m0, z0 = this.pz[a] + t0x * m0, x1 = this.px[b] - t1z * m1, z1 = this.pz[b] + t1x * m1, D = Math.hypot(x1 - x0, z1 - z0) || 0.1
+    const m0 = (a0 + a1) / 2, m1 = (b0 + b1) / 2, x0 = this.px[a] - t0z * m0, z0 = this.pz[a] + t0x * m0, x1 = this.px[b] - t1z * m1, z1 = this.pz[b] + t1x * m1, D = hypot2(x1 - x0, z1 - z0) || 0.1
     // Handles reach towards where the two directions meet; if they do not, use the circle rule.
     let h0 = D * (A < 0.05 ? 0.333 : 0.667 * Math.tan(A / 4) / Math.sin(Math.min(A, 3.1) / 2)), h1 = h0
     if (Math.abs(cr) > 0.25) { const ex = x1 - x0, ez = z1 - z0, u = (ex * t1z - ez * t1x) / cr, v = (ex * t0z - ez * t0x) / cr; if (u > 0.5 && v < -0.5 && u < D * 1.4 && -v < D * 1.4) { h0 = u * 0.62; h1 = -v * 0.62 } }
@@ -199,7 +200,7 @@ export class Net {
       const t = (q - f0) / (f1 - f0 || 1), u = 1 - t, c0 = u * u * u, c1 = 3 * u * u * t, c2 = 3 * u * t * t, c3 = t * t * t; P[0] = c0 * X0 + c1 * (X0 + t0x * h0) + c2 * (X1 - t1x * h1) + c3 * X1; P[1] = c0 * Z0 + c1 * (Z0 + t0z * h0) + c2 * (Z1 - t1z * h1) + c3 * Z1
     }
     // Even spacing along the curve: walk a fine table.
-    const F = 64, cum = new Float32Array(F + 1); bez(0); let lx = P[0], lz = P[1]; for (let k = 1; k <= F; k++) { bez(k / F); cum[k] = cum[k - 1] + Math.hypot(P[0] - lx, P[1] - lz); lx = P[0]; lz = P[1] }
+    const F = 64, cum = new Float32Array(F + 1); bez(0); let lx = P[0], lz = P[1]; for (let k = 1; k <= F; k++) { bez(k / F); cum[k] = cum[k - 1] + hypot2(P[0] - lx, P[1] - lz); lx = P[0]; lz = P[1] }
     let k = 0; for (let q = 0; q < m; q++) {
       const s = cum[F] * q / (m - 1); while (k < F - 1 && cum[k + 1] < s) k++; const f = (s - cum[k]) / (cum[k + 1] - cum[k] || 1e-6), t = q === m - 1 ? 1 : (k + f) / F; bez(t); const g = q / (m - 1), hw = (a1 - a0) / 2 * (1 - g) + (b1 - b0) / 2 * g, r = p + q
       this.px[r] = P[0]; this.pz[r] = P[1]; this.py[r] = y0 + (y1 - y0) * g * g * (3 - 2 * g); this.lo[r] = -hw; this.hi[r] = hw
@@ -217,11 +218,11 @@ export class Net {
       // Paths that cross.
       for (let p = 0; p + 1 < na; p++) { const ax = X[pa + p], az = Z[pa + p], ux = X[pa + p + 1] - ax, uz = Z[pa + p + 1] - az
         for (let q = 0; q + 1 < nb; q++) { const bx = X[pb + q], bz = Z[pb + q], vx = X[pb + q + 1] - bx, vz = Z[pb + q + 1] - bz, den = ux * vz - uz * vx; if (Math.abs(den) < 1e-6) continue; const wx = bx - ax, wz = bz - az, t = (wx * vz - wz * vx) / den, u = (wx * uz - wz * ux) / den; if (t < 0 || t > 1 || u < 0 || u > 1) continue
-          const sa = (p + t) * this.step[A], sb = (q + u) * this.step[B]; if (sa < sa0) { sa0 = sa; const l = Math.hypot(ux, uz) * Math.hypot(vx, vz) || 1; S = den / l; C = (ux * vx + uz * vz) / l } sa1 = Math.max(sa1, sa); sb0 = Math.min(sb0, sb); sb1 = Math.max(sb1, sb); type = CONF.CROSS } }
+          const sa = (p + t) * this.step[A], sb = (q + u) * this.step[B]; if (sa < sa0) { sa0 = sa; const l = hypot2(ux, uz) * hypot2(vx, vz) || 1; S = den / l; C = (ux * vx + uz * vz) / l } sa1 = Math.max(sa1, sa); sb0 = Math.min(sb0, sb); sb1 = Math.max(sb1, sb); type = CONF.CROSS } }
       // Paths that end in the same road, or run close beside one another without crossing.
       if (type === CONF.NONE || same) {
         let ma = -1, mb = -1, best = 1e9, ba = 0, bb = 0; const lim = same ? 2.4 : 2.0
-        for (let p = 0; p < na && ma < 0; p++) for (let q = 0; q < nb; q++) { const d = Math.hypot(X[pa + p] - X[pb + q], Z[pa + p] - Z[pb + q]); if (d < best) { best = d; ba = p; bb = q } if (same && d < lim) { ma = p; mb = q; break } }
+        for (let p = 0; p < na && ma < 0; p++) for (let q = 0; q < nb; q++) { const d = hypot2(X[pa + p] - X[pb + q], Z[pa + p] - Z[pb + q]); if (d < best) { best = d; ba = p; bb = q } if (same && d < lim) { ma = p; mb = q; break } }
         if (same) { if (ma < 0) { ma = na - 1; mb = nb - 1 } const a0 = ma * this.step[A], b0 = mb * this.step[B]; if (type === CONF.NONE || a0 < sa0) { sa0 = a0; sb0 = b0 } sa1 = this.len[A]; sb1 = this.len[B]; type = CONF.MERGE; C = 1
           const q = Math.max(0, Math.round((sb0 - 9) / this.step[B])), p = Math.max(0, Math.round((sa0 - 9) / this.step[A])), dx = X[pb + q] - X[pa + p], dz = Z[pb + q] - Z[pa + p], g = pa + na - 1; S = dx * -this.tz[g] + dz * this.tx[g] >= 0 ? 1 : -1 }
         else if (best < lim && type === CONF.NONE) { type = CONF.CROSS; sa0 = sa1 = ba * this.step[A]; sb0 = sb1 = bb * this.step[B]; const ax = this.tx[pa + ba], az = this.tz[pa + ba], bx = this.tx[pb + bb], bz = this.tz[pb + bb]; S = ax * bz - az * bx; C = ax * bx + az * bz }

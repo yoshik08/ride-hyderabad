@@ -21,6 +21,7 @@ import { sortMarks } from './stands'
 import { Signals } from './signals'
 import { AREA, K, TYPES, dive } from './types'
 import { MODE, TrafficSim } from './sim'
+import { hypot2, hypot3 } from '../core/hypot.ts'
 
 const SEATS = 3, NK = TYPES.length, TWO_PI = Math.PI * 2, HORN: Record<string, string> = { hatch: 'car', sedan: 'car', suv: 'car', lcv: 'car', van: 'bus' }, HUM: Record<string, EngineKind> = { hatch: 'car', sedan: 'car', suv: 'car', lcv: 'car', van: 'bus' }
 let S: TrafficSim | null = null, D: TrafficDraw | null = null, L: Library, cap = 0, drawMs = 0, jx = 1e9, jz = 1e9, frameNo = 0, setHum: ((id: number, k: EngineKind) => void) | null = null, sound: AudioApi | null = null, M: Metro | null = null, cab = -1, mid2 = -1, /** open cars and their two sets of leaves: cab right, cab left, middle */ openCar = new Int16Array(9), signalT = 0
@@ -167,7 +168,7 @@ function metro(ctx: Ctx, m: Metro, d: TrafficDraw) {
   for (let k = 0; k < all.length; k++) {
     const t = trains[k] = all[k]
     for (let c = -1; c <= 1; c++) {
-      const s = t.s + c * (CAR.L + CAR.gap), a = m.point(s + CAR.bogie, m.side(s + CAR.bogie, t.dir)), ax = a.x, ay = a.y, az = a.z, b = m.point(s - CAR.bogie, m.side(s - CAR.bogie, t.dir)), x = (ax + b.x) / 2, y = (ay + b.y) / 2, z = (az + b.z) / 2, dist = Math.hypot(x - cam.px, y + 2 - cam.py, z - cam.pz); if (dist > 1500 || !inView(x, y + 2, z, 12)) continue
+      const s = t.s + c * (CAR.L + CAR.gap), a = m.point(s + CAR.bogie, m.side(s + CAR.bogie, t.dir)), ax = a.x, ay = a.y, az = a.z, b = m.point(s - CAR.bogie, m.side(s - CAR.bogie, t.dir)), x = (ax + b.x) / 2, y = (ay + b.y) / 2, z = (az + b.z) / 2, dist = hypot3(x - cam.px, y + 2 - cam.py, z - cam.pz); if (dist > 1500 || !inView(x, y + 2, z, 12)) continue
       const flip = c < 0 ? Math.PI : 0, g = Math.atan2(ay - b.y, CAR.bogie * 2) * (flip ? -1 : 1), front = c === t.dir ? 1 : 0, shut = c ? cab : mid2, px = 4 * HF / Math.max(1, dist), l = px > nearF ? 0 : px > midF ? 1 : 2; let sh = shut, turn = flip, o = -1
       if (t.open > 0 && dist < 90) { const right = (t.dir < 0) !== c < 0; /* the platform is on the left of the way */ if (c) o = right ? 0 : 3; else { o = 6; if (!right) turn = Math.PI } sh = openCar[o] } const s1 = turn === flip ? 1 : -1; v.fill(0); v[0] = x; v[1] = y; v[2] = z; v[3] = Math.atan2(ax - b.x, -(az - b.z)) + turn; v[4] = g * s1; v[10] = v[15] = 1; v[16] = c && !front ? 0.9 : 0; v[17] = front ? 1 + 2 * nightF : 0; v[18] = v[19] = t.open > 0 ? 1.2 : 0; /* amber lamps over the doors */ const row = d.put(sh, cap * (3 + SEATS)); if (row < 0) continue
       d.add(row, sh, l); if (o >= 0) for (const k of [1, 2]) { v[14] = (k === 1 ? -0.72 : 0.72) * t.open; const r = d.put(openCar[o + k], cap * (3 + SEATS)); if (r >= 0) d.add(r, openCar[o + k], 0) }
@@ -195,8 +196,8 @@ const person = (i: number) => { const d = movers!.d, o = i * movers!.stride, k =
 let bodyOn = 0, figure: { matrix: { elements: ArrayLike<number> } } | undefined
 function fallen(ctx: Ctx, s: TrafficSim, dt: number) {
   if (s.me.state !== 2) { bodyOn = 0; figure = undefined; return } const b = s.body
-  if (bodyOn === 1) { figure ??= ctx.scene.getObjectByName('bike-rider') as typeof figure; const e = figure?.matrix.elements; if (e && Math.hypot(e[12] - s.me.x, e[14] - s.me.z) < 20) { b.x = e[12]; b.y = s.me.y; b.z = e[14]; const X = s.me.x - b.x, Z = s.me.z - b.z, l = Math.hypot(X, Z); if (l > 0.2) { b.hx = X / l; b.hz = Z / l } s.addBody(); return } }
-  const dx = s.me.x - b.x, dz = s.me.z - b.z, d = Math.hypot(dx, dz) || 1e-3, go = bodyOn === 1 ? d - 4 : Math.min(d - 0.8, 1.1 * dt); if (go > 0) { b.x += dx / d * go; b.z += dz / d * go; b.y = s.me.y } b.hx = dx / d; b.hz = dz / d; s.addBody()
+  if (bodyOn === 1) { figure ??= ctx.scene.getObjectByName('bike-rider') as typeof figure; const e = figure?.matrix.elements; if (e && hypot2(e[12] - s.me.x, e[14] - s.me.z) < 20) { b.x = e[12]; b.y = s.me.y; b.z = e[14]; const X = s.me.x - b.x, Z = s.me.z - b.z, l = hypot2(X, Z); if (l > 0.2) { b.hx = X / l; b.hz = Z / l } s.addBody(); return } }
+  const dx = s.me.x - b.x, dz = s.me.z - b.z, d = hypot2(dx, dz) || 1e-3, go = bodyOn === 1 ? d - 4 : Math.min(d - 0.8, 1.1 * dt); if (go > 0) { b.x += dx / d * go; b.z += dz / d * go; b.y = s.me.y } b.hx = dx / d; b.hz = dz / d; s.addBody()
 }
 /** The player's own machine while nobody sits on it (src/bike). */ const OWN = 1
 /** Who sits on two-wheeler i, as they are drawn at this moment, for src/people: they are thrown off. The bodies belong to src/people/riders.ts; what they wear is read from its fields. */
@@ -236,19 +237,19 @@ const sys: System = {
     if (ctx.params.get('parked') !== '0') Q = new Parked(ctx, S, [90, 150, 210, PARK][ctx.quality.level])
     if (ctx.params.get('marks') !== '0') { const m = sortMarks(net, await loadMarks('VEHICLES', VEHICLE_KINDS, 'traffic').catch(() => [])); S.setStands(m.stands); if (Q) Q.rows = m.rows }
     // Out of sight: outside the picture, or behind a wall. The ray is only asked about places where something wants to appear or vanish.
-    S.seen = (x, y, z) => { if (!inView(x, y + 0.6, z, 4)) return false; const dx = x - cam.px, dz = z - cam.pz, l = Math.hypot(dx, dz) || 1; return l < 300 && ctx.solids.ray(cam.px, Math.min(cam.py, y + 1.5), cam.pz, dx / l, dz / l, l) > l - 5 }
+    S.seen = (x, y, z) => { if (!inView(x, y + 0.6, z, 4)) return false; const dx = x - cam.px, dz = z - cam.pz, l = hypot2(dx, dz) || 1; return l < 300 && ctx.solids.ray(cam.px, Math.min(cam.py, y + 1.5), cam.pz, dx / l, dz / l, l) > l - 5 }
     const s = S; ctx.bus.on('fall', e => { bodyOn = 1; s.body.x = e.x; s.body.y = e.y; s.body.z = e.z }); ctx.bus.on('up', e => { bodyOn = e.riding ? 0 : 2; if (bodyOn) { s.body.x = e.x; s.body.y = e.y; s.body.z = e.z } })
     ctx.bus.on('horn', e => { if (e.by === 'player') s.hear(e.x, e.z, true) }); ctx.bus.on('bell', e => s.hear(e.x, e.z, true))
     if (sound) setHum = (id, k) => sound!.mover(id, k)
   },
   update(dt, ctx) {
     const s = S; if (!s || !D) return; const t0 = performance.now(); eye(ctx); me(ctx, s); people(ctx, s, dt); if (gateList && boomNo.size && frameNo % 6 === 0) { s.boomUp.fill(1); for (const q of gateList()) { const k = boomNo.get(q.id); if (k !== undefined) s.boomUp[k] = (q.x - ctx.player.x) ** 2 + (q.z - ctx.player.z) ** 2 > 12000 ? 1 : q.up } } /* gates of tiles not loaded stand open, and so do those beyond 110 m: the props move arms within 120 m only */ if (++frameNo === 2) void import('../people/riders').then(async m => { const q = await m.riders(ctx, SLOTS), p = (await m.thePack(ctx)).pack, b = p.meshes.find(k => k.tags.includes('delivery')); shirts = b ? b.palettes.map(k => p.palettes[k][3]) : []; bodies = q }).catch(e => console.warn('traffic: own riders kept,', e)) // after the crowd, whose textures they share
-    if (Math.hypot(s.me.x - jx, s.me.z - jz) > 60) s.arrive(); jx = s.me.x; jz = s.me.z
+    if (hypot2(s.me.x - jx, s.me.z - jz) > 60) s.arrive(); jx = s.me.x; jz = s.me.z
     if (dt > 0) { if (dt > 0.034) { s.step(dt / 2); s.step(dt / 2) } else s.step(dt) }
     if ((signalT += dt) > 0.25) { signalT = 0; for (const c of s.sig.list) { const q = s.sig.code(c); if (q !== c.last) { c.last = q; for (const n of c.nodes) ctx.bus.emit('signal', { node: n, state: q }) } } }
     alarms(ctx, dt); Q?.update(s.me.x, s.me.z); W?.step(dt); const t1 = performance.now(); draw(dt, ctx)
     for (let i = 0; i < cap; i++) if (s.on[i]) { report(i); if (setHum && (frameNo + i) % 60 === 0) { const t = TYPES[s.type[i]]; setHum(fresh.id(i), W?.dead(W.state[i]) ? 'none' : HUM[t.key] ?? (t.model === 'bike_classic' ? 'bullet' : t.key) as EngineKind) } }
-    for (let k = 0; k < s.nHorn; k++) { const i = s.horns[k], t = TYPES[s.type[i]]; if (Math.hypot(s.x[i] - s.me.x, s.z[i] - s.me.z) > (t.big ? 160 : s.earshot)) continue /* nobody hears it over the traffic */; ctx.bus.emit('horn', { x: s.x[i], y: s.y[i] + 0.8, z: s.z[i], kind: t.model === 'bike_classic' ? 'bullet' : HORN[t.key] ?? t.key, by: 'traffic' }) } s.nHorn = 0
+    for (let k = 0; k < s.nHorn; k++) { const i = s.horns[k], t = TYPES[s.type[i]]; if (hypot2(s.x[i] - s.me.x, s.z[i] - s.me.z) > (t.big ? 160 : s.earshot)) continue /* nobody hears it over the traffic */; ctx.bus.emit('horn', { x: s.x[i], y: s.y[i] + 0.8, z: s.z[i], kind: t.model === 'bike_classic' ? 'bullet' : HORN[t.key] ?? t.key, by: 'traffic' }) } s.nHorn = 0
     drawMs = drawMs * 0.95 + (performance.now() - t1) * 0.05; void t0
   },
   stats() { const s = S; return { vehicles: s?.count ?? 0, want: s?.target ?? 0, sim: s?.ms ?? 0, draw: drawMs, tris: D?.tris ?? 0, packets: D?.nPk ?? 0, over: D?.full ?? 0, parked: Q?.list.length ?? 0, trains: trains.length } },

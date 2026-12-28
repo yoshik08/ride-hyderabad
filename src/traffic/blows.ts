@@ -10,6 +10,7 @@ import type { Parked, Slot } from './parked'
 import { MODE, type TrafficSim } from './sim.ts'
 import { Fall, Hop, outline } from './topple.ts'
 import { TYPES } from './types.ts'
+import { hypot2, hypot3 } from '../core/hypot.ts'
 
 /** A vehicle that is not as it was: fallen over, thrown up, burnt. Times in seconds of the simulation. */
 export interface State { fall?: Fall; hop?: Hop; /** since when it lies or stands burnt */ since: number; burnt: boolean; sink: number; /** how many went over before it in a row */ chain: number; /** frames for which it is not listed, so that its engine falls silent */ hush: number; look: number }
@@ -53,8 +54,8 @@ export class Hurts implements Blows {
       }
       if (q) best = q; return !!q
     }
-    for (let i = 0; i < s.cap; i++) if (s.on[i] && Math.hypot(s.x[i] - x, s.z[i] - z) < s.hl[i] + most + 1 && Math.abs(s.y[i] - y) < 5) { const t = this.state[i]; if (ask(this.pose(i), s.type[i], this.d.away[i] ? 0 : 1 + this.d.passengers(i), !!t?.fall && !t.fall.up)) { at = i; slot = null } }
-    if (Q) for (const q of Q.list) if (Math.hypot(q.x - x, q.z - z) < TYPES[q.type].L / 2 + most + 1 && Math.abs(q.y - y) < 5 && ask(this.slotPose(q), q.type, 0, !!q.state?.fall && !q.state.fall.up)) { slot = q; at = -1 }
+    for (let i = 0; i < s.cap; i++) if (s.on[i] && hypot2(s.x[i] - x, s.z[i] - z) < s.hl[i] + most + 1 && Math.abs(s.y[i] - y) < 5) { const t = this.state[i]; if (ask(this.pose(i), s.type[i], this.d.away[i] ? 0 : 1 + this.d.passengers(i), !!t?.fall && !t.fall.up)) { at = i; slot = null } }
+    if (Q) for (const q of Q.list) if (hypot2(q.x - x, q.z - z) < TYPES[q.type].L / 2 + most + 1 && Math.abs(q.y - y) < 5 && ask(this.slotPose(q), q.type, 0, !!q.state?.fall && !q.state.fall.up)) { slot = q; at = -1 }
     if (!best) return null; const b = best as Spot, sh = slot ? (slot as Slot).type : s.type[at], t = TYPES[sh], row = this.row(slot ?? at), H = this.d.harm, burnt = H.burnt(row)
     const lamps = lib.shapes[sh], whole = () => t.two ? [...lamps.head, ...lamps.tail].filter(l => !H.dark(row, l.x, l.y, l.z)).length : 0, had = whole()
     let what: Struck['what'] = burnt ? 'metal' : b.kind === KIND.GLASS ? 'glass' : b.kind === KIND.HEAD || b.kind === KIND.TAIL || b.kind === KIND.IND ? 'lamp' : 'metal', broke = H.add(row, b, power, t.two), down = false, thrown: Thrown[] | undefined
@@ -66,13 +67,13 @@ export class Hurts implements Blows {
   /** Row of the damage table for this vehicle. Whoever loses theirs is whole again. */
   private row(who: number | Slot) {
     const { s, harm, fresh, hurtOf } = this.d, me = s.me, id = typeof who === 'number' ? fresh.id(who) : who
-    const [r, lost] = harm.take(id, s.time, w => { const q = typeof w === 'number' ? fresh.place(w) : -1, X = q >= 0 ? s.x[q] : (w as Slot).x, Z = q >= 0 ? s.z[q] : (w as Slot).z; return Math.hypot(X - me.x, Z - me.z) < 60 })
+    const [r, lost] = harm.take(id, s.time, w => { const q = typeof w === 'number' ? fresh.place(w) : -1, X = q >= 0 ? s.x[q] : (w as Slot).x, Z = q >= 0 ? s.z[q] : (w as Slot).z; return hypot2(X - me.x, Z - me.z) < 60 })
     if (typeof lost === 'number') { const k = fresh.place(lost); if (k >= 0) { hurtOf[k] = 0; if (this.state[k]?.burnt) s.gone(k) } } else if (lost) { const q = lost as Slot; q.hurt = 0; if (q.state?.burnt) this.mend(q) }
     if (typeof who === 'number') hurtOf[who] = r; else who.hurt = r; return r
   }
   /** Mirrors, indicators and the plate do not stand a blow close by. */
   private tear(row: number, sh: number, b: Spot) {
-    const q = this.d.lib.shapes[sh], near = (x: number, y: number, z: number, r: number) => Math.hypot(b.x - x, b.y - y, b.z - z) < r; let bits = 0
+    const q = this.d.lib.shapes[sh], near = (x: number, y: number, z: number, r: number) => hypot3(b.x - x, b.y - y, b.z - z) < r; let bits = 0
     if (near(.28, 1.08, -.36, .42)) bits |= TORN.MR; if (near(-.28, 1.08, -.36, .42)) bits |= TORN.ML; const p = q.plates.rear ?? q.plates.front; if (p && near(p.x, p.y, p.z, .4)) bits |= TORN.PLATE
     for (const l of q.ind) if (near(l.x, l.y, l.z, .34)) bits |= l.z < 0 ? l.x > 0 ? TORN.FR : TORN.FL : l.x > 0 ? TORN.RR : TORN.RL; if (bits) this.d.harm.tear(row, bits)
   }
@@ -103,7 +104,7 @@ export class Hurts implements Blows {
   }
   spot = (ref: number): Place | null => { const q = this.find(ref); return q === null ? null : this.place(q) }
   around = (x: number, z: number, r: number): number[] => {
-    const { s } = this.d, out: [number, number][] = [], ask = (X: number, Z: number, who: number | Slot) => { const d = Math.hypot(X - x, Z - z); if (d < r) out.push([d, this.ref(who)]) }
+    const { s } = this.d, out: [number, number][] = [], ask = (X: number, Z: number, who: number | Slot) => { const d = hypot2(X - x, Z - z); if (d < r) out.push([d, this.ref(who)]) }
     for (let i = 0; i < s.cap; i++) if (s.on[i]) ask(s.x[i], s.z[i], i); for (const q of this.d.parked()?.list ?? []) ask(q.x, q.z, q); return out.sort((a, b) => a[0] - b[0]).map(q => q[1])
   }
   car = (id: number): Car | null => {
@@ -144,7 +145,7 @@ export class Hurts implements Blows {
   }
   private thud(who: number | Slot, k: number) { const { s, bus } = this.d, t = typeof who === 'number' ? this.state[who]! : who.state!; if (s.time < t.look) return; t.look = s.time + .25; bus.emit('sound', { id: 'bump_hard', x: typeof who === 'number' ? s.x[who] : who.x, y: (typeof who === 'number' ? s.y[who] : who.y) + .2, z: typeof who === 'number' ? s.z[who] : who.z, gain: Math.min(1, .35 + k * .6) }) }
   /** Long enough, and nobody looks: tidy it away. */
-  private over(t: State, x: number, y: number, z: number) { const { s, seen } = this.d, D = Math.hypot(x - s.me.x, z - s.me.z), age = s.time - t.since; if (D > 260) return true; if (!t.burnt && t.fall?.up) return false; return (t.burnt ? D > GONE || age > ASHES && D > 25 : age > LIES && D > FAR) && !seen(x, y, z) }
+  private over(t: State, x: number, y: number, z: number) { const { s, seen } = this.d, D = hypot2(x - s.me.x, z - s.me.z), age = s.time - t.since; if (D > 260) return true; if (!t.burnt && t.fall?.up) return false; return (t.burnt ? D > GONE || age > ASHES && D > 25 : age > LIES && D > FAR) && !seen(x, y, z) }
   /** A parked one is as it was. */
   private mend(q: Slot) { this.d.harm.clear(this.d.harm.rowOf(q)); q.hurt = q.alarm = 0; q.state = undefined; q.low = false; this.lot.delete(q); this.next.delete(q); this.d.parked()?.rewall(q) }
 }
